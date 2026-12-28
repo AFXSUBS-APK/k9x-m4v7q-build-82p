@@ -86,6 +86,7 @@ import {
   Crosshair
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Capacitor } from '@capacitor/core';
 import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
 import { auth, db, googleProvider, OperationType, handleFirestoreError, withTimeout, isOwnerEmail, normalizeEmail, normalizePlan, isWriteQuotaExceeded, onQuotaStatusChange, resetWriteQuotaStatus, safeFirestoreWrite, isQuotaError, FIRESTORE_UPGRADE_URL } from './lib/firebase';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
@@ -625,6 +626,7 @@ export default function App() {
 
   // --- Username & Password Custom Account (Bina Gmail ke) ---
   const [customUser, setCustomUser] = useState<UserAccount | null>(() => getStoredUser());
+  const [isUserAuthOpen, setIsUserAuthOpen] = useState(false);
   const [isCloudSyncing, setIsCloudSyncing] = useState(false);
   const [cloudSyncMessage, setCloudSyncMessage] = useState<string | null>(null);
 
@@ -1115,6 +1117,11 @@ export default function App() {
   }, [loadUserProjectsFromFirestore]);
 
   const handleGoogleSignIn = async () => {
+    if (Capacitor.isNativePlatform()) {
+      setAuthError(null);
+      setIsUserAuthOpen(true);
+      return;
+    }
     if (signInInFlightRef.current) return;
     signInInFlightRef.current = true;
     setIsSigningIn(true);
@@ -3720,6 +3727,33 @@ export default function App() {
                         <p className="text-[10px] text-[#818cf8] truncate">{firebaseUser.email}</p>
                       </div>
                     </div>
+                  ) : customUser ? (
+                    <div
+                      onClick={() => {
+                        setIsProfileOpen(true);
+                        setIsSidebarOpen(false);
+                      }}
+                      className="flex items-center gap-3 p-2.5 bg-[#0b0e14] border border-white/[0.08] rounded-2xl cursor-pointer hover:border-cyan-500/30 transition-all"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold text-sm border border-white/10 shrink-0">
+                        {(customUser.displayName || customUser.username)[0].toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-white truncate">{customUser.displayName || customUser.username}</p>
+                        <p className="text-[10px] text-cyan-400 truncate">@{customUser.username}</p>
+                      </div>
+                    </div>
+                  ) : Capacitor.isNativePlatform() ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsUserAuthOpen(true);
+                        setIsSidebarOpen(false);
+                      }}
+                      className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs py-2.5 px-3 rounded-2xl transition-all shadow-lg shadow-cyan-500/20 border border-cyan-400/30 cursor-pointer active:scale-95"
+                    >
+                      <span>Account Login / Signup</span>
+                    </button>
                   ) : (
                     <button
                       type="button"
@@ -3778,11 +3812,11 @@ export default function App() {
                   </div>
 
                   {/* Sign Out Button */}
-                  {firebaseUser && (
+                  {(firebaseUser || customUser) && (
                     <button
                       type="button"
                       onClick={() => {
-                        handleSignOut();
+                        handleCustomLogout();
                         setIsSidebarOpen(false);
                       }}
                       className="flex items-center justify-center gap-2 px-3 py-1.5 text-[10px] font-semibold text-zinc-400 hover:text-red-400 hover:bg-red-500/5 border border-transparent hover:border-red-500/10 rounded-xl transition-all cursor-pointer uppercase tracking-widest mt-0.5"
@@ -3871,6 +3905,36 @@ export default function App() {
                 <span className="hidden sm:inline">Log out</span>
               </button>
             </div>
+          ) : customUser ? (
+            <div className="flex items-center gap-2">
+              <div
+                onClick={() => setIsProfileOpen(true)}
+                className="flex items-center gap-2 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 px-2.5 py-1 rounded-xl cursor-pointer transition-all"
+              >
+                <div className="w-5 h-5 rounded-full bg-cyan-600 text-[10px] font-bold flex items-center justify-center text-white">
+                  {(customUser.displayName || customUser.username)[0].toUpperCase()}
+                </div>
+                <span className="text-xs font-semibold text-zinc-200 max-w-[120px] truncate hidden sm:inline">{customUser.displayName || customUser.username}</span>
+              </div>
+              <button
+                onClick={handleCustomLogout}
+                className="px-2.5 py-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0"
+                title="Sign Out"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Log out</span>
+              </button>
+            </div>
+          ) : Capacitor.isNativePlatform() ? (
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => setIsUserAuthOpen(true)}
+              className="relative overflow-hidden group flex items-center gap-2 px-4 h-[42px] bg-[#11151e] hover:bg-[#171d29] text-white rounded-full text-[14px] font-bold transition-colors duration-150 cursor-pointer border border-cyan-400/30 hover:border-cyan-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] whitespace-nowrap shrink-0"
+            >
+              <span className="relative home-text-shimmer-white">Account Login</span>
+            </motion.button>
           ) : (
             <motion.button
               type="button"
@@ -7455,6 +7519,16 @@ export default function App() {
           box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
         }
       `}</style>
+      <UserAuthModal
+        isOpen={isUserAuthOpen}
+        canClose={true}
+        onClose={() => setIsUserAuthOpen(false)}
+        onSuccess={(user) => {
+          setCustomUser(user);
+          setIsUserAuthOpen(false);
+        }}
+        onGoogleSignIn={Capacitor.isNativePlatform() ? undefined : handleGoogleSignIn}
+      />
       <OfflineIndicator />
     </div>
   );
