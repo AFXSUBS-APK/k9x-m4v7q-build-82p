@@ -1,0 +1,10 @@
+{
+  "appId": "com.afxsubs.studio",
+  "appName": "AFXSUBS STUDIO",
+  "webDir": "dist",
+  "backgroundColor": "#070a10",
+  "android": {
+    "backgroundColor": "#070a10",
+    "allowMixedContent": false
+  }
+}

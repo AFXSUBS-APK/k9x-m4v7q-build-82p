@@ -1,0 +1,7462 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useRef, useEffect, useCallback, useMemo, memo } from 'react';
+
+function useStableCallback<T extends (...args: any[]) => any>(callback: T) {
+  const ref = useRef(callback);
+  useEffect(() => {
+    ref.current = callback;
+  });
+  return useCallback((...args: Parameters<T>) => {
+    return ref.current(...args);
+  }, []) as T;
+}
+
+import { 
+  Upload, 
+  Move,
+  Download, 
+  Play, 
+  Pause, 
+  SkipBack, 
+  SkipForward, 
+  Undo2, 
+  Redo2, 
+  Search, 
+  RotateCcw, 
+  RotateCw,
+  Edit3, 
+  Trash2, 
+  X, 
+  Check,
+  Video,
+  Type,
+  Bold,
+  Italic,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+  Lock,
+  Settings,
+  History as HistoryIcon,
+  Monitor,
+  Menu,
+  Home,
+  Folder,
+  Edit2,
+  ArrowUpRight,
+  LogOut,
+  Activity,
+  Plus,
+  Clock,
+  Columns,
+  AlertTriangle,
+  Keyboard,
+  Gauge,
+  Languages,
+  LayoutGrid,
+  BookOpen,
+  HelpCircle,
+  Shield,
+  SlidersHorizontal,
+  Sparkles,
+  Zap,
+  CreditCard,
+  User as UserIcon,
+  Crown,
+  Copy,
+  RefreshCw,
+  Users,
+  ZoomIn,
+  Crop,
+  Send,
+  Scissors,
+  GitMerge,
+  Wand2,
+  Paintbrush,
+  ClipboardPaste,
+  Film,
+  Code2,
+  Crosshair
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
+import { auth, db, googleProvider, OperationType, handleFirestoreError, withTimeout, isOwnerEmail, normalizeEmail, normalizePlan, isWriteQuotaExceeded, onQuotaStatusChange, resetWriteQuotaStatus, safeFirestoreWrite, isQuotaError, FIRESTORE_UPGRADE_URL } from './lib/firebase';
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import { doc, getDoc, getDocFromServer, onSnapshot, setDoc, collection, getDocs, deleteDoc } from 'firebase/firestore';
+import { cn } from './lib/utils';
+import { get, set as idbSet, del, keys } from 'idb-keyval';
+import { 
+  Subtitle, 
+  parseASS, 
+  stringifyASS, 
+  stringifySRT, 
+  stringifyVTT, 
+  formatTime,
+  parseTime,
+  parseASSTags,
+  ASSStyle,
+  stringifyASSStyles,
+  parseASSStyles,
+  injectAfxDefaults,
+  injectOverrideTag,
+  parseAnySubtitleFile,
+  stripASSTags,
+  splitLeadingASSTags,
+  findMatchingReferenceSubtitle,
+  computeSmartSplit,
+  CopiedSubtitleVisualStyle,
+  extractVisualStyleFromSubtitle,
+  applyVisualStyleToSubtitle,
+  Project
+} from './lib/subtitleUtils';
+import * as opentype from 'opentype.js';
+import { StyleEditorModal } from './components/StyleEditorModal';
+import { BillingModal } from './components/BillingModal';
+import { ProfileModal } from './components/ProfileModal';
+import { AdminConsole } from './components/AdminConsole';
+import { SCPModal } from './components/SCPModal';
+import { Dashboard } from './components/Dashboard';
+import { TimeShiftModal } from './components/TimeShiftModal';
+import { BatchEditorModal } from './components/BatchEditorModal';
+import { TReplaceModal } from './components/TReplaceModal';
+import { FontManager } from './components/FontManager';
+import { WordDictionaryManager } from './components/WordDictionaryManager';
+import { GrammarRulesModal } from './components/GrammarRulesModal';
+import { AnimeToneSelectorModal } from './components/AnimeToneSelectorModal';
+import { FullscreenActiveSubtitleHUD } from './components/FullscreenActiveSubtitleHUD';
+import { convertTextToneWithAI, AnimeTone } from './lib/toneUtils';
+import { AegisubWaveformTimingBoard } from './components/AegisubWaveformTimingBoard';
+import { AegisubQuickFormattingBar } from './components/AegisubQuickFormattingBar';
+import { AegisubSpreadsheetGrid } from './components/AegisubSpreadsheetGrid';
+import { DualLanguageCompareView, ReferenceMatchMode, ReferenceTrack, detectReferenceLabel } from './components/DualLanguageCompareView';
+import { SplitSubtitleModal, MergeSubtitlesModal } from './components/SplitMergeModal';
+import { AssFxLibraryModal, FxApplyScope } from './components/AssFxLibraryModal';
+import { AssFxPreset, AssFxApplyOptions, stripAnimationFxTags } from './lib/assFxPresets';
+import { TextSizeModal } from './components/TextSizeModal';
+import { convertTextGenderWithAI } from './lib/genderUtils';
+import { 
+  UserAccount, 
+  getStoredUser, 
+  setStoredUser, 
+  saveProjectToCloud, 
+  fetchUserProjectsFromCloud, 
+  deleteProjectFromCloud 
+} from './lib/userAccountAuth';
+import { UserAuthModal } from './components/UserAuthModal';
+import { TelegramSendModal, TelegramPrefs, getStoredTelegramPrefs, saveStoredTelegramPrefs, buildTelegramCaption } from './components/TelegramSendModal';
+import { FFmpegStudioModal } from './components/FFmpegStudioModal';
+import { AutomationStudioModal } from './components/AutomationStudioModal';
+import { AssCodeEditorModal } from './components/AssCodeEditorModal';
+import { VisualGeometryModal } from './components/VisualGeometryModal';
+import { AegisubSuiteModal, SuiteTab } from './components/AegisubSuiteModal';
+import { AegisubHotkeyMap, eventToAegisubKey, loadCustomHotkeys } from './lib/aegisubConfig';
+import { getAegisubIcon } from './lib/aegisubIcons';
+import { importEBU3264, importEncore, importMicroDVD, importPlainText, importSSA, importTTXT, importTranStation } from './lib/aegisubFormats';
+import { JassubWasmOverlay, JassubStatus } from './components/JassubWasmOverlay';
+import { HeroPulseLogo } from './components/HeroPulseLogo';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
+
+export function TimeInput({ value, onChange, className }: { value: number, onChange: (v: number) => void, className?: string }) {
+  const [str, setStr] = useState(formatTime(value));
+  const [isFocused, setIsFocused] = useState(false);
+
+  useEffect(() => {
+    if (!isFocused) {
+      setStr(formatTime(value));
+    }
+  }, [value, isFocused]);
+
+  const handleBlur = () => {
+    setIsFocused(false);
+    const parsed = parseTime(str);
+    if (!isNaN(parsed) && str.includes(':')) {
+      onChange(parsed);
+      setStr(formatTime(parsed));
+    } else {
+      setStr(formatTime(value));
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.currentTarget.blur();
+    }
+  };
+
+  return (
+    <input 
+      className={cn(
+        "bg-[#070a10] border border-white/[0.08] rounded-lg px-1.5 py-0.5 w-[76px] sm:w-[86px] text-center font-mono tabular-nums text-[10px] text-cyan-300 outline-none focus:border-cyan-500/50 transition-all",
+        className
+      )}
+      value={str}
+      onChange={e => setStr(e.target.value)}
+      onFocus={() => setIsFocused(true)}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+      onClick={e => e.stopPropagation()}
+    />
+  );
+}
+
+function updatePosInText(text: string, x: number, y: number): string {
+  const roundedX = Math.round(x);
+  const roundedY = Math.round(y);
+  const posTag = `\\pos(${roundedX},${roundedY})`;
+
+  const posRegex = /\\pos\s*\([^)]*\)/g;
+  if (posRegex.test(text)) {
+    return text.replace(posRegex, posTag);
+  }
+
+  // If no \pos tag exists, but the text starts with {
+  if (text.startsWith('{')) {
+    return '{' + posTag + text.slice(1);
+  }
+
+  // Otherwise, prepend
+  return `{${posTag}}${text}`;
+}
+
+const SubtitleRow = memo(({
+  sub,
+  idx,
+  isActive,
+  isEditing,
+  dualPaneMode,
+  onSeek,
+  onPlay,
+  onEdit,
+  onSelect,
+  onSplit,
+  onMergeNext,
+  canMergeNext,
+  onOpenFx,
+  onCopyStyle,
+  isStyleJustCopied,
+  hasCopiedStyle,
+  onApplyCopiedStyle,
+  onDuplicate,
+  onDelete,
+  onUpdateStart,
+  onUpdateEnd,
+  onUpdateText,
+  onUpdateGender,
+  isConvertingGender,
+  onPushToHistory,
+}: {
+  sub: Subtitle;
+  idx: number;
+  isActive: boolean;
+  isEditing: boolean;
+  dualPaneMode: boolean;
+  isConvertingGender?: boolean;
+  onSeek: (start: number) => void;
+  onPlay: (start: number) => void;
+  onEdit: (idx: number) => void;
+  onSelect: (idx: number) => void;
+  onSplit: (idx: number) => void;
+  onMergeNext: (idx: number) => void;
+  canMergeNext: boolean;
+  onOpenFx: (idx: number) => void;
+  onCopyStyle?: (idx: number) => void;
+  isStyleJustCopied?: boolean;
+  hasCopiedStyle?: boolean;
+  onApplyCopiedStyle?: (idx: number) => void;
+  onDuplicate: (idx: number) => void;
+  onDelete: (idx: number) => void;
+  onUpdateStart: (idx: number, val: number) => void;
+  onUpdateEnd: (idx: number, val: number) => void;
+  onUpdateText: (idx: number, val: string) => void;
+  onUpdateGender?: (idx: number, gender: 'male' | 'female' | 'other') => void;
+  onPushToHistory: () => void;
+}) => {
+  const textWithoutTags = sub.text.replace(/\{.*?\}/g, '').trim();
+  const duration = sub.end - sub.start;
+  const isTimeMismatched = duration <= 0 || duration > 15;
+  const isLongText = textWithoutTags.length > 80;
+
+  return (
+    <motion.div 
+      initial={false}
+      className={cn(
+        "group relative bg-[#0b0e14] rounded-[18px] p-3 sm:p-3.5 border transition-all duration-200 cursor-pointer flex flex-col gap-2 shadow-[0_6px_22px_rgba(0,0,0,0.28)]",
+        isActive ? "border-cyan-400/50 bg-[#0d1522] shadow-[0_8px_28px_rgba(34,211,238,0.1)]" : "border-white/[0.07] hover:border-white/[0.14] hover:bg-[#0e121b]",
+        isEditing && "ring-1 ring-indigo-400/70 border-indigo-400/60 bg-[#0f1322]",
+        isTimeMismatched && !isEditing && "border-rose-500/45 shadow-[0_0_16px_rgba(244,63,94,0.08)]",
+        isLongText && !isTimeMismatched && !isEditing && "border-emerald-500/45 shadow-[0_0_16px_rgba(16,185,129,0.08)]"
+      )}
+      onClick={() => {
+        onSelect(idx);
+      }}
+    >
+      <div className="flex flex-col gap-2 w-full mb-0.5">
+        {/* Row 1: Index + Timestamps + Warnings */}
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+          <span className="w-6 h-6 rounded-lg bg-[#070a10] border border-white/[0.06] flex items-center justify-center text-[10px] sm:text-[11px] font-mono tabular-nums font-bold text-[#8b95a7] shrink-0">
+            {idx + 1}
+          </span>
+          <div className="flex items-center gap-1.5 sm:gap-2 font-mono text-cyan-400/90 shrink-0">
+            <TimeInput 
+              value={sub.start} 
+              onChange={val => onUpdateStart(idx, val)} 
+            />
+            <TimeInput 
+              value={sub.end} 
+              onChange={val => onUpdateEnd(idx, val)} 
+            />
+          </div>
+          {(isTimeMismatched || isLongText) && (
+            <div className="flex items-center gap-1.5 shrink-0 ml-0.5">
+              {isTimeMismatched && <AlertTriangle className="w-4 h-4 text-red-500/80 shrink-0" title={`Invalid or unusual duration (${duration.toFixed(1)}s)`} />}
+              {isLongText && <AlertTriangle className="w-4 h-4 text-green-500/80 shrink-0" title="Text is quite long, consider splitting." />}
+            </div>
+          )}
+        </div>
+
+        {/* Row 2: Style + Character Name (left) | Play, Edit, Delete (right) */}
+        <div className="flex items-center justify-between gap-2 w-full">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+            <span className="text-[11px] font-medium text-[#98a2b3] tracking-wide whitespace-normal break-words">
+              {sub.style}
+            </span>
+            {sub.actor?.trim() && (
+              <>
+                <span className="text-zinc-600 select-none">·</span>
+                <span
+                  className="text-[11px] font-semibold text-cyan-300 tracking-wide whitespace-normal break-words"
+                  title={`Character: ${sub.actor}`}
+                >
+                  {sub.actor}
+                </span>
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <button 
+              type="button"
+              onClick={(e) => { 
+                e.stopPropagation(); 
+                onPlay(sub.start);
+              }}
+              className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg transition-colors text-cyan-400 cursor-pointer"
+              title="Play from here"
+            >
+              <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
+            </button>
+            <button 
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onEdit(idx); }}
+              className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-400 hover:text-white cursor-pointer"
+              title="Edit Style/Tags"
+            >
+              <Edit3 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
+            <button 
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onDelete(idx); }}
+              className="p-1.5 sm:p-2 hover:bg-red-500/10 rounded-lg transition-colors text-red-400/70 hover:text-red-400 cursor-pointer"
+              title="Delete Line"
+            >
+              <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Row 3: Gender Controls (left) | Split, Merge, FX, Copy/Paste Style, Duplicate (right) */}
+        <div className="flex items-center justify-between gap-2 w-full flex-wrap">
+          {onUpdateGender ? (
+            <div className="flex items-center gap-0.5 bg-[#070a10] p-1 rounded-xl border border-white/[0.07] shrink-0" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                disabled={isConvertingGender}
+                onClick={() => onUpdateGender(idx, 'male')}
+                className={cn(
+                  "px-2 py-0.5 rounded text-[10px] font-bold tracking-wide transition-all cursor-pointer",
+                  sub.gender === 'male'
+                    ? "bg-cyan-500 text-white shadow-sm shadow-cyan-500/30"
+                    : "text-zinc-400 hover:text-white hover:bg-white/5"
+                )}
+                title="Convert to Male grammar (AI)"
+              >
+                Male
+              </button>
+              <button
+                type="button"
+                disabled={isConvertingGender}
+                onClick={() => onUpdateGender(idx, 'female')}
+                className={cn(
+                  "px-2 py-0.5 rounded text-[10px] font-bold tracking-wide transition-all cursor-pointer",
+                  sub.gender === 'female'
+                    ? "bg-purple-600 text-white shadow-sm shadow-purple-500/30"
+                    : "text-zinc-400 hover:text-white hover:bg-white/5"
+                )}
+                title="Convert to Female grammar (AI)"
+              >
+                Female
+              </button>
+              <button
+                type="button"
+                disabled={isConvertingGender}
+                onClick={() => onUpdateGender(idx, 'other')}
+                className={cn(
+                  "px-2 py-0.5 rounded text-[10px] font-bold tracking-wide transition-all cursor-pointer",
+                  (!sub.gender || sub.gender === 'other')
+                    ? "bg-zinc-600 text-zinc-100"
+                    : "text-zinc-400 hover:text-white hover:bg-white/5"
+                )}
+                title="Reset to Original Text"
+              >
+                Other
+              </button>
+              {isConvertingGender && (
+                <span className="text-[9px] text-cyan-400 font-bold animate-pulse px-1">AI...</span>
+              )}
+            </div>
+          ) : (
+            <div />
+          )}
+
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 ml-auto opacity-85 group-hover:opacity-100 transition-opacity">
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onSplit(idx); }}
+              className="p-1.5 sm:px-2 sm:py-1.5 hover:bg-cyan-500/15 rounded-lg transition-colors text-gray-400 hover:text-cyan-300 flex items-center gap-1 cursor-pointer"
+              title="Split Line into 2"
+              aria-label="Split Line"
+            >
+              <Scissors className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden md:inline text-[10px] font-bold tracking-wide">Split</span>
+            </button>
+            <button
+              type="button"
+              disabled={!canMergeNext}
+              onClick={(e) => { e.stopPropagation(); onMergeNext(idx); }}
+              className="p-1.5 sm:px-2 sm:py-1.5 hover:bg-emerald-500/15 rounded-lg transition-colors text-gray-400 hover:text-emerald-300 disabled:opacity-25 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+              title={canMergeNext ? 'Merge with Next Line' : 'No next line to merge'}
+              aria-label="Merge with Next"
+            >
+              <GitMerge className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden md:inline text-[10px] font-bold tracking-wide">Merge</span>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onOpenFx(idx); }}
+              className="p-1.5 sm:px-2 sm:py-1.5 hover:bg-fuchsia-500/15 rounded-lg transition-colors text-gray-400 hover:text-fuchsia-300 flex items-center gap-1 cursor-pointer"
+              title="ASS Animation & Karaoke FX"
+              aria-label="ASS Animation & Karaoke FX"
+            >
+              <Wand2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden md:inline text-[10px] font-bold tracking-wide">FX</span>
+            </button>
+            {onCopyStyle && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onCopyStyle(idx); }}
+                className={cn(
+                  "p-1.5 sm:px-2 sm:py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer",
+                  isStyleJustCopied
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : "hover:bg-cyan-500/15 text-gray-400 hover:text-cyan-300"
+                )}
+                title="Copy visual styling (font, color, shadow) from this line"
+                aria-label="Copy Style"
+              >
+                {isStyleJustCopied ? (
+                  <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                ) : (
+                  <Paintbrush className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                )}
+                <span className="hidden md:inline text-[10px] font-bold tracking-wide">
+                  {isStyleJustCopied ? 'Copied' : 'Copy Style'}
+                </span>
+              </button>
+            )}
+            {hasCopiedStyle && onApplyCopiedStyle && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onApplyCopiedStyle(idx); }}
+                className="p-1.5 sm:px-2 sm:py-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 rounded-lg transition-colors text-amber-300 flex items-center gap-1 cursor-pointer"
+                title="Apply copied visual style to this line"
+                aria-label="Apply copied style"
+              >
+                <ClipboardPaste className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="hidden md:inline text-[10px] font-bold tracking-wide">Paste Style</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onDuplicate(idx); }}
+              className="p-1.5 sm:px-2 sm:py-1.5 hover:bg-cyan-500/15 rounded-lg transition-colors text-gray-400 hover:text-cyan-300 flex items-center gap-1 cursor-pointer"
+              title="Duplicate Line (+1s)"
+              aria-label="Duplicate"
+            >
+              <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline text-[10px] font-bold tracking-wide">Duplicate</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      {dualPaneMode ? (
+        <div className="flex flex-col sm:flex-row gap-2 mt-0.5">
+          <div className="flex-1 bg-white/5 rounded-lg p-2 sm:p-2.5 text-xs sm:text-sm font-medium leading-relaxed opacity-70">
+            {sub.text.replace(/\{.*?\}/g, '') || <span className="opacity-20 italic">Empty line</span>}
+          </div>
+          <textarea
+            value={sub.text}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => onUpdateText(idx, e.target.value)}
+            onBlur={() => onPushToHistory()}
+            placeholder="Type translation here..."
+            className="flex-1 min-h-[50px] afx-studio-input p-2 sm:p-2.5 text-xs sm:text-sm resize-y font-medium text-white custom-scrollbar"
+          />
+        </div>
+      ) : (
+        <p className="text-xs sm:text-sm font-medium leading-relaxed opacity-90 whitespace-pre-wrap break-words">
+          {sub.text.replace(/\{.*?\}/g, '') || <span className="opacity-20 italic">Empty line</span>}
+        </p>
+      )}
+      
+      {sub.text.includes('{') && !dualPaneMode && (
+        <div className="flex flex-wrap gap-1">
+          {sub.text.match(/\{.*?\}/g)?.map((tag, i) => (
+            <span key={i} className="text-[8px] sm:text-[9px] font-mono bg-cyan-500/5 text-cyan-400/60 px-1 py-0.5 rounded border border-white/5 break-all">{tag}</span>
+          ))}
+        </div>
+      )}
+    </motion.div>
+  );
+});
+
+import { GlobalPresetsManager } from './components/GlobalPresetsManager';
+import { ProjectRawEditorModal } from './components/ProjectRawEditorModal';
+
+const sidebarContainerVariants = {
+  hidden: { opacity: 0, x: '-100%' },
+  visible: {
+    opacity: 1,
+    x: 0,
+    transition: {
+      type: 'spring',
+      damping: 26,
+      stiffness: 240,
+      staggerChildren: 0.04,
+      delayChildren: 0.05
+    }
+  },
+  exit: {
+    opacity: 0,
+    x: '-100%',
+    transition: {
+      type: 'tween',
+      ease: 'easeInOut',
+      duration: 0.22
+    }
+  }
+};
+
+const sidebarItemVariants = {
+  hidden: { opacity: 0, x: -16 },
+  visible: { 
+    opacity: 1, 
+    x: 0,
+    transition: { type: 'spring', stiffness: 350, damping: 25 }
+  }
+};
+
+export default function App() {
+  const defaultAfx = injectAfxDefaults('', [], []);
+
+  // --- Firebase Auth States & Profile Sync ---
+  const [firebaseUser, setFirebaseUser] = useState<any>(null);
+  const [loadingAuth, setLoadingAuth] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const signInInFlightRef = useRef(false);
+  const [userProfile, setUserProfile] = useState<{ 
+    uid: string, 
+    email: string, 
+    plan: string, 
+    planUpdatedAt?: string,
+    displayName?: string,
+    photoURL?: string,
+    customUserId?: string,
+    lastLoginAt?: string,
+    loginCount?: number
+  } | null>(null);
+  const [isBillingOpen, setIsBillingOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isAdminConsoleOpen, setIsAdminConsoleOpen] = useState(false);
+  const [firestoreQuotaExceeded, setFirestoreQuotaExceeded] = useState(() => isWriteQuotaExceeded());
+  const [quotaBannerDismissed, setQuotaBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    return onQuotaStatusChange((exceeded) => {
+      setFirestoreQuotaExceeded(exceeded);
+    });
+  }, []);
+
+  const cloudSyncDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastCloudSyncSigRef = useRef<string>('');
+  const buildCloudSyncSig = useCallback(
+    (
+      projectId: string,
+      subs: Subtitle[],
+      styles: string,
+      header: string,
+      px: number,
+      py: number
+    ) =>
+      `${projectId}:${subs.length}:${styles.length}:${header.length}:${px}x${py}:${subs
+        .map((s) => `${s.start}-${s.end}-${s.text}`)
+        .join('|')}`,
+    []
+  );
+
+  // --- Username & Password Custom Account (Bina Gmail ke) ---
+  const [customUser, setCustomUser] = useState<UserAccount | null>(() => getStoredUser());
+  const [isCloudSyncing, setIsCloudSyncing] = useState(false);
+  const [cloudSyncMessage, setCloudSyncMessage] = useState<string | null>(null);
+
+  const syncCloudProjects = useCallback(async (username: string) => {
+    setIsCloudSyncing(true);
+    try {
+      const { projects: cloudProjects, projectDetails } = await fetchUserProjectsFromCloud(username);
+      if (cloudProjects.length > 0) {
+        for (const [projId, details] of Object.entries(projectDetails)) {
+          await idbSet(`afx_project_${projId}`, details);
+        }
+        setProjects(prev => {
+          const mergedMap = new Map<string, Project>();
+          cloudProjects.forEach(p => mergedMap.set(p.id, p));
+          prev.forEach(p => {
+            if (!mergedMap.has(p.id)) {
+              mergedMap.set(p.id, p);
+              get(`afx_project_${p.id}`).then(pData => {
+                if (pData) saveProjectToCloud(username, p, pData);
+              });
+            }
+          });
+          const merged = Array.from(mergedMap.values());
+          merged.sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
+          idbSet('afx_projects', merged);
+          return merged;
+        });
+        setCloudSyncMessage(`Cloud se ${cloudProjects.length} projects sync ho gaye!`);
+      } else {
+        const localProjects = ((await get('afx_projects')) as Project[]) || [];
+        if (localProjects.length > 0) {
+          for (const lp of localProjects) {
+            const lpData = await get(`afx_project_${lp.id}`);
+            if (lpData) {
+              await saveProjectToCloud(username, lp, lpData);
+            }
+          }
+          setCloudSyncMessage(`Aapke ${localProjects.length} projects cloud par sync ho gaye!`);
+        } else {
+          setCloudSyncMessage('Cloud sync ready hai!');
+        }
+      }
+    } catch (err) {
+      console.error('Error syncing cloud projects:', err);
+    } finally {
+      setIsCloudSyncing(false);
+      setTimeout(() => setCloudSyncMessage(null), 4000);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (customUser?.username) {
+      syncCloudProjects(customUser.username);
+    }
+  }, [customUser?.username, syncCloudProjects]);
+
+  const handleCustomLogout = () => {
+    setStoredUser(null);
+    setCustomUser(null);
+    if (firebaseUser) {
+      handleSignOut();
+    }
+  };
+
+  const loadUserProjectsFromFirestore = useCallback(async (uid: string) => {
+    setIsCloudSyncing(true);
+    try {
+      const projectsCol = collection(db, 'users', uid, 'projects');
+      const querySnap = await withTimeout(getDocs(projectsCol), 5000);
+      
+      const cloudMap = new Map<string, any>();
+      for (const docSnap of querySnap.docs) {
+        cloudMap.set(docSnap.id, docSnap.data());
+      }
+
+      // Get local projects from IDB
+      const localProjects = ((await get('afx_projects')) as Project[]) || [];
+      const mergedProjectsMap = new Map<string, Project>();
+
+      // 1. Process cloud projects
+      for (const [id, data] of cloudMap.entries()) {
+        const projMeta: Project = {
+          id,
+          name: data.name || 'Subtitle File',
+          lastModified: data.lastModified || Date.now(),
+          subtitleCount: data.subtitles?.length || data.subtitleCount || 0,
+          readyCount: data.subtitles?.length || data.readyCount || 0
+        };
+        mergedProjectsMap.set(id, projMeta);
+
+        // Cache full project data locally in IDB
+        await idbSet(`afx_project_${id}`, {
+          id,
+          assHeader: data.assHeader || '',
+          assStyles: data.assStyles || '',
+          assStylesList: data.assStylesList || [],
+          playResX: data.playResX || 1280,
+          playResY: data.playResY || 720,
+          layoutResX: data.layoutResX || 1280,
+          layoutResY: data.layoutResY || 720,
+          wrapStyle: data.wrapStyle || 0,
+          subtitles: data.subtitles || []
+        });
+      }
+
+      // 2. Upload any local projects not yet in cloud (sequentially with quota guard)
+      if (!isWriteQuotaExceeded()) {
+        for (const lp of localProjects) {
+          if (isWriteQuotaExceeded()) break;
+          if (!mergedProjectsMap.has(lp.id)) {
+            mergedProjectsMap.set(lp.id, lp);
+            const pData = await get(`afx_project_${lp.id}`);
+            if (pData && !isWriteQuotaExceeded()) {
+              const ok = await safeFirestoreWrite(
+                () =>
+                  setDoc(doc(db, 'users', uid, 'projects', lp.id), {
+                    ...lp,
+                    ...pData
+                  }),
+                OperationType.WRITE,
+                `users/${uid}/projects/${lp.id}`,
+                4500
+              );
+              if (!ok && isWriteQuotaExceeded()) break;
+            }
+          }
+        }
+      }
+
+      const allMerged = Array.from(mergedProjectsMap.values());
+      allMerged.sort((a, b) => b.lastModified - a.lastModified);
+      setProjects(allMerged);
+      await idbSet('afx_projects', allMerged);
+      setCloudSyncMessage(`Cloud Storage Connected! ${allMerged.length} projects synced across devices.`);
+    } catch (err) {
+      console.warn("Firestore cloud project sync notice:", err);
+    } finally {
+      setIsCloudSyncing(false);
+      setTimeout(() => setCloudSyncMessage(null), 4000);
+    }
+  }, []);
+
+  useEffect(() => {
+    const bootTimer = setTimeout(() => {
+      setLoadingAuth(false);
+    }, 600);
+
+    let unsubUserDoc: (() => void) | null = null;
+    let unsubEmailPlan: (() => void) | null = null;
+    let cleanupVisibility: (() => void) | null = null;
+
+    const cleanupDocListeners = () => {
+      if (unsubUserDoc) {
+        unsubUserDoc();
+        unsubUserDoc = null;
+      }
+      if (unsubEmailPlan) {
+        unsubEmailPlan();
+        unsubEmailPlan = null;
+      }
+      if (cleanupVisibility) {
+        cleanupVisibility();
+        cleanupVisibility = null;
+      }
+    };
+
+    const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+      clearTimeout(bootTimer);
+      cleanupDocListeners();
+      setFirebaseUser(user);
+      setLoadingAuth(false);
+
+      if (!user) {
+        setUserProfile(null);
+        setIsAdminConsoleOpen(false);
+        return;
+      }
+
+      const userDocRef = doc(db, 'users', user.uid);
+      const emailLower = normalizeEmail(user.email);
+      const isOwnerUser = isOwnerEmail(user.email);
+      if (!isOwnerUser) {
+        setIsAdminConsoleOpen(false);
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem('afx_is_owner');
+        }
+      } else {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('afx_is_owner', 'true');
+        }
+        // Immediately grant ULTRA owner profile so UI/limits never flash FREE while Firestore loads or is offline
+        setUserProfile((prev) => ({
+          uid: user.uid,
+          email: user.email || prev?.email || '',
+          displayName: prev?.displayName || user.displayName || user.email?.split('@')[0] || 'AFX Owner',
+          photoURL: user.photoURL || prev?.photoURL || '',
+          customUserId: prev?.customUserId || '',
+          plan: 'ULTRA',
+          planUpdatedAt: prev?.planUpdatedAt || new Date().toISOString(),
+          lastLoginAt: new Date().toISOString(),
+          loginCount: prev?.loginCount
+        }));
+      }
+      const emailPlanRef = emailLower ? doc(db, 'email_plans', emailLower) : null;
+      const nowIso = new Date().toISOString();
+
+      const syncPlanFromServer = async () => {
+        try {
+          const [sSnap, eSnap] = await Promise.all([
+            withTimeout(getDocFromServer(userDocRef), 4000).catch(() => null),
+            emailPlanRef ? withTimeout(getDocFromServer(emailPlanRef), 4000).catch(() => null) : Promise.resolve(null)
+          ]);
+
+          const sData = sSnap?.exists() ? sSnap.data() : null;
+          const eData = eSnap?.exists() ? eSnap.data() : null;
+
+          let nextPlan = isOwnerUser ? 'ULTRA' : normalizePlan(sData?.plan);
+          let nextPlanUpdatedAt = sData?.planUpdatedAt || '';
+
+          if (!isOwnerUser && eData?.plan) {
+            const grantPlan = normalizePlan(eData.plan);
+            const grantUpdatedAt = eData.updatedAt || '';
+            if (!sData || grantUpdatedAt >= nextPlanUpdatedAt) {
+              nextPlan = grantPlan;
+              nextPlanUpdatedAt = grantUpdatedAt || nowIso;
+            }
+          }
+
+          if (sData || eData) {
+            setUserProfile((prev) => ({
+              ...(prev || { uid: user.uid, email: user.email || '' }),
+              uid: user.uid,
+              email: sData?.email || user.email || prev?.email || '',
+              displayName: sData?.displayName || prev?.displayName || user.displayName || 'AFX Subscriber',
+              photoURL: sData?.photoURL || user.photoURL || prev?.photoURL || '',
+              customUserId: sData?.customUserId || prev?.customUserId || '',
+              plan: nextPlan,
+              planUpdatedAt: nextPlanUpdatedAt || prev?.planUpdatedAt
+            }));
+          }
+        } catch {
+          // Non-blocking background sync
+        }
+      };
+
+      try {
+        const userSnapPromise = withTimeout(getDocFromServer(userDocRef), 4000).catch(() => getDoc(userDocRef));
+        const emailPlanSnapPromise = emailPlanRef
+          ? withTimeout(getDocFromServer(emailPlanRef), 4000).catch(() => getDoc(emailPlanRef).catch(() => null))
+          : Promise.resolve(null);
+
+        const [snap, emailPlanSnap] = await Promise.all([userSnapPromise, emailPlanSnapPromise]);
+
+        const existingData = snap?.exists() ? snap.data() : null;
+        const emailGrantData = emailPlanSnap && emailPlanSnap.exists() ? emailPlanSnap.data() : null;
+
+        let resolvedPlan = isOwnerUser ? 'ULTRA' : normalizePlan(existingData?.plan);
+        let resolvedPlanUpdatedAt = existingData?.planUpdatedAt || nowIso;
+        let shouldSyncEmailGrant = false;
+
+        if (!isOwnerUser && emailGrantData?.plan) {
+          const grantPlan = normalizePlan(emailGrantData.plan);
+          const grantUpdatedAt = emailGrantData.updatedAt || '';
+          const userPlanUpdatedAt = existingData?.planUpdatedAt || '';
+          if (!existingData || grantUpdatedAt >= userPlanUpdatedAt || resolvedPlan === 'FREE') {
+            resolvedPlan = grantPlan;
+            resolvedPlanUpdatedAt = grantUpdatedAt || nowIso;
+            shouldSyncEmailGrant = !existingData || existingData.plan !== grantPlan;
+          }
+        }
+
+        const sessionFlagKey = `afx_login_counted_${user.uid}`;
+        const alreadyCounted = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(sessionFlagKey) === '1';
+        const prevCount = typeof existingData?.loginCount === 'number' ? existingData.loginCount : 0;
+        const nextLoginCount = alreadyCounted ? Math.max(prevCount, 1) : prevCount + 1;
+        if (!alreadyCounted && typeof sessionStorage !== 'undefined') {
+          sessionStorage.setItem(sessionFlagKey, '1');
+        }
+
+        const profilePayload = {
+          uid: user.uid,
+          email: user.email || existingData?.email || '',
+          emailLower,
+          displayName: existingData?.displayName || user.displayName || user.email?.split('@')[0] || 'AFX Subscriber',
+          photoURL: user.photoURL || existingData?.photoURL || '',
+          customUserId: existingData?.customUserId || '',
+          plan: resolvedPlan,
+          planUpdatedAt: resolvedPlanUpdatedAt,
+          createdAt: existingData?.createdAt || existingData?.planUpdatedAt || nowIso,
+          lastLoginAt: nowIso,
+          loginCount: nextLoginCount
+        };
+
+        if (
+          existingData?.telegramChannelId ||
+          existingData?.telegramFormat ||
+          existingData?.telegramCaption
+        ) {
+          const localPrefs = getStoredTelegramPrefs();
+          const fmt = existingData.telegramFormat;
+          saveStoredTelegramPrefs({
+            botToken: localPrefs.botToken,
+            channelId: typeof existingData.telegramChannelId === 'string' && existingData.telegramChannelId.trim()
+              ? existingData.telegramChannelId.trim()
+              : localPrefs.channelId,
+            format: fmt === 'ass' || fmt === 'srt' || fmt === 'vtt' || fmt === 'original' ? fmt : localPrefs.format,
+            captionTemplate: typeof existingData.telegramCaption === 'string'
+              ? existingData.telegramCaption
+              : localPrefs.captionTemplate
+          });
+        }
+
+        // Hydrate user-private Telegram config (/users/{uid}/private/telegram) in background
+        withTimeout(getDocFromServer(doc(db, 'users', user.uid, 'private', 'telegram')), 3500)
+          .catch(() => getDoc(doc(db, 'users', user.uid, 'private', 'telegram')).catch(() => null))
+          .then((tgSnap) => {
+            if (tgSnap && tgSnap.exists()) {
+              const td = tgSnap.data() || {};
+              const localPrefs = getStoredTelegramPrefs();
+              const fmt = td.format;
+              saveStoredTelegramPrefs({
+                botToken: typeof td.botToken === 'string' && td.botToken.trim() ? td.botToken.trim() : localPrefs.botToken,
+                channelId: typeof td.channelId === 'string' && td.channelId.trim() ? td.channelId.trim() : localPrefs.channelId,
+                format: fmt === 'ass' || fmt === 'srt' || fmt === 'vtt' || fmt === 'original' ? fmt : localPrefs.format,
+                captionTemplate: typeof td.captionTemplate === 'string' ? td.captionTemplate : localPrefs.captionTemplate
+              });
+            }
+          })
+          .catch(() => {});
+
+        setUserProfile(profilePayload);
+
+        // Only write to users/{uid} once per session or when creating doc / syncing an admin email grant / upgrading owner doc to ULTRA
+        const ownerNeedsPlanUpgrade = isOwnerUser && normalizePlan(existingData?.plan) !== 'ULTRA';
+        const needsProfileWrite =
+          !existingData ||
+          shouldSyncEmailGrant ||
+          ownerNeedsPlanUpgrade ||
+          !alreadyCounted ||
+          normalizeEmail(existingData.emailLower) !== emailLower;
+
+        if (needsProfileWrite && !isWriteQuotaExceeded()) {
+          const writePayload: Record<string, any> = {
+            uid: profilePayload.uid,
+            email: profilePayload.email,
+            emailLower: profilePayload.emailLower,
+            displayName: profilePayload.displayName,
+            photoURL: profilePayload.photoURL,
+            lastLoginAt: profilePayload.lastLoginAt,
+            loginCount: profilePayload.loginCount
+          };
+          if (!existingData) {
+            writePayload.plan = resolvedPlan;
+            writePayload.planUpdatedAt = resolvedPlanUpdatedAt;
+            writePayload.createdAt = profilePayload.createdAt;
+          } else if (shouldSyncEmailGrant || ownerNeedsPlanUpgrade) {
+            writePayload.plan = resolvedPlan;
+            writePayload.planUpdatedAt = resolvedPlanUpdatedAt;
+          }
+
+          // Non-blocking guarded write so a stalled WriteStream never blocks onSnapshot or project loading
+          void safeFirestoreWrite(
+            () => setDoc(userDocRef, writePayload, { merge: true }),
+            OperationType.WRITE,
+            `users/${user.uid}`,
+            4000
+          );
+        }
+
+        let lastKnownUserPlan = resolvedPlan;
+        let lastKnownPlanUpdatedAt = resolvedPlanUpdatedAt;
+
+        // Real-time listener on users/{uid}
+        unsubUserDoc = onSnapshot(
+          userDocRef,
+          (liveSnap) => {
+            if (!liveSnap.exists()) return;
+            const d = liveSnap.data();
+            const livePlan = isOwnerUser ? 'ULTRA' : normalizePlan(d.plan);
+            lastKnownUserPlan = livePlan;
+            if (d.planUpdatedAt) lastKnownPlanUpdatedAt = d.planUpdatedAt;
+            if (d.telegramChannelId || d.telegramFormat || d.telegramCaption) {
+              const localPrefs = getStoredTelegramPrefs();
+              const fmt = d.telegramFormat;
+              saveStoredTelegramPrefs({
+                botToken: localPrefs.botToken,
+                channelId: typeof d.telegramChannelId === 'string' && d.telegramChannelId.trim()
+                  ? d.telegramChannelId.trim()
+                  : localPrefs.channelId,
+                format: fmt === 'ass' || fmt === 'srt' || fmt === 'vtt' || fmt === 'original' ? fmt : localPrefs.format,
+                captionTemplate: typeof d.telegramCaption === 'string'
+                  ? d.telegramCaption
+                  : localPrefs.captionTemplate
+              });
+            }
+            setUserProfile((prev) => ({
+              ...(prev || { uid: user.uid, email: user.email || '' }),
+              uid: user.uid,
+              email: d.email || user.email || '',
+              displayName: d.displayName || prev?.displayName || user.displayName || 'AFX Subscriber',
+              photoURL: d.photoURL || user.photoURL || '',
+              customUserId: d.customUserId || '',
+              plan: livePlan,
+              planUpdatedAt: d.planUpdatedAt || prev?.planUpdatedAt,
+              lastLoginAt: d.lastLoginAt || prev?.lastLoginAt,
+              loginCount: typeof d.loginCount === 'number' ? d.loginCount : prev?.loginCount
+            }));
+          },
+          (err) => {
+            handleFirestoreError(err, OperationType.GET, `users/${user.uid}`);
+          }
+        );
+
+        // Real-time listener on email_plans/{emailLower}
+        if (emailPlanRef && !isOwnerUser) {
+          unsubEmailPlan = onSnapshot(
+            emailPlanRef,
+            async (grantSnap) => {
+              if (!grantSnap.exists()) return;
+              const gd = grantSnap.data();
+              const nextPlan = normalizePlan(gd.plan);
+              const nextUpdatedAt = gd.updatedAt || '';
+              if (nextPlan === lastKnownUserPlan && (!nextUpdatedAt || nextUpdatedAt <= lastKnownPlanUpdatedAt)) {
+                return;
+              }
+              lastKnownUserPlan = nextPlan;
+              if (nextUpdatedAt) lastKnownPlanUpdatedAt = nextUpdatedAt;
+
+              setUserProfile((prev) => ({
+                ...(prev || { uid: user.uid, email: user.email || '' }),
+                plan: nextPlan,
+                planUpdatedAt: nextUpdatedAt || prev?.planUpdatedAt
+              }));
+
+              if (!isWriteQuotaExceeded()) {
+                await safeFirestoreWrite(
+                  () =>
+                    setDoc(
+                      userDocRef,
+                      {
+                        uid: user.uid,
+                        email: user.email || '',
+                        emailLower,
+                        plan: nextPlan,
+                        planUpdatedAt: nextUpdatedAt || new Date().toISOString()
+                      },
+                      { merge: true }
+                    ),
+                  OperationType.WRITE,
+                  `users/${user.uid}`,
+                  4000
+                );
+              }
+            },
+            () => {
+              // Ignore if email_plans doc does not exist yet
+            }
+          );
+        }
+
+        // Re-sync from server when tab regains focus/visibility (handles mobile backgrounded tabs)
+        const handleVisibility = () => {
+          if (document.visibilityState === 'visible') {
+            syncPlanFromServer();
+          }
+        };
+        const handleFocus = () => {
+          syncPlanFromServer();
+        };
+        document.addEventListener('visibilitychange', handleVisibility);
+        window.addEventListener('focus', handleFocus);
+        cleanupVisibility = () => {
+          document.removeEventListener('visibilitychange', handleVisibility);
+          window.removeEventListener('focus', handleFocus);
+        };
+
+        loadUserProjectsFromFirestore(user.uid);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.GET, `users/${user.uid}`);
+      }
+    });
+
+    return () => {
+      clearTimeout(bootTimer);
+      cleanupDocListeners();
+      unsubscribeAuth();
+    };
+  }, [loadUserProjectsFromFirestore]);
+
+  const handleGoogleSignIn = async () => {
+    if (signInInFlightRef.current) return;
+    signInInFlightRef.current = true;
+    setIsSigningIn(true);
+    setAuthError(null);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      setAuthError(null);
+    } catch (e: any) {
+      const code = e?.code || '';
+      const msg = e?.message || String(e);
+      if (
+        code === 'auth/cancelled-popup-request' ||
+        msg.includes('cancelled-popup-request')
+      ) {
+        // A newer popup request superseded this one or a previous popup was already pending.
+        console.warn("Google Sign-In popup request was cancelled.");
+      } else if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/user-cancelled' ||
+        msg.includes('popup-closed-by-user') ||
+        msg.includes('user-cancelled')
+      ) {
+        console.warn("Google Sign-In popup closed by user.");
+        setAuthError("Google Sign-In window close kar di gayi. Top-right corner me 'Open in a new tab' (↗) button par click karke Google Sign-In try karein!");
+      } else if (
+        code === 'auth/popup-blocked' ||
+        msg.includes('popup-blocked')
+      ) {
+        console.warn("Google Sign-In popup was blocked by browser.");
+        setAuthError("Browser ne Sign-In popup block kar diya. Popups allow karein ya app ko new tab me open karke login karein.");
+      } else {
+        console.error("Sign in failed:", e);
+        setAuthError(`Sign-In Error: ${msg}. Kripya browser popup allow karein aur Google Sign-In try karein.`);
+      }
+    } finally {
+      signInInFlightRef.current = false;
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+    } catch (e) {
+      console.error("Sign out failed:", e);
+    }
+  };
+
+  const handleUpgradePlan = async (newPlan: string) => {
+    if (!firebaseUser) return;
+
+    if (!isOwnerEmail(firebaseUser.email)) {
+      alert("Aap is plan ko self-upgrade nahi kar sakte! Plan change karne ke liye Owner se sampark karein.");
+      return;
+    }
+
+    if (isWriteQuotaExceeded()) {
+      alert("Aaj ka Firestore daily free-tier write quota full ho gaya hai. Kal reset hone par try karein.");
+      return;
+    }
+
+    const userDocRef = doc(db, 'users', firebaseUser.uid);
+    try {
+      const nowIso = new Date().toISOString();
+      const updated = {
+        uid: firebaseUser.uid,
+        email: firebaseUser.email || '',
+        emailLower: normalizeEmail(firebaseUser.email),
+        plan: normalizePlan(newPlan),
+        planUpdatedAt: nowIso,
+        displayName: firebaseUser.displayName || userProfile?.displayName || firebaseUser.email?.split('@')[0] || 'AFX Subscriber',
+        photoURL: firebaseUser.photoURL || userProfile?.photoURL || ''
+      };
+      await withTimeout(setDoc(userDocRef, updated, { merge: true }), 4500);
+      setUserProfile((prev) => ({ ...(prev || {}), ...updated }));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${firebaseUser.uid}`);
+      alert(isQuotaError(err) ? "Aaj ka Firestore daily write quota full ho gaya hai." : "Plan update karne mein error aaya!");
+    }
+  };
+
+  const checkDailyProjectLimit = (): boolean => {
+    if (isOwnerEmail(firebaseUser?.email)) return true;
+    const activePlan = (userProfile?.plan || 'FREE').toUpperCase();
+    let limit = 1;
+    if (activePlan === 'SILVER') limit = 3;
+    else if (activePlan === 'GOLD') limit = 12;
+    else if (activePlan === 'PLATINUM') limit = 50;
+    else if (activePlan === 'ULTRA') return true;
+
+    const todayStr = new Date().toISOString().substring(0, 10);
+    const key = `afx_projects_created_${todayStr}`;
+    const count = Number(localStorage.getItem(key) || '0');
+
+    if (count >= limit) {
+      alert(`Daily Limit Reached! Aapke active plan (${activePlan}) ke mutabik aap aaj maximum ${limit} project hi add kar sakte hain. Subscriptions upgrade karne ke liye 'Manage Plans' par click karein.`);
+      setIsBillingOpen(true);
+      return false;
+    }
+
+    localStorage.setItem(key, String(count + 1));
+    return true;
+  };
+
+  const [ultraFeatures, setUltraFeatures] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('afx_ultra_features_custom');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const handleAddUltraFeature = (newFeature: string) => {
+    if (ultraFeatures.length >= 3) {
+      alert("Aap maximum 3 custom features hi add kar sakte hain list mein!");
+      return;
+    }
+    const updated = [...ultraFeatures, newFeature];
+    setUltraFeatures(updated);
+    localStorage.setItem('afx_ultra_features_custom', JSON.stringify(updated));
+  };
+
+  const handleRemoveUltraFeature = (index: number) => {
+    const updated = ultraFeatures.filter((_, i) => i !== index);
+    setUltraFeatures(updated);
+    localStorage.setItem('afx_ultra_features_custom', JSON.stringify(updated));
+  };
+
+  // --- State ---
+  const [subtitles, setSubtitles] = useState<Subtitle[]>(defaultAfx.subtitles);
+  const [history, setHistory] = useState<Subtitle[][]>([defaultAfx.subtitles]);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoFileName, setVideoFileName] = useState<string>('');
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [smoothTime, setSmoothTime] = useState(0);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [posStep, setPosStep] = useState(10);
+  const [showVideoControls, setShowVideoControls] = useState(true);
+  const [showHudOverlay, setShowHudOverlay] = useState(true);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [convertingGenderIdx, setConvertingGenderIdx] = useState<number | null>(null);
+  const [showTextEditor, setShowTextEditor] = useState(false);
+  const [editingStyleIndex, setEditingStyleIndex] = useState<number | null>(null);
+  const [isBatchEditorOpen, setIsBatchEditorOpen] = useState(false);
+  const [isGrammarRulesModalOpen, setIsGrammarRulesModalOpen] = useState(false);
+  const [isAnimeToneModalOpen, setIsAnimeToneModalOpen] = useState(false);
+  const [previewBgUrl, setPreviewBgUrl] = useState<string>("/cover.jpg");
+  const [assHeader, setAssHeader] = useState('');
+  const [assStyles, setAssStyles] = useState(defaultAfx.styles);
+  const [assStylesList, setAssStylesList] = useState<ASSStyle[]>(defaultAfx.stylesList);
+  const [playResX, setPlayResX] = useState(1280);
+  const [playResY, setPlayResY] = useState(720);
+  const [layoutResX, setLayoutResX] = useState(1280);
+  const [layoutResY, setLayoutResY] = useState(720);
+  const [wrapStyle, setWrapStyle] = useState(0);
+  const [subScale, setSubScaleState] = useState(() => {
+    const saved = localStorage.getItem('afx_player_sub_scale');
+    return saved ? parseFloat(saved) : 1.0;
+  });
+  const setSubScale = (val: number) => {
+    setSubScaleState(val);
+    localStorage.setItem('afx_player_sub_scale', String(val));
+  };
+  const [videoZoom, setVideoZoomState] = useState(() => {
+    const saved = localStorage.getItem('afx_player_video_zoom');
+    const parsed = saved ? parseInt(saved, 10) : 100;
+    return !isNaN(parsed) && parsed >= 40 && parsed <= 100 ? parsed : 100;
+  });
+  const setVideoZoom = (val: number) => {
+    const num = typeof val === 'number' ? val : parseInt(val, 10);
+    const clamped = Math.max(40, Math.min(100, isNaN(num) ? 100 : num));
+    setVideoZoomState(clamped);
+    localStorage.setItem('afx_player_video_zoom', String(clamped));
+  };
+  const [videoRotation, setVideoRotation] = useState<number>(0);
+  const autoRotatedFullscreenRef = useRef<boolean>(false);
+  const manualRotationOverrideRef = useRef<boolean>(false);
+  const autoRotateTimerRef = useRef<number | null>(null);
+  const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? window.innerHeight : 720,
+  }));
+  const [videoAspectRatio, setVideoAspectRatio] = useState<AspectRatioOption>('original');
+  const [videoFitMode, setVideoFitMode] = useState<'fill' | 'contain'>(() => {
+    const saved = localStorage.getItem('afx_player_video_fit_mode');
+    return (saved === 'contain' || saved === 'fill') ? saved : 'contain';
+  });
+  const [videoFitOption, setVideoFitOption] = useState<VideoFitOption>(() => {
+    const saved = localStorage.getItem('afx_player_video_fit_mode');
+    return saved === 'fill' ? 'fill' : 'fit';
+  });
+  const [isVideoAspectModalOpen, setIsVideoAspectModalOpen] = useState(false);
+  const [hudMode, setHudMode] = useState<'off' | 'on' | 'editor_off' | 'editor_on'>('editor_on');
+
+  const handleSelectAspectRatio = (aspect: AspectRatioOption) => {
+    setVideoAspectRatio(aspect);
+    if (aspect === '16:9') {
+      setPlayResX(1280); setPlayResY(720); setLayoutResX(1280); setLayoutResY(720);
+    } else if (aspect === '4:3') {
+      setPlayResX(960); setPlayResY(720); setLayoutResX(960); setLayoutResY(720);
+    } else if (aspect === '18:9') {
+      setPlayResX(1440); setPlayResY(720); setLayoutResX(1440); setLayoutResY(720);
+    } else if (aspect === '9:16') {
+      setPlayResX(720); setPlayResY(1280); setLayoutResX(720); setLayoutResY(1280);
+    } else if (aspect === '1:1') {
+      setPlayResX(720); setPlayResY(720); setLayoutResX(720); setLayoutResY(720);
+    } else if (aspect === '21:9') {
+      setPlayResX(1680); setPlayResY(720); setLayoutResX(1680); setLayoutResY(720);
+    }
+  };
+
+  const applyVideoFitOption = (mode: VideoFitOption) => {
+    setVideoFitOption(mode);
+    const nextFitMode: 'fill' | 'contain' = (mode === 'fill' || mode === 'stretch') ? 'fill' : 'contain';
+    setVideoFitMode(nextFitMode);
+    localStorage.setItem('afx_player_video_fit_mode', nextFitMode);
+  };
+
+  const toggleVideoFitMode = () => {
+    const nextMode: VideoFitOption = videoFitOption === 'fill' ? 'fit' : 'fill';
+    applyVideoFitOption(nextMode);
+  };
+
+  const isMobilePortraitViewport = useCallback(() => {
+    if (typeof window === 'undefined') return false;
+    const isPortrait = window.innerHeight > window.innerWidth;
+    const isCoarsePointer = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const isMobileWidth = window.innerWidth < 1024;
+    return isPortrait && (isCoarsePointer || isMobileWidth);
+  }, []);
+
+  const toggleOrientationOrRotate = async () => {
+    manualRotationOverrideRef.current = true;
+    autoRotatedFullscreenRef.current = false;
+    if (autoRotateTimerRef.current !== null) {
+      window.clearTimeout(autoRotateTimerRef.current);
+      autoRotateTimerRef.current = null;
+    }
+    setVideoRotation(prev => (prev + 90) % 360);
+    try {
+      if (screen.orientation && (screen.orientation as any).lock) {
+        const currentType = screen.orientation.type;
+        if (currentType.startsWith('landscape')) {
+          await (screen.orientation as any).lock('portrait');
+        } else {
+          await (screen.orientation as any).lock('landscape');
+        }
+      }
+    } catch (e) {
+      // Ignore if orientation lock fails on browser
+    }
+  };
+  const [customFonts, setCustomFonts] = useState<string[]>(['HelveticaRounded LT Std BdCn', 'vtks mint', 'Gakuran-Demo', 'Inter', 'Poppins', 'Varela Round', 'JetBrains Mono']);
+  const [containerHeight, setContainerHeight] = useState(0);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const [editHistory, setEditHistory] = useState<string[]>([]); // For the 20 history items
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [globalFontOverride, setGlobalFontOverride] = useState<string | null>(null);
+  const [isFontDropdownOpen, setIsFontDropdownOpen] = useState(false);
+  const [isExportDropdownOpen, setIsExportDropdownOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isTelegramModalOpen, setIsTelegramModalOpen] = useState(false);
+  const [isFFmpegModalOpen, setIsFFmpegModalOpen] = useState(false);
+  const [ffmpegInitialTab, setFfmpegInitialTab] = useState<'export' | 'preview' | 'media'>('export');
+  const [isAutomationModalOpen, setIsAutomationModalOpen] = useState(false);
+  const [isAssCodeModalOpen, setIsAssCodeModalOpen] = useState(false);
+  const [isGeometryModalOpen, setIsGeometryModalOpen] = useState(false);
+  const [isAegisubSuiteOpen, setIsAegisubSuiteOpen] = useState(false);
+  const [aegisubSuiteInitialTab, setAegisubSuiteInitialTab] = useState<SuiteTab>('formats');
+  const [aegisubHotkeys, setAegisubHotkeys] = useState<AegisubHotkeyMap>(() => loadCustomHotkeys());
+  const handleJassubStatusChange = useCallback((status: JassubStatus, errMsg?: string) => {
+    if (status === 'error' && errMsg) {
+      setTelegramToast({ type: 'error', message: `JASSUB WebAssembly error: ${errMsg}` });
+      window.setTimeout(() => setTelegramToast(null), 5000);
+    }
+  }, []);
+  const [ffmpegWavePeaks, setFfmpegWavePeaks] = useState<number[] | null>(null);
+  const [ffmpegWaveLabel, setFfmpegWaveLabel] = useState<string>('FFMPEG PCM');
+  const [isSendingTelegram, setIsSendingTelegram] = useState(false);
+  const [sendingTelegramProjectId, setSendingTelegramProjectId] = useState<string | null>(null);
+  const [telegramToast, setTelegramToast] = useState<{
+    type: 'success' | 'error';
+    message: string;
+    canOpenSettings?: boolean;
+  } | null>(null);
+  const [currentView, setCurrentView] = useState<'home' | 'editor' | 'fonts' | 'dashboard' | 'style-texts' | 'help-guide' | 'premium-plan'>('home');
+  const [helpSearch, setHelpSearch] = useState('');
+  const [helpCategory, setHelpCategory] = useState<'all' | 'projects' | 'editor' | 'styling' | 'utilities'>('all');
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const projectsRef = useRef(projects);
+  useEffect(() => {
+    projectsRef.current = projects;
+  }, [projects]);
+  const [dualPaneMode, setDualPaneMode] = useState(false);
+  const [referenceTracks, setReferenceTracks] = useState<ReferenceTrack[]>([]);
+  const [activeReferenceTrackId, setActiveReferenceTrackId] = useState<string | null>(null);
+  const [referenceMatchMode, setReferenceMatchMode] = useState<ReferenceMatchMode>('time');
+  const [showVideoRefOverlay, setShowVideoRefOverlay] = useState(true);
+  const [isDualCompareOptionsOpen, setIsDualCompareOptionsOpen] = useState(false);
+  const [compareNotice, setCompareNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [splitModalIndex, setSplitModalIndex] = useState<number | null>(null);
+  const [mergeModalStartIndex, setMergeModalStartIndex] = useState<number | null>(null);
+  const [duplicateModalIndex, setDuplicateModalIndex] = useState<number | null>(null);
+  const [isAssFxModalOpen, setIsAssFxModalOpen] = useState(false);
+  const [copiedSubtitleStyle, setCopiedSubtitleStyle] = useState<CopiedSubtitleVisualStyle | null>(null);
+  const [styleCopyFeedbackId, setStyleCopyFeedbackId] = useState<string | null>(null);
+  const [styleApplyFeedbackId, setStyleApplyFeedbackId] = useState<string | null>(null);
+  const [isAegisubGridMode, setIsAegisubGridMode] = useState(false); // Default to false so Cards is always selected by default
+  const [showAegisubWaveform, setShowAegisubWaveform] = useState(false);
+  const [isDraggingPos, setIsDraggingPos] = useState(false);
+  const [ballX, setBallX] = useState(1280 / 2);
+  const [ballY, setBallY] = useState(720 - 40);
+  const [isTextSizeModalOpen, setIsTextSizeModalOpen] = useState(false);
+
+  const [globalPresets, setGlobalPresets] = useState<{ styles: ASSStyle[], lines: Subtitle[] } | null>(null);
+
+  useEffect(() => {
+    import('./lib/globalPresets').then(({ getGlobalPresets }) => {
+      getGlobalPresets().then(presets => {
+        setGlobalPresets(presets);
+        // If the user hasn't loaded a project and hasn't made edits to the scratchpad, inject the now loaded global defaults
+        setSubtitles(prev => {
+          // If the current subtitles are EXACTLY the default initialized ones, it is safe to overwrite them.
+          if (prev === defaultAfx.subtitles || (prev.length === defaultAfx.subtitles.length && prev.every((sub, i) => sub.text === defaultAfx.subtitles[i].text))) {
+            const defaultAfxWithPresets = injectAfxDefaults('', [], [], presets);
+            
+            setTimeout(() => {
+              setAssStyles(defaultAfxWithPresets.styles);
+              setAssStylesList(defaultAfxWithPresets.stylesList);
+              setHistory([defaultAfxWithPresets.subtitles]);
+              
+              setPlayResX(presets.playResX || 1280);
+              setPlayResY(presets.playResY || 720);
+              setLayoutResX(presets.playResX || 1280);
+              setLayoutResY(presets.playResY || 720);
+            }, 0);
+            
+            return defaultAfxWithPresets.subtitles;
+          }
+          return prev;
+        });
+      });
+    });
+  }, []);
+
+  // --- Keyboard Shortcuts ---
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeTag = document.activeElement?.tagName?.toLowerCase();
+      if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') {
+        if (e.altKey && e.key && e.key.toLowerCase() === 'c' && editingIndex !== null) {
+          e.preventDefault();
+          updateSubtitle(editingIndex, { end: smoothTime });
+        }
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const nextSubIdx = subtitles.findIndex(s => s.start >= currentTime);
+        if (nextSubIdx !== -1) {
+          setEditingIndex(nextSubIdx);
+        } else if (subtitles.length > 0) {
+          setEditingIndex(subtitles.length - 1);
+        }
+      }
+
+      if (e.ctrlKey && e.code === 'Space') {
+         e.preventDefault();
+         const currentSub = subtitles.find(s => smoothTime >= s.start && smoothTime <= s.end);
+         if (currentSub) {
+            seek(currentSub.start);
+            setIsPlaying(true);
+            if (videoRef.current) {
+               videoRef.current.play().catch(e => console.warn(e));
+            }
+         }
+         return;
+      }
+
+      // Official Aegisub customizable hotkey lookup (Default + Always contexts)
+      if (!isAegisubSuiteOpen) {
+        const keyCombo = eventToAegisubKey(e);
+        if (keyCombo) {
+          const contexts = [aegisubHotkeys.Default || {}, aegisubHotkeys.Always || {}];
+          for (const ctxMap of contexts) {
+            const match = Object.entries(ctxMap).find(([, keys]) => Array.isArray(keys) && keys.includes(keyCombo));
+            if (match && executeAegisubCommand(match[0])) {
+              e.preventDefault();
+              return;
+            }
+          }
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [currentTime, smoothTime, subtitles, editingIndex, aegisubHotkeys, isAegisubSuiteOpen]);
+
+  const executeAegisubCommand = (cmd: string): boolean => {
+    switch (cmd) {
+      case 'edit/undo':
+        undo();
+        return true;
+      case 'edit/redo':
+        redo();
+        return true;
+      case 'edit/find_replace':
+      case 'subtitle/find':
+        setIsBatchEditorOpen(true);
+        return true;
+      case 'subtitle/open':
+        fileInputRef.current?.click();
+        return true;
+      case 'time/shift':
+        setShowTimeShiftModal(true);
+        return true;
+      case 'tool/resampleres':
+      case 'tool/export':
+      case 'app/options':
+        setAegisubSuiteInitialTab(cmd === 'tool/resampleres' ? 'resample' : cmd === 'tool/export' ? 'formats' : 'hotkeys');
+        setIsAegisubSuiteOpen(true);
+        return true;
+      case 'subtitle/spellcheck':
+        setAegisubSuiteInitialTab('spellcheck');
+        setIsAegisubSuiteOpen(true);
+        return true;
+      case 'tool/style/manager':
+        if (assStylesList.length > 0) setEditingStyleIndex(0);
+        return assStylesList.length > 0;
+      case 'tool/assdraw':
+      case 'video/tool/vector_clip':
+      case 'video/tool/clip':
+      case 'video/tool/drag':
+      case 'video/tool/rotate/z':
+      case 'video/tool/rotate/xy':
+      case 'video/tool/scale':
+      case 'video/tool/cross':
+        setIsGeometryModalOpen(true);
+        return true;
+      case 'am/meta':
+        setIsAutomationModalOpen(true);
+        return true;
+      case 'subtitle/properties':
+        setIsAssCodeModalOpen(true);
+        return true;
+      case 'time/snap/start_video':
+        if (editingIndex !== null) {
+          updateSubtitle(editingIndex, { start: smoothTime });
+          return true;
+        }
+        return false;
+      case 'time/snap/end_video':
+        if (editingIndex !== null) {
+          updateSubtitle(editingIndex, { end: smoothTime });
+          return true;
+        }
+        return false;
+      case 'video/jump/start':
+        if (editingIndex !== null && subtitles[editingIndex]) {
+          seek(subtitles[editingIndex].start);
+          return true;
+        }
+        return false;
+      case 'video/jump/end':
+        if (editingIndex !== null && subtitles[editingIndex]) {
+          seek(subtitles[editingIndex].end);
+          return true;
+        }
+        return false;
+      case 'video/play':
+      case 'audio/play/selection':
+        if (videoRef.current) {
+          if (videoRef.current.paused) {
+            videoRef.current.play().catch(() => {});
+            setIsPlaying(true);
+          } else {
+            videoRef.current.pause();
+            setIsPlaying(false);
+          }
+          return true;
+        }
+        return false;
+      case 'video/play/line':
+      case 'audio/play/line':
+        if (editingIndex !== null && subtitles[editingIndex] && videoRef.current) {
+          seek(subtitles[editingIndex].start);
+          videoRef.current.play().catch(() => {});
+          setIsPlaying(true);
+          return true;
+        }
+        return false;
+      case 'audio/stop':
+        if (videoRef.current) {
+          videoRef.current.pause();
+          setIsPlaying(false);
+          return true;
+        }
+        return false;
+      case 'edit/line/delete':
+        if (editingIndex !== null) {
+          deleteSubtitle(editingIndex);
+          return true;
+        }
+        return false;
+      case 'edit/line/duplicate/shift':
+        if (editingIndex !== null && subtitles[editingIndex]) {
+          const orig = subtitles[editingIndex];
+          const dur = Math.max(0.5, orig.end - orig.start);
+          const dup: Subtitle = {
+            ...orig,
+            id: `dup_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            index: editingIndex + 2,
+            start: orig.end,
+            end: orig.end + dur,
+          };
+          const next = [...subtitles];
+          next.splice(editingIndex + 1, 0, dup);
+          const reindexed = next.map((s, i) => ({ ...s, index: i + 1 }));
+          setSubtitles(reindexed);
+          pushToHistory(reindexed);
+          setEditingIndex(editingIndex + 1);
+          return true;
+        }
+        return false;
+      default:
+        return false;
+    }
+  };
+
+  const handleApplyAnimeTone = async (targetTone: AnimeTone, applyToAll: boolean) => {
+    try {
+      if (applyToAll) {
+        const updatedSubs = await Promise.all(
+          subtitles.map(async (sub) => {
+            const converted = await convertTextToneWithAI(sub.text, targetTone);
+            return { ...sub, text: converted };
+          })
+        );
+        setSubtitles(updatedSubs);
+        pushToHistory(updatedSubs);
+      } else {
+        const targetIdx = editingIndex !== null ? editingIndex : 0;
+        if (targetIdx >= 0 && targetIdx < subtitles.length) {
+          const sub = subtitles[targetIdx];
+          const converted = await convertTextToneWithAI(sub.text, targetTone);
+          const updatedSubs = [...subtitles];
+          updatedSubs[targetIdx] = { ...sub, text: converted };
+          setSubtitles(updatedSubs);
+          pushToHistory(updatedSubs);
+        }
+      }
+    } catch (err) {
+      console.error("Tone conversion error:", err);
+    }
+  };
+
+  useEffect(() => {
+    get('afx_projects').then((data) => {
+      if (data) {
+        setProjects(data);
+      }
+    });
+  }, []);
+
+  // Helper to persist multi-track reference data to IndexedDB
+  const persistReferenceTracks = useCallback((
+    tracks: ReferenceTrack[],
+    activeId: string | null,
+    matchMode: ReferenceMatchMode
+  ) => {
+    if (!activeProjectId) return;
+    if (tracks.length === 0) {
+      void del(`afx_project_ref_${activeProjectId}`);
+      return;
+    }
+    void idbSet(`afx_project_ref_${activeProjectId}`, {
+      tracks,
+      activeTrackId: activeId,
+      matchMode,
+    });
+  }, [activeProjectId]);
+
+  const activeReferenceTrack = useMemo(
+    () =>
+      referenceTracks.find((t) => t.id === activeReferenceTrackId) ||
+      referenceTracks[0] ||
+      null,
+    [referenceTracks, activeReferenceTrackId]
+  );
+
+  // Load saved reference subtitle tracks for the active project from IndexedDB
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeProjectId) {
+      setReferenceTracks([]);
+      setActiveReferenceTrackId(null);
+      return;
+    }
+    get(`afx_project_ref_${activeProjectId}`)
+      .then((refData: any) => {
+        if (cancelled) return;
+        if (refData && Array.isArray(refData.tracks)) {
+          const validTracks = refData.tracks.filter(
+            (t: any) => t && Array.isArray(t.subtitles) && t.subtitles.length > 0
+          ) as ReferenceTrack[];
+          setReferenceTracks(validTracks);
+          setActiveReferenceTrackId(
+            validTracks.some((t) => t.id === refData.activeTrackId)
+              ? refData.activeTrackId
+              : validTracks[0]?.id || null
+          );
+          if (refData.matchMode === 'index' || refData.matchMode === 'time') {
+            setReferenceMatchMode(refData.matchMode);
+          }
+        } else if (refData && Array.isArray(refData.subtitles) && refData.subtitles.length > 0) {
+          // Seamless migration from legacy single-track storage
+          const fileName = typeof refData.fileName === 'string' ? refData.fileName : 'Reference Track';
+          const migrated: ReferenceTrack = {
+            id: `ref_${Date.now()}`,
+            label: detectReferenceLabel(fileName, 0),
+            fileName,
+            subtitles: refData.subtitles,
+          };
+          setReferenceTracks([migrated]);
+          setActiveReferenceTrackId(migrated.id);
+          if (refData.matchMode === 'index' || refData.matchMode === 'time') {
+            setReferenceMatchMode(refData.matchMode);
+          }
+        } else {
+          setReferenceTracks([]);
+          setActiveReferenceTrackId(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReferenceTracks([]);
+          setActiveReferenceTrackId(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeProjectId]);
+
+  const showCompareFeedback = useCallback((type: 'success' | 'error', message: string) => {
+    setCompareNotice({ type, message });
+    setTimeout(() => {
+      setCompareNotice((prev) => (prev?.message === message ? null : prev));
+    }, 4500);
+  }, []);
+
+  const handleUploadReferenceFile = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = String(event.target?.result || '');
+      const parsedRefSubs = parseAnySubtitleFile(content, file.name);
+      if (!parsedRefSubs.length) {
+        showCompareFeedback('error', 'Is file mein koi valid subtitle lines nahi mili (.ass, .srt ya .vtt upload karein).');
+        return;
+      }
+      setReferenceTracks((prev) => {
+        const label = detectReferenceLabel(file.name, prev.length);
+        const newTrack: ReferenceTrack = {
+          id: `ref_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          label,
+          fileName: file.name,
+          subtitles: parsedRefSubs,
+        };
+        const nextTracks = [...prev, newTrack];
+        setActiveReferenceTrackId(newTrack.id);
+        persistReferenceTracks(nextTracks, newTrack.id, referenceMatchMode);
+        showCompareFeedback('success', `Extra track added: [${label}] ${file.name} (${parsedRefSubs.length} lines)`);
+        return nextTracks;
+      });
+    };
+    reader.readAsText(file);
+  }, [persistReferenceTracks, referenceMatchMode, showCompareFeedback]);
+
+  const handleSelectActiveReferenceTrack = useCallback((trackId: string) => {
+    setActiveReferenceTrackId(trackId);
+    persistReferenceTracks(referenceTracks, trackId, referenceMatchMode);
+  }, [persistReferenceTracks, referenceTracks, referenceMatchMode]);
+
+  const handleRenameReferenceTrack = useCallback((trackId: string, newLabel: string) => {
+    const clean = newLabel.trim().toUpperCase();
+    if (!clean) return;
+    setReferenceTracks((prev) => {
+      const nextTracks = prev.map((t) => (t.id === trackId ? { ...t, label: clean } : t));
+      persistReferenceTracks(nextTracks, activeReferenceTrackId, referenceMatchMode);
+      return nextTracks;
+    });
+  }, [persistReferenceTracks, activeReferenceTrackId, referenceMatchMode]);
+
+  const handleRemoveReferenceTrack = useCallback((trackId: string) => {
+    setReferenceTracks((prev) => {
+      const nextTracks = prev.filter((t) => t.id !== trackId);
+      const nextActiveId =
+        activeReferenceTrackId === trackId
+          ? nextTracks[0]?.id || null
+          : activeReferenceTrackId;
+      setActiveReferenceTrackId(nextActiveId);
+      persistReferenceTracks(nextTracks, nextActiveId, referenceMatchMode);
+      return nextTracks;
+    });
+    showCompareFeedback('success', 'Extra track hata diya gaya.');
+  }, [persistReferenceTracks, activeReferenceTrackId, referenceMatchMode, showCompareFeedback]);
+
+  const handleClearReferenceFile = useCallback(() => {
+    setReferenceTracks([]);
+    setActiveReferenceTrackId(null);
+    persistReferenceTracks([], null, referenceMatchMode);
+    showCompareFeedback('success', 'Sabhi extra tracks hata diye gaye.');
+  }, [persistReferenceTracks, referenceMatchMode, showCompareFeedback]);
+
+  const handleChangeReferenceMatchMode = useCallback((mode: ReferenceMatchMode) => {
+    setReferenceMatchMode(mode);
+    if (referenceTracks.length > 0) {
+      persistReferenceTracks(referenceTracks, activeReferenceTrackId, mode);
+    }
+  }, [persistReferenceTracks, referenceTracks, activeReferenceTrackId]);
+
+  const activeReferenceOverlayText = useMemo(() => {
+    if (!showVideoRefOverlay) return '';
+    if (!dualPaneMode && !activeReferenceTrack) return '';
+
+    if (activeReferenceTrack && activeReferenceTrack.subtitles.length > 0) {
+      const refSubs = activeReferenceTrack.subtitles;
+      const selectedActiveSub =
+        editingIndex !== null &&
+        subtitles[editingIndex] &&
+        smoothTime >= subtitles[editingIndex].start &&
+        smoothTime <= subtitles[editingIndex].end
+          ? { sub: subtitles[editingIndex], idx: editingIndex }
+          : null;
+
+      const fallbackActiveIdx = subtitles.findIndex(
+        (s) => smoothTime >= s.start && smoothTime <= s.end
+      );
+      const target =
+        selectedActiveSub ||
+        (fallbackActiveIdx !== -1
+          ? { sub: subtitles[fallbackActiveIdx], idx: fallbackActiveIdx }
+          : null);
+
+      if (target) {
+        const matched = findMatchingReferenceSubtitle(
+          target.sub,
+          target.idx,
+          refSubs,
+          referenceMatchMode
+        );
+        const cleanMatched = stripASSTags(matched.text);
+        if (cleanMatched) return cleanMatched;
+      }
+
+      const activeRefs = refSubs.filter(
+        (r) =>
+          smoothTime >= r.start &&
+          smoothTime <= r.end &&
+          r.text &&
+          !/\\p[1-9]\b/.test(r.text) &&
+          stripASSTags(r.text).length > 0
+      );
+      if (activeRefs.length === 0) return '';
+      const bestRef =
+        activeRefs.find((r) => {
+          const st = (r.style || '').toLowerCase();
+          return st.includes('default') || st.includes('dialog') || st.includes('main');
+        }) || activeRefs[0];
+      return stripASSTags(bestRef.text);
+    }
+
+    const activeSourceSub =
+      (editingIndex !== null &&
+      subtitles[editingIndex] &&
+      smoothTime >= subtitles[editingIndex].start &&
+      smoothTime <= subtitles[editingIndex].end &&
+      subtitles[editingIndex].sourceText
+        ? subtitles[editingIndex]
+        : null) ||
+      subtitles.find((s) => smoothTime >= s.start && smoothTime <= s.end && s.sourceText);
+
+    if (!activeSourceSub?.sourceText) return '';
+    const cleanSrc = stripASSTags(activeSourceSub.sourceText);
+    const cleanCurr = stripASSTags(activeSourceSub.text || '');
+    return cleanSrc && cleanSrc !== cleanCurr ? cleanSrc : '';
+  }, [showVideoRefOverlay, dualPaneMode, activeReferenceTrack, referenceMatchMode, subtitles, editingIndex, smoothTime]);
+
+  useEffect(() => {
+    if (!activeProjectId) return;
+    
+    let currentProjName = 'Subtitle Project';
+
+    setProjects(current => {
+      let updated = false;
+      const newProjs = current.map(p => {
+        if (p.id === activeProjectId) {
+          currentProjName = p.name || 'Subtitle Project';
+          if (p.subtitleCount === subtitles.length && p.readyCount === subtitles.length) {
+            return p;
+          }
+          updated = true;
+          return {
+            ...p,
+            lastModified: Date.now(),
+            subtitleCount: subtitles.length,
+            readyCount: subtitles.length
+          };
+        }
+        return p;
+      });
+      if (updated) {
+        idbSet('afx_projects', newProjs);
+        return newProjs;
+      }
+      return current;
+    });
+
+    const projectData = {
+      id: activeProjectId,
+      assHeader,
+      assStyles,
+      assStylesList,
+      playResX,
+      playResY,
+      layoutResX,
+      layoutResY,
+      wrapStyle,
+      subtitles
+    };
+    idbSet(`afx_project_${activeProjectId}`, projectData);
+
+    const targetProjectMeta = projectsRef.current.find(p => p.id === activeProjectId);
+    const projName = targetProjectMeta?.name || currentProjName;
+
+    // Debounced Cloud auto-sync (10s) to avoid burning daily Firestore write quota on every keystroke/drag
+    if (cloudSyncDebounceRef.current) {
+      clearTimeout(cloudSyncDebounceRef.current);
+      cloudSyncDebounceRef.current = null;
+    }
+
+    if ((customUser || firebaseUser) && !isWriteQuotaExceeded()) {
+      const contentSig = buildCloudSyncSig(activeProjectId, subtitles, assStyles, assHeader, playResX, playResY);
+      if (lastCloudSyncSigRef.current === contentSig) {
+        return;
+      }
+
+      cloudSyncDebounceRef.current = setTimeout(() => {
+        if (isWriteQuotaExceeded()) return;
+        lastCloudSyncSigRef.current = contentSig;
+
+        if (customUser) {
+          saveProjectToCloud(customUser.username, {
+            id: activeProjectId,
+            name: projName,
+            lastModified: Date.now(),
+            subtitleCount: subtitles.length,
+            readyCount: subtitles.length
+          }, projectData);
+        } else if (firebaseUser) {
+          const cloudDocRef = doc(db, 'users', firebaseUser.uid, 'projects', activeProjectId);
+          void safeFirestoreWrite(
+            () =>
+              setDoc(
+                cloudDocRef,
+                {
+                  id: activeProjectId,
+                  name: projName,
+                  lastModified: Date.now(),
+                  subtitleCount: subtitles.length,
+                  readyCount: subtitles.length,
+                  ...projectData
+                },
+                { merge: true }
+              ),
+            OperationType.WRITE,
+            `users/${firebaseUser.uid}/projects/${activeProjectId}`,
+            4500
+          );
+        }
+      }, 10000);
+    }
+
+    return () => {
+      if (cloudSyncDebounceRef.current) {
+        clearTimeout(cloudSyncDebounceRef.current);
+        cloudSyncDebounceRef.current = null;
+      }
+    };
+  }, [activeProjectId, subtitles, assHeader, assStyles, assStylesList, playResX, playResY, layoutResX, layoutResY, wrapStyle, firebaseUser, customUser, buildCloudSyncSig]);
+
+
+  // --- Font Manager States ---
+  const [fontPreviewText, setFontPreviewText] = useState('The quick brown fox jumps over the lazy dog');
+  const [fontPreviewBold, setFontPreviewBold] = useState(false);
+  const [fontPreviewItalic, setFontPreviewItalic] = useState(false);
+  const [fontPreviewSize, setFontPreviewSize] = useState(24);
+  const [fontSearchQuery, setFontSearchQuery] = useState('');
+  const [dialogueSearchQuery, setDialogueSearchQuery] = useState('');
+
+  const [showTimeShiftModal, setShowTimeShiftModal] = useState(false);
+  const [showScpModal, setShowScpModal] = useState(false);
+  const [showTReplaceModal, setShowTReplaceModal] = useState(false);
+
+  // Raw Editor State
+  const [projectToEditRaw, setProjectToEditRaw] = useState<string | null>(null);
+  const [rawProjectEditorContent, setRawProjectEditorContent] = useState('');
+
+  const isDraggingRef = useRef(false);
+  const dragBoxRef = useRef<HTMLDivElement>(null);
+
+  const handleBallMove = useCallback((clientX: number, clientY: number) => {
+    if (!dragBoxRef.current || editingIndex === null) return;
+    const rect = dragBoxRef.current.getBoundingClientRect();
+    
+    let relativeX = (clientX - rect.left) / rect.width;
+    let relativeY = (clientY - rect.top) / rect.height;
+
+    relativeX = Math.max(0, Math.min(1, relativeX));
+    relativeY = Math.max(0, Math.min(1, relativeY));
+
+    const actualX = relativeX * playResX;
+    const actualY = relativeY * playResY;
+
+    setBallX(actualX);
+    setBallY(actualY);
+
+    const sub = subtitles[editingIndex];
+    const newText = updatePosInText(sub.text, actualX, actualY);
+    updateSubtitle(editingIndex, { text: newText }, false);
+  }, [editingIndex, playResX, playResY, subtitles]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    isDraggingRef.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    handleBallMove(e.clientX, e.clientY);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+    e.preventDefault();
+    handleBallMove(e.clientX, e.clientY);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    e.currentTarget.releasePointerCapture(e.pointerId);
+    pushToHistory(subtitles);
+  };
+
+  // Synchronize ball position with current selected subtitle text / style alignment
+  useEffect(() => {
+    if (editingIndex !== null && subtitles[editingIndex]) {
+      const sub = subtitles[editingIndex];
+      const parsed = parseASSTags(sub.text, wrapStyle);
+      if (parsed.styles?.position) {
+        setBallX(parsed.styles.position.x);
+        setBallY(parsed.styles.position.y);
+      } else {
+        const style = assStylesList.find(s => s.name === sub.style);
+        const alignment = style?.alignment ?? 2;
+        const marginL = sub.marginL || style?.marginL || 10;
+        const marginR = sub.marginR || style?.marginR || 10;
+        const marginV = sub.marginV || style?.marginV || 10;
+
+        let defaultX = playResX / 2;
+        let defaultY = playResY - marginV;
+
+        if ([1, 4, 7].includes(alignment)) {
+          defaultX = marginL;
+        } else if ([3, 6, 9].includes(alignment)) {
+          defaultX = playResX - marginR;
+        }
+
+        if ([7, 8, 9].includes(alignment)) {
+          defaultY = marginV;
+        } else if ([4, 5, 6].includes(alignment)) {
+          defaultY = playResY / 2;
+        }
+
+        setBallX(defaultX);
+        setBallY(defaultY);
+      }
+    }
+  }, [editingIndex, playResX, playResY, assStylesList, wrapStyle]);
+
+  // --- Refs ---
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fontInputRef = useRef<HTMLInputElement>(null);
+  const fontDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (fontDropdownRef.current && !fontDropdownRef.current.contains(event.target as Node)) {
+        setIsFontDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const h = entry.contentRect.height;
+        const w = entry.contentRect.width;
+        setContainerHeight(prevH => (Math.abs(prevH - h) > 2 ? h : prevH));
+        setContainerWidth(prevW => (Math.abs(prevW - w) > 2 ? w : prevW));
+      }
+    });
+    observer.observe(containerRef.current);
+    
+    const rect = containerRef.current.getBoundingClientRect();
+    if (rect.height > 0) setContainerHeight(rect.height);
+    if (rect.width > 0) setContainerWidth(rect.width);
+    
+    return () => observer.disconnect();
+  }, [currentView]);
+
+  // Load fonts from IDB on startup
+  useEffect(() => {
+    async function loadFonts() {
+      try {
+        const idbKeys = await keys();
+        const fontKeys = idbKeys.filter(k => typeof k === 'string' && k.startsWith('font_'));
+        
+        const loadedFontNames: string[] = [];
+        for (const key of fontKeys) {
+           const fontData = await get(key);
+           if (fontData && fontData.buffer && fontData.name) {
+             const mimeType = fontData.extension ? `font/${fontData.extension}` : 'application/octet-stream';
+             const blob = new Blob([fontData.buffer], { type: mimeType });
+             const fontUrl = URL.createObjectURL(blob);
+             try {
+                const fw = fontData.weight || 400;
+                const fs = fontData.style || 'normal';
+                const fontFace = new FontFace(fontData.name, `url("${fontUrl}")`, {
+                  weight: fw.toString(),
+                  style: fs
+                });
+                const loadedFace = await fontFace.load();
+                (document.fonts as any).add(loadedFace);
+
+                // Bulletproof fallback: inject style block
+                let styleEl = document.getElementById('custom-fonts-style');
+                if (!styleEl) {
+                  styleEl = document.createElement('style');
+                  styleEl.id = 'custom-fonts-style';
+                  document.head.appendChild(styleEl);
+                }
+                const ext = fontData.extension || 'ttf';
+                styleEl.appendChild(document.createTextNode(`
+                  @font-face {
+                    font-family: '${fontData.name}';
+                    font-weight: ${fw};
+                    font-style: ${fs};
+                    src: url("${fontUrl}") format('${ext === 'ttf' ? 'truetype' : ext === 'otf' ? 'opentype' : ext}');
+                  }
+                `));
+
+                loadedFontNames.push(fontData.name);
+             } catch (e) {
+                console.error('Failed to load stored font:', fontData.name);
+             }
+           }
+        }
+        if (loadedFontNames.length > 0) {
+           setCustomFonts(prev => [...new Set([...prev, ...loadedFontNames])]);
+        }
+      } catch(err) {
+        console.error('Failed to init fonts from IDB', err);
+      }
+    }
+    loadFonts();
+  }, []);
+
+  // --- History Management (Undo/Redo) ---
+  const pushToHistory = useCallback((newSubs: Subtitle[]) => {
+    const newHistory = history.slice(0, historyIndex + 1);
+    newHistory.push([...newSubs]);
+    if (newHistory.length > 50) newHistory.shift(); // Limit undo steps
+    setHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
+  }, [history, historyIndex]);
+
+  const undo = () => {
+    if (historyIndex > 0) {
+      const prevIndex = historyIndex - 1;
+      setSubtitles([...history[prevIndex]]);
+      setHistoryIndex(prevIndex);
+      setEditingIndex(null);
+    }
+  };
+
+  const redo = () => {
+    if (historyIndex < history.length - 1) {
+      const nextIndex = historyIndex + 1;
+      setSubtitles([...history[nextIndex]]);
+      setHistoryIndex(nextIndex);
+      setEditingIndex(null);
+    }
+  };
+
+  // --- File Handlers ---
+  const handleTReplaceApply = (content: string) => {
+    let extractedSubs: { start: number, end: number, text: string }[] = [];
+    const { subtitles: newSubs } = parseASS(content);
+    extractedSubs = newSubs;
+
+    if (extractedSubs.length === 0) {
+      // Fallback: simple line-by-line parsing for raw Dialogue lines
+      const lines = content.split(/\r?\n/);
+      for (const line of lines) {
+        if (line.trim().startsWith('Dialogue:')) {
+          const values = line.substring(9).trim().split(',');
+          if (values.length >= 10) {
+            const startStr = values[1].trim();
+            const endStr = values[2].trim();
+            const text = values.slice(9).join(',').trim();
+            extractedSubs.push({
+              start: parseTime(startStr),
+              end: parseTime(endStr),
+              text
+            });
+          }
+        }
+      }
+    }
+
+    if (extractedSubs.length === 0) {
+      alert("No valid subtitles found in the pasted text.");
+      return;
+    }
+
+    setSubtitles(currentSubs => {
+      let replacedCount = 0;
+      const nextSubs = currentSubs.map(sub => {
+        const match = extractedSubs.find(ns => Math.abs(ns.start - sub.start) < 0.01 && Math.abs(ns.end - sub.end) < 0.01);
+        if (match) {
+          replacedCount++;
+          return {
+            ...sub,
+            text: match.text
+          };
+        }
+        return sub;
+      });
+      
+      requestAnimationFrame(() => {
+        pushToHistory(nextSubs);
+        alert(`Text replaced successfully! Updated ${replacedCount} subtitles based on matching timestamps.`);
+      })
+      return nextSubs;
+    });
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!checkDailyProjectLimit()) {
+      e.target.value = '';
+      return;
+    }
+
+    const lowerName = file.name.toLowerCase();
+    const isBinaryStl = lowerName.endsWith('.stl');
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      let parsed: ReturnType<typeof parseASS>;
+      if (isBinaryStl) {
+        try {
+          const res = importEBU3264(event.target?.result as ArrayBuffer);
+          parsed = { header: '', styles: defaultAfx.styles, stylesList: defaultAfx.stylesList, subtitles: res.subtitles, playResX: 1280, playResY: 720, layoutResX: 1280, layoutResY: 720, wrapStyle: 0 };
+        } catch {
+          setTelegramToast({ type: 'error', message: 'Invalid EBU-3264 (.stl) file.' });
+          window.setTimeout(() => setTelegramToast(null), 3500);
+          return;
+        }
+      } else {
+        const content = event.target?.result as string;
+        if (lowerName.endsWith('.ssa')) {
+          const res = importSSA(content);
+          const stylesList = res.styles.length ? res.styles : defaultAfx.stylesList;
+          parsed = { header: '', styles: stringifyASSStyles(stylesList), stylesList, subtitles: res.subtitles, playResX: res.playResX || 1280, playResY: res.playResY || 720, layoutResX: res.playResX || 1280, layoutResY: res.playResY || 720, wrapStyle: 0 };
+        } else if (lowerName.endsWith('.sub')) {
+          const res = importMicroDVD(content);
+          parsed = { header: '', styles: defaultAfx.styles, stylesList: defaultAfx.stylesList, subtitles: res.subtitles, playResX: 1280, playResY: 720, layoutResX: 1280, layoutResY: 720, wrapStyle: 0 };
+        } else if (lowerName.endsWith('.ttxt') || content.includes('<TextStream')) {
+          parsed = { header: '', styles: defaultAfx.styles, stylesList: defaultAfx.stylesList, subtitles: importTTXT(content), playResX: 1280, playResY: 720, layoutResX: 1280, layoutResY: 720, wrapStyle: 0 };
+        } else if (content.includes('SUB[')) {
+          parsed = { header: '', styles: defaultAfx.styles, stylesList: defaultAfx.stylesList, subtitles: importTranStation(content), playResX: 1280, playResY: 720, layoutResX: 1280, layoutResY: 720, wrapStyle: 0 };
+        } else if (/^\s*\d+\s+\d{2}:\d{2}:\d{2}[:;]\d{2}\s+\d{2}:\d{2}:\d{2}[:;]\d{2}/m.test(content)) {
+          parsed = { header: '', styles: defaultAfx.styles, stylesList: defaultAfx.stylesList, subtitles: importEncore(content), playResX: 1280, playResY: 720, layoutResX: 1280, layoutResY: 720, wrapStyle: 0 };
+        } else if (lowerName.endsWith('.txt')) {
+          parsed = { header: '', styles: defaultAfx.styles, stylesList: defaultAfx.stylesList, subtitles: importPlainText(content), playResX: 1280, playResY: 720, layoutResX: 1280, layoutResY: 720, wrapStyle: 0 };
+        } else {
+          parsed = parseASS(content);
+        }
+      }
+
+      const actualPlayResX = (parsed.playResX && parsed.playResX > 0) ? parsed.playResX : (globalPresets?.playResX || 1280);
+      const actualPlayResY = (parsed.playResY && parsed.playResY > 0) ? parsed.playResY : (globalPresets?.playResY || 720);
+
+      import('./lib/globalPresets').then(({ getMatchingCPConfig }) => {
+        const matchingCP = getMatchingCPConfig(actualPlayResX, actualPlayResY);
+        let presetsToInject = globalPresets;
+        if (matchingCP) {
+           presetsToInject = { 
+             styles: matchingCP.styles || [], 
+             lines: matchingCP.lines || [],
+             playResX: matchingCP.x,
+             playResY: matchingCP.y
+           };
+        }
+
+        const injected = injectAfxDefaults(parsed.styles, parsed.stylesList, parsed.subtitles, presetsToInject);
+        
+        const now = Date.now();
+        const newProjectId = now.toString();
+        const newProject: Project = {
+          id: newProjectId,
+          name: file.name,
+          createdAt: now,
+          lastModified: now,
+          subtitleCount: injected.subtitles.length,
+          readyCount: injected.subtitles.length
+        };
+
+        const projectData = {
+          id: newProjectId,
+          assHeader: parsed.header,
+          assStyles: injected.styles,
+          assStylesList: injected.stylesList,
+          playResX: actualPlayResX,
+          playResY: actualPlayResY,
+          layoutResX: parsed.layoutResX || actualPlayResX,
+          layoutResY: parsed.layoutResY || actualPlayResY,
+          wrapStyle: parsed.wrapStyle || 0,
+          subtitles: injected.subtitles
+        };
+
+        idbSet(`afx_project_${newProjectId}`, projectData).then(() => {
+          setProjects(prev => {
+            const next = [newProject, ...prev];
+            idbSet('afx_projects', next);
+            return next;
+          });
+
+          lastCloudSyncSigRef.current = buildCloudSyncSig(
+            newProjectId,
+            injected.subtitles,
+            injected.styles,
+            parsed.header,
+            actualPlayResX,
+            actualPlayResY
+          );
+
+          if (firebaseUser && !isWriteQuotaExceeded()) {
+            void safeFirestoreWrite(
+              () =>
+                setDoc(doc(db, 'users', firebaseUser.uid, 'projects', newProjectId), {
+                  ...newProject,
+                  ...projectData
+                }),
+              OperationType.WRITE,
+              `users/${firebaseUser.uid}/projects/${newProjectId}`,
+              4500
+            );
+          }
+
+          setActiveProjectId(newProjectId);
+          setAssHeader(parsed.header);
+          setAssStyles(injected.styles);
+          setAssStylesList(injected.stylesList);
+          setPlayResX(actualPlayResX);
+          setPlayResY(actualPlayResY);
+          setWrapStyle(parsed.wrapStyle || 0);
+          setSubtitles(injected.subtitles);
+          pushToHistory(injected.subtitles);
+          
+          // Add to history list
+          setEditHistory(prev => [file.name, ...prev.slice(0, 19)]);
+        });
+      });
+    };
+    if (isBinaryStl) reader.readAsArrayBuffer(file);
+    else reader.readAsText(file);
+  };
+
+  const handleVideoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setVideoUrl(url);
+    setVideoFile(file);
+    setVideoFileName(file.name);
+    setFfmpegWavePeaks(null);
+  };
+
+  const processFontFile = async (file: File) => {
+    // Validate file type
+    const validExtensions = ['ttf', 'otf', 'woff', 'woff2'];
+    const lastDotIndex = file.name.lastIndexOf('.');
+    const extension = lastDotIndex !== -1 ? file.name.substring(lastDotIndex + 1).toLowerCase() : '';
+    if (!extension || !validExtensions.includes(extension)) {
+      alert(`Unsupported font format: .${extension}. Please upload a .ttf, .otf, .woff, or .woff2 file.`);
+      return;
+    }
+
+    const buffer = await file.arrayBuffer();
+    
+    let fontName = file.name.substring(0, lastDotIndex);
+    let fontWeight = 400;
+    let fontStyle = 'normal';
+
+    try {
+      const parsedFont = opentype.parse(buffer);
+      if (parsedFont.names && parsedFont.names.fontFamily && parsedFont.names.fontFamily.en) {
+        fontName = parsedFont.names.fontFamily.en;
+      }
+      if (parsedFont.tables && parsedFont.tables.os2 && parsedFont.tables.os2.usWeightClass) {
+        fontWeight = parsedFont.tables.os2.usWeightClass;
+      }
+      if (parsedFont.names && parsedFont.names.fontSubfamily && parsedFont.names.fontSubfamily.en) {
+         const subFamily = parsedFont.names.fontSubfamily.en.toLowerCase();
+         if (subFamily.includes('italic') || subFamily.includes('oblique')) {
+           fontStyle = 'italic';
+         }
+      }
+    } catch (e) {
+      console.warn("Could not parse font metadata, falling back to filename", e);
+    }
+
+    const fontUrl = URL.createObjectURL(file);
+    
+    try {
+      // Create and load the font face
+      const fontFace = new FontFace(fontName, `url("${fontUrl}")`, {
+        weight: fontWeight.toString(),
+        style: fontStyle,
+      });
+      const loadedFace = await fontFace.load();
+      (document.fonts as any).add(loadedFace);
+
+      // Bulletproof fallback: inject style block
+      let styleEl = document.getElementById('custom-fonts-style');
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'custom-fonts-style';
+        document.head.appendChild(styleEl);
+      }
+      styleEl.appendChild(document.createTextNode(`
+        @font-face {
+          font-family: '${fontName}';
+          font-weight: ${fontWeight};
+          font-style: ${fontStyle};
+          src: url("${fontUrl}") format('${extension === 'ttf' ? 'truetype' : extension === 'otf' ? 'opentype' : extension}');
+        }
+      `));
+      
+      // Update state
+      setCustomFonts(prev => [...new Set([...prev, fontName])]);
+
+      // Save to IDB (store metadata so we can set it back on load)
+      await idbSet(`font_${file.name}`, { buffer, extension, name: fontName, weight: fontWeight, style: fontStyle });
+      
+      alert(`Font "${fontName}" (${fontWeight}${fontStyle !== 'normal' ? ' ' + fontStyle : ''}) loaded successfully!`);
+    } catch (err) {
+      console.error("Font loading failed:", err);
+      alert(`Failed to load font "${fontName}". It might be corrupted or in an incompatible format.`);
+      // Clean up URL if loading fails
+      URL.revokeObjectURL(fontUrl);
+    }
+  };
+
+  const handleFontUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await processFontFile(file);
+  };
+
+  const downloadFile = (format: 'ass' | 'srt' | 'vtt' | 'original') => {
+    const activeProject = projects.find(p => p.id === activeProjectId);
+    let origExt = 'ass'; // Default fallback
+    if (activeProject && activeProject.name) {
+      const lastDot = activeProject.name.lastIndexOf('.');
+      if (lastDot !== -1) {
+        const ext = activeProject.name.substring(lastDot + 1).toLowerCase();
+        if (['ass', 'srt', 'vtt'].includes(ext)) {
+          origExt = ext;
+        }
+      }
+    }
+
+    const targetFormat = format === 'original' ? origExt : format;
+    let content = '';
+    if (targetFormat === 'ass') {
+      content = stringifyASS(assHeader, assStyles, subtitles, playResX, playResY, layoutResX, layoutResY, wrapStyle);
+    } else if (targetFormat === 'vtt') {
+      content = stringifyVTT(subtitles);
+    } else {
+      content = stringifySRT(subtitles);
+    }
+
+    // Increment exports tracking
+    const currentExp = Number(localStorage.getItem('afx_total_exports') || '0');
+    localStorage.setItem('afx_total_exports', String(currentExp + 1));
+    
+    let fileName = activeProject ? activeProject.name : 'subtitle';
+    if (fileName.lastIndexOf('.') !== -1) {
+      fileName = fileName.substring(0, fileName.lastIndexOf('.'));
+    }
+    
+    // Use application/octet-stream to prevent mobile browsers from appending .txt to the file
+    const blob = new Blob([content], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${fileName}.${targetFormat}`;
+    document.body.appendChild(a); // Required for some browsers
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const showTelegramToast = useCallback(
+    (type: 'success' | 'error', message: string, canOpenSettings = false) => {
+      setTelegramToast({ type, message, canOpenSettings });
+      setTimeout(() => {
+        setTelegramToast((prev) => (prev?.message === message ? null : prev));
+      }, 5000);
+    },
+    []
+  );
+
+  const dispatchFileToTelegram = useCallback(
+    async (opts: {
+      rawName: string;
+      header: string;
+      styles: string;
+      subs: Subtitle[];
+      px: number;
+      py: number;
+      lx: number;
+      ly: number;
+      ws: number;
+      overridePrefs?: TelegramPrefs;
+    }): Promise<boolean> => {
+      const prefs = opts.overridePrefs || getStoredTelegramPrefs();
+      let origExt = 'ass';
+      const dotIdx = opts.rawName.lastIndexOf('.');
+      if (dotIdx !== -1) {
+        const ext = opts.rawName.substring(dotIdx + 1).toLowerCase();
+        if (['ass', 'srt', 'vtt'].includes(ext)) origExt = ext;
+      }
+
+      const targetFormat = prefs.format === 'original' ? origExt : prefs.format;
+      let content = '';
+      if (targetFormat === 'ass') {
+        content = stringifyASS(
+          opts.header,
+          opts.styles,
+          opts.subs,
+          opts.px,
+          opts.py,
+          opts.lx,
+          opts.ly,
+          opts.ws
+        );
+      } else if (targetFormat === 'vtt') {
+        content = stringifyVTT(opts.subs);
+      } else {
+        content = stringifySRT(opts.subs);
+      }
+
+      const baseName = dotIdx !== -1 ? opts.rawName.substring(0, dotIdx) : opts.rawName;
+      const finalFileName = `${baseName || 'subtitle'}.${targetFormat}`;
+
+      const caption = buildTelegramCaption({
+        fileName: finalFileName,
+        linesCount: opts.subs.length,
+        format: targetFormat,
+        extraCaption: prefs.captionTemplate
+      });
+
+      try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (auth.currentUser) {
+          try {
+            const idToken = await auth.currentUser.getIdToken();
+            if (idToken) headers.Authorization = `Bearer ${idToken}`;
+          } catch {
+            // Proceed with user-supplied botToken if available
+          }
+        }
+        const res = await fetch('/api/telegram/send', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            fileName: finalFileName,
+            content,
+            botToken: prefs.botToken || undefined,
+            chatId: prefs.channelId || undefined,
+            caption: caption || undefined
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          if (data?.missingToken || data?.missingChannel) {
+            setIsTelegramModalOpen(true);
+            showTelegramToast('error', data.error || 'Telegram channel settings complete karein.', true);
+          } else {
+            showTelegramToast('error', data?.error || 'Telegram send fail hua.', true);
+          }
+          return false;
+        }
+
+        const currentExp = Number(localStorage.getItem('afx_total_exports') || '0');
+        localStorage.setItem('afx_total_exports', String(currentExp + 1));
+
+        showTelegramToast(
+          'success',
+          `${data.fileName || finalFileName} -> ${data.chatTitle || 'Telegram Channel'} par send ho gaya!`
+        );
+        return true;
+      } catch (err: any) {
+        showTelegramToast('error', err?.message || 'Telegram server se connect nahi ho paya.', true);
+        return false;
+      }
+    },
+    [showTelegramToast]
+  );
+
+  const sendCurrentProjectToTelegram = useCallback(
+    async (overridePrefs?: TelegramPrefs): Promise<boolean> => {
+      if (subtitles.length === 0) {
+        showTelegramToast('error', 'Pehle koi subtitle file open ya add karein.');
+        return false;
+      }
+      const activeProject = projects.find((p) => p.id === activeProjectId);
+      setIsSendingTelegram(true);
+      try {
+        return await dispatchFileToTelegram({
+          rawName: activeProject?.name || 'subtitle.ass',
+          header: assHeader,
+          styles: assStyles,
+          subs: subtitles,
+          px: playResX,
+          py: playResY,
+          lx: layoutResX,
+          ly: layoutResY,
+          ws: wrapStyle,
+          overridePrefs
+        });
+      } finally {
+        setIsSendingTelegram(false);
+      }
+    },
+    [
+      subtitles,
+      projects,
+      activeProjectId,
+      assHeader,
+      assStyles,
+      playResX,
+      playResY,
+      layoutResX,
+      layoutResY,
+      wrapStyle,
+      dispatchFileToTelegram,
+      showTelegramToast
+    ]
+  );
+
+  const sendDashboardProjectToTelegram = useCallback(
+    async (id: string) => {
+      setSendingTelegramProjectId(id);
+      try {
+        let data = await get(`afx_project_${id}`);
+        if (!data && customUser) {
+          const { projectDetails } = await fetchUserProjectsFromCloud(customUser.username);
+          if (projectDetails[id]) {
+            data = projectDetails[id];
+            await idbSet(`afx_project_${id}`, data);
+          }
+        }
+        if (!data && firebaseUser) {
+          const cloudSnap = await getDoc(doc(db, 'users', firebaseUser.uid, 'projects', id));
+          if (cloudSnap.exists()) {
+            data = cloudSnap.data();
+          }
+        }
+        if (!data) {
+          showTelegramToast('error', 'Project data nahi mila.');
+          return;
+        }
+        const project = projects.find((p) => p.id === id);
+        await dispatchFileToTelegram({
+          rawName: project?.name || 'subtitle.ass',
+          header: data.assHeader || '',
+          styles: data.assStyles || '',
+          subs: data.subtitles || [],
+          px: data.playResX || 1280,
+          py: data.playResY || 720,
+          lx: data.layoutResX || data.playResX || 1280,
+          ly: data.layoutResY || data.playResY || 720,
+          ws: data.wrapStyle || 0
+        });
+      } catch (err: any) {
+        showTelegramToast('error', err?.message || 'Telegram send error.', true);
+      } finally {
+        setSendingTelegramProjectId(null);
+      }
+    },
+    [customUser, firebaseUser, projects, dispatchFileToTelegram, showTelegramToast]
+  );
+
+  // --- Playback Controls ---
+  const isPlayingRef = useRef(isPlaying);
+  useEffect(() => { isPlayingRef.current = isPlaying; }, [isPlaying]);
+
+  const playbackSpeedRef = useRef(playbackSpeed);
+  useEffect(() => { playbackSpeedRef.current = playbackSpeed; }, [playbackSpeed]);
+
+  const togglePlay = () => {
+    if (videoRef.current) {
+      if (isPlaying) videoRef.current.pause();
+      else videoRef.current.play().catch(e => console.warn('Play interrupted:', e.name));
+    }
+    setIsPlaying(!isPlaying);
+  };
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const isFS = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      );
+      setIsFullscreen(isFS);
+      if (!isFS) {
+        if (autoRotateTimerRef.current !== null) {
+          window.clearTimeout(autoRotateTimerRef.current);
+          autoRotateTimerRef.current = null;
+        }
+        autoRotatedFullscreenRef.current = false;
+        manualRotationOverrideRef.current = false;
+        setVideoRotation(0);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    const syncViewportAndRotation = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setViewportSize({ width: w, height: h });
+
+      if (!isFullscreen || manualRotationOverrideRef.current) return;
+
+      if (w >= h) {
+        // Native landscape active: avoid double-rotating
+        if (autoRotatedFullscreenRef.current) {
+          autoRotatedFullscreenRef.current = false;
+          setVideoRotation(0);
+        }
+      } else if (isMobilePortraitViewport()) {
+        // Still portrait in mobile fullscreen: enforce 90° rotation
+        autoRotatedFullscreenRef.current = true;
+        setVideoRotation(90);
+      }
+    };
+
+    syncViewportAndRotation();
+    window.addEventListener('resize', syncViewportAndRotation);
+    window.addEventListener('orientationchange', syncViewportAndRotation);
+    return () => {
+      window.removeEventListener('resize', syncViewportAndRotation);
+      window.removeEventListener('orientationchange', syncViewportAndRotation);
+    };
+  }, [isFullscreen, isMobilePortraitViewport]);
+
+  const toggleFullscreen = async () => {
+    const isCurrentlyFS = isFullscreen || !!(
+      document.fullscreenElement ||
+      (document as any).webkitFullscreenElement ||
+      (document as any).mozFullScreenElement ||
+      (document as any).msFullscreenElement
+    );
+
+    if (isCurrentlyFS) {
+      // Exit Fullscreen
+      if (autoRotateTimerRef.current !== null) {
+        window.clearTimeout(autoRotateTimerRef.current);
+        autoRotateTimerRef.current = null;
+      }
+      autoRotatedFullscreenRef.current = false;
+      manualRotationOverrideRef.current = false;
+      setIsFullscreen(false);
+      setVideoRotation(0);
+      try {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if ((document as any).webkitExitFullscreen) {
+          await (document as any).webkitExitFullscreen();
+        } else if ((document as any).mozCancelFullScreen) {
+          await (document as any).mozCancelFullScreen();
+        } else if ((document as any).msExitFullscreen) {
+          await (document as any).msExitFullscreen();
+        }
+      } catch (err) {
+        console.warn("Native exit fullscreen note:", err);
+      }
+      try {
+        if (screen.orientation && (screen.orientation as any).unlock) {
+          (screen.orientation as any).unlock();
+        }
+      } catch (e) {
+        // Ignore unlock error
+      }
+    } else {
+      // Enter Fullscreen
+      manualRotationOverrideRef.current = false;
+      autoRotatedFullscreenRef.current = false;
+      const wasMobilePortrait = isMobilePortraitViewport();
+      setIsFullscreen(true);
+      setViewportSize({ width: window.innerWidth, height: window.innerHeight });
+
+      if (containerRef.current) {
+        try {
+          if (containerRef.current.requestFullscreen) {
+            await containerRef.current.requestFullscreen();
+          } else if ((containerRef.current as any).webkitRequestFullscreen) {
+            await (containerRef.current as any).webkitRequestFullscreen();
+          } else if ((containerRef.current as any).mozRequestFullScreen) {
+            await (containerRef.current as any).mozRequestFullScreen();
+          } else if ((containerRef.current as any).msRequestFullscreen) {
+            await (containerRef.current as any).msRequestFullscreen();
+          }
+        } catch (err) {
+          console.warn("Native request fullscreen note (using UI fallback):", err);
+        }
+      }
+
+      let nativeLockSucceeded = false;
+      try {
+        if (screen.orientation && (screen.orientation as any).lock) {
+          await (screen.orientation as any).lock('landscape');
+          nativeLockSucceeded = true;
+        }
+      } catch (e) {
+        // Orientation lock blocked (e.g. iOS Safari or iframe) — fallback to 90° CSS rotation below
+      }
+
+      if (autoRotateTimerRef.current !== null) {
+        window.clearTimeout(autoRotateTimerRef.current);
+        autoRotateTimerRef.current = null;
+      }
+
+      if (wasMobilePortrait || isMobilePortraitViewport()) {
+        if (!nativeLockSucceeded) {
+          if (isMobilePortraitViewport() && !manualRotationOverrideRef.current) {
+            autoRotatedFullscreenRef.current = true;
+            setVideoRotation(90);
+          }
+        } else {
+          // Give the OS a moment to flip dimensions; if still portrait, rotate 90° as fallback
+          autoRotateTimerRef.current = window.setTimeout(() => {
+            autoRotateTimerRef.current = null;
+            if (isMobilePortraitViewport() && !manualRotationOverrideRef.current) {
+              autoRotatedFullscreenRef.current = true;
+              setVideoRotation(90);
+            }
+          }, 180);
+        }
+      }
+    }
+  };
+
+  useEffect(() => {
+    let timeout: NodeJS.Timeout;
+    if (showVideoControls && isPlaying) {
+      timeout = setTimeout(() => setShowVideoControls(false), 3000);
+    }
+    return () => clearTimeout(timeout);
+  }, [showVideoControls, isPlaying]);
+
+  useEffect(() => {
+    let rafId: number;
+    let lastTime = performance.now();
+    let lastRenderedTime = -1;
+
+    const updateSmoothTime = (now: number) => {
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      if (videoRef.current) {
+        if (!videoRef.current.paused) {
+          const cur = videoRef.current.currentTime;
+          if (Math.abs(cur - lastRenderedTime) >= 0.025) {
+            lastRenderedTime = cur;
+            setSmoothTime(cur);
+          }
+        }
+      } else {
+        if (isPlayingRef.current) {
+          setCurrentTime(prev => {
+            const next = prev + dt * playbackSpeedRef.current;
+            if (Math.abs(next - lastRenderedTime) >= 0.025) {
+              lastRenderedTime = next;
+              setSmoothTime(next);
+            }
+            return next;
+          });
+        }
+      }
+      rafId = requestAnimationFrame(updateSmoothTime);
+    };
+    rafId = requestAnimationFrame(updateSmoothTime);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  const handleTimeUpdate = () => {
+    if (videoRef.current) {
+      setCurrentTime(videoRef.current.currentTime);
+      setSmoothTime(videoRef.current.currentTime);
+    }
+  };
+
+  const seek = (time: number) => {
+    if (videoRef.current) {
+      videoRef.current.currentTime = time;
+      setCurrentTime(time);
+      setSmoothTime(time);
+    } else {
+      setCurrentTime(time);
+      setSmoothTime(time);
+    }
+  };
+
+  const changeSpeed = () => {
+    const speeds = [0.5, 1, 1.25, 1.5, 2, 5];
+    const currentIndex = speeds.indexOf(playbackSpeed);
+    const nextSpeed = speeds[(currentIndex + 1) % speeds.length];
+    setPlaybackSpeed(nextSpeed);
+    if (videoRef.current) {
+      videoRef.current.playbackRate = nextSpeed;
+    }
+  };
+
+  // --- Subtitle Actions ---
+  const updateSubtitle = (index: number, updates: Partial<Subtitle>, commitToHistory: boolean = true) => {
+    const newSubs = [...subtitles];
+    newSubs[index] = { ...newSubs[index], ...updates };
+    setSubtitles(newSubs);
+    if (commitToHistory) {
+      pushToHistory(newSubs);
+    }
+  };
+
+  const deleteSubtitle = (index: number) => {
+    const newSubs = subtitles.filter((_, i) => i !== index);
+    setSubtitles(newSubs);
+    pushToHistory(newSubs);
+    if (editingIndex === index) {
+      setEditingIndex(null);
+    } else if (editingIndex !== null && editingIndex > index) {
+      setEditingIndex(editingIndex - 1);
+    }
+  };
+
+  const duplicateSubtitle = (index: number, position: 'above' | 'below' = 'below') => {
+    const target = subtitles[index];
+    if (!target) return;
+
+    const clonedSub: Subtitle = {
+      ...target,
+      id: typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `dup_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+      start: Number((target.start + 1).toFixed(3)),
+      end: Number((target.end + 1).toFixed(3)),
+    };
+
+    const insertAt = position === 'above' ? index : index + 1;
+    const newSubs = [...subtitles];
+    newSubs.splice(insertAt, 0, clonedSub);
+    const reindexedSubs = newSubs.map((sub, i) => ({ ...sub, index: i + 1 }));
+
+    setSubtitles(reindexedSubs);
+    pushToHistory(reindexedSubs);
+
+    if (editingIndex !== null && (position === 'above' ? editingIndex >= index : editingIndex > index)) {
+      setEditingIndex(editingIndex + 1);
+    }
+    setDuplicateModalIndex(null);
+  };
+
+  const confirmSplitSubtitle = (
+    index: number,
+    part1Text: string,
+    part2Text: string,
+    splitTime: number
+  ) => {
+    const target = subtitles[index];
+    if (!target) return;
+
+    const smartSource =
+      target.sourceText !== undefined
+        ? computeSmartSplit(target.sourceText)
+        : null;
+
+    const firstSub: Subtitle = {
+      ...target,
+      start: target.start,
+      end: splitTime,
+      text: part1Text,
+      ...(smartSource
+        ? { sourceText: `${smartSource.prefixTags}${smartSource.part1Body}`.trim() }
+        : {}),
+    };
+
+    const secondSub: Subtitle = {
+      ...target,
+      id:
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `split_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+      start: splitTime,
+      end: target.end,
+      text: part2Text,
+      ...(smartSource
+        ? {
+            sourceText: `${smartSource.prefixTags}${smartSource.part2Body || smartSource.part1Body}`.trim(),
+          }
+        : {}),
+    };
+
+    const nextSubs = [...subtitles];
+    nextSubs.splice(index, 1, firstSub, secondSub);
+    const reindexed = nextSubs.map((sub, i) => ({ ...sub, index: i + 1 }));
+
+    setSubtitles(reindexed);
+    pushToHistory(reindexed);
+
+    if (editingIndex !== null && editingIndex > index) {
+      setEditingIndex(editingIndex + 1);
+    }
+  };
+
+  const confirmMergeSubtitles = (
+    startIndex: number,
+    count: number,
+    mergedSubtitle: Subtitle
+  ) => {
+    if (startIndex < 0 || count < 2 || startIndex + count > subtitles.length) return;
+
+    const nextSubs = [...subtitles];
+    nextSubs.splice(startIndex, count, mergedSubtitle);
+    const reindexed = nextSubs.map((sub, i) => ({ ...sub, index: i + 1 }));
+
+    setSubtitles(reindexed);
+    pushToHistory(reindexed);
+
+    if (editingIndex !== null) {
+      if (editingIndex >= startIndex && editingIndex < startIndex + count) {
+        setEditingIndex(startIndex);
+      } else if (editingIndex >= startIndex + count) {
+        setEditingIndex(editingIndex - (count - 1));
+      }
+    }
+  };
+
+  const handleApplyAssFx = (
+    preset: AssFxPreset,
+    scope: FxApplyScope,
+    options: AssFxApplyOptions
+  ) => {
+    if (subtitles.length === 0) return;
+    const effectiveIdx =
+      editingIndex !== null && subtitles[editingIndex] ? editingIndex : 0;
+    const targetStyle = subtitles[effectiveIdx]?.style;
+
+    const nextSubs = subtitles.map((sub, idx) => {
+      const shouldApply =
+        scope === 'all' ||
+        (scope === 'selected' && idx === effectiveIdx) ||
+        (scope === 'same-style' && sub.style === targetStyle);
+
+      if (!shouldApply) return sub;
+      return {
+        ...sub,
+        text: preset.apply(sub, options),
+      };
+    });
+
+    setSubtitles(nextSubs);
+    pushToHistory(nextSubs);
+  };
+
+  const handleStripAssFx = (scope: FxApplyScope) => {
+    if (subtitles.length === 0) return;
+    const effectiveIdx =
+      editingIndex !== null && subtitles[editingIndex] ? editingIndex : 0;
+    const targetStyle = subtitles[effectiveIdx]?.style;
+
+    const nextSubs = subtitles.map((sub, idx) => {
+      const shouldStrip =
+        scope === 'all' ||
+        (scope === 'selected' && idx === effectiveIdx) ||
+        (scope === 'same-style' && sub.style === targetStyle);
+
+      if (!shouldStrip) return sub;
+      return {
+        ...sub,
+        text: stripAnimationFxTags(sub.text),
+      };
+    });
+
+    setSubtitles(nextSubs);
+    pushToHistory(nextSubs);
+  };
+
+  const handleCopySubtitleStyle = (sourceSub: Subtitle) => {
+    const idx = subtitles.findIndex((s) => s.id === sourceSub.id);
+    if (idx === -1) return;
+    const extracted = extractVisualStyleFromSubtitle(sourceSub, idx, assStylesList);
+    setCopiedSubtitleStyle(extracted);
+    setEditingIndex(idx);
+    setStyleCopyFeedbackId(sourceSub.id);
+    window.setTimeout(() => {
+      setStyleCopyFeedbackId((prev) => (prev === sourceSub.id ? null : prev));
+    }, 1500);
+  };
+
+  const handleApplyCopiedStyleToIndex = (targetIdx: number) => {
+    if (!copiedSubtitleStyle || targetIdx < 0 || targetIdx >= subtitles.length) return;
+    const targetSub = subtitles[targetIdx];
+    const updatedSub = applyVisualStyleToSubtitle(targetSub, copiedSubtitleStyle);
+    const nextSubs = subtitles.map((sub, i) => (i === targetIdx ? updatedSub : sub));
+    setSubtitles(nextSubs);
+    pushToHistory(nextSubs);
+    setEditingIndex(targetIdx);
+    setStyleApplyFeedbackId(targetSub.id);
+    window.setTimeout(() => {
+      setStyleApplyFeedbackId((prev) => (prev === targetSub.id ? null : prev));
+    }, 1500);
+  };
+
+  const handleApplyCopiedStyleToSubtitle = (targetSub: Subtitle) => {
+    const idx = subtitles.findIndex((s) => s.id === targetSub.id);
+    if (idx !== -1) {
+      handleApplyCopiedStyleToIndex(idx);
+    }
+  };
+
+  const handleClearCopiedStyle = () => {
+    setCopiedSubtitleStyle(null);
+    setStyleCopyFeedbackId(null);
+    setStyleApplyFeedbackId(null);
+  };
+
+  /* findAndReplace has been replaced by BatchEditorModal */
+
+  const handleTimeShift = (shiftMs: number, target: 'all' | 'selected' | 'after') => {
+    let newSubs: Subtitle[] = [];
+    if (target === 'selected' && editingIndex !== null) {
+      newSubs = subtitles.map((sub, i) => {
+        if (i === editingIndex) {
+          return { ...sub, start: Math.max(0, sub.start + shiftMs / 1000), end: Math.max(0, sub.end + shiftMs / 1000) };
+        }
+        return sub;
+      });
+    } else if (target === 'after' && editingIndex !== null) {
+      newSubs = subtitles.map((sub, i) => {
+        if (i >= editingIndex) {
+          return { ...sub, start: Math.max(0, sub.start + shiftMs / 1000), end: Math.max(0, sub.end + shiftMs / 1000) };
+        }
+        return sub;
+      });
+    } else {
+      newSubs = subtitles.map(sub => ({
+        ...sub,
+        start: Math.max(0, sub.start + shiftMs / 1000),
+        end: Math.max(0, sub.end + shiftMs / 1000)
+      }));
+    }
+    setSubtitles(newSubs);
+    setShowTimeShiftModal(false);
+  };
+
+  const addSubtitle = () => {
+    const newSub: Subtitle = {
+      id: crypto.randomUUID(),
+      index: subtitles.length + 1,
+      start: currentTime,
+      end: currentTime + 2,
+      text: "New Subtitle",
+      style: assStylesList[0]?.name || "Default",
+      layer: 0,
+      marginL: 0,
+      marginR: 0,
+      marginV: 0,
+      effect: ''
+    };
+    const newSubs = [...subtitles, newSub].sort((a, b) => a.start - b.start);
+    setSubtitles(newSubs);
+    pushToHistory(newSubs);
+  };
+
+  const stableSeek = useStableCallback((start: number) => {
+    seek(start);
+  });
+  const stablePlay = useStableCallback((start: number) => {
+    seek(start);
+    setIsPlaying(true);
+    if (videoRef.current) {
+        videoRef.current.play().catch(e => console.warn(e));
+    }
+  });
+  const stableEdit = useStableCallback((idx: number) => {
+      setEditingIndex(idx);
+      setShowTextEditor(true);
+  });
+  const stableSelect = useStableCallback((idx: number) => {
+      setEditingIndex(idx);
+      setShowTextEditor(false);
+  });
+  const stableDelete = useStableCallback((idx: number) => {
+      deleteSubtitle(idx);
+  });
+  const stableDuplicate = useStableCallback((idx: number) => {
+      setDuplicateModalIndex(idx);
+  });
+  const stableOpenSplit = useStableCallback((idx: number) => {
+      setSplitModalIndex(idx);
+  });
+  const stableOpenMerge = useStableCallback((idx: number) => {
+      if (idx < subtitles.length - 1) {
+        setMergeModalStartIndex(idx);
+      }
+  });
+  const stableOpenFx = useStableCallback((idx: number) => {
+      setEditingIndex(idx);
+      setIsAssFxModalOpen(true);
+  });
+  const stableCopyStyle = useStableCallback((idx: number) => {
+      const sub = subtitles[idx];
+      if (sub) handleCopySubtitleStyle(sub);
+  });
+  const stableApplyCopiedStyle = useStableCallback((idx: number) => {
+      handleApplyCopiedStyleToIndex(idx);
+  });
+  const stableUpdateStart = useStableCallback((idx: number, val: number) => {
+      updateSubtitle(idx, { start: val });
+  });
+  const stableUpdateEnd = useStableCallback((idx: number, val: number) => {
+      updateSubtitle(idx, { end: val });
+  });
+  const stableUpdateText = useStableCallback((idx: number, val: string) => {
+      updateSubtitle(idx, { text: val }, false);
+  });
+
+  const stableUpdateGender = useStableCallback(async (idx: number, gender: 'male' | 'female' | 'other') => {
+      const sub = subtitles[idx];
+      if (!sub) return;
+
+      const originalText = sub.originalText !== undefined ? sub.originalText : sub.text;
+
+      if (gender === 'other') {
+        setSubtitles(prev => {
+          const next = [...prev];
+          if (!next[idx]) return prev;
+          next[idx] = {
+            ...next[idx],
+            gender: 'other',
+            text: originalText,
+            originalText
+          };
+          return next;
+        });
+        pushToHistory(subtitles);
+        return;
+      }
+
+      setConvertingGenderIdx(idx);
+      try {
+        const newText = await convertTextGenderWithAI(sub.text, gender, originalText);
+        setSubtitles(prev => {
+          const next = [...prev];
+          if (!next[idx]) return prev;
+          next[idx] = {
+            ...next[idx],
+            gender,
+            text: newText,
+            originalText
+          };
+          return next;
+        });
+        pushToHistory(subtitles);
+      } catch (err) {
+        console.error("Gender conversion failed:", err);
+      } finally {
+        setConvertingGenderIdx(null);
+      }
+  });
+
+  const stablePushHistory = useStableCallback(() => {
+      pushToHistory(subtitles);
+  });
+
+  // UI Components
+  const effectiveAssStyles = useMemo(() => {
+    const needsOverride = Boolean(globalFontOverride) || Math.abs(subScale - 1) > 0.001;
+    if (!needsOverride) return assStyles;
+    return stringifyASSStyles(
+      assStylesList.map((st) => ({
+        ...st,
+        fontName: globalFontOverride || st.fontName,
+        fontSize: Math.max(1, Number((st.fontSize * subScale).toFixed(2))),
+      }))
+    );
+  }, [assStyles, assStylesList, globalFontOverride, subScale]);
+  const jassubAssContent = useMemo(() => {
+    return stringifyASS(
+      assHeader,
+      effectiveAssStyles,
+      subtitles,
+      playResX,
+      playResY,
+      layoutResX,
+      layoutResY,
+      wrapStyle
+    );
+  }, [assHeader, effectiveAssStyles, subtitles, playResX, playResY, layoutResX, layoutResY, wrapStyle]);
+  const actualDuration = videoUrl ? duration : Math.max(subtitles.length > 0 ? subtitles[subtitles.length - 1].end + 5 : 60, duration || 60);
+
+  return (
+    <div className="relative min-h-screen text-[#e6ebf2] font-sans selection:bg-indigo-500/30 bg-[#05070b] overflow-x-clip">
+      {currentView !== 'home' && currentView !== 'editor' && (
+        <div className="afx-ambient-glow" aria-hidden="true" />
+      )}
+      {/* Sidebar Overlay */}
+      <AnimatePresence>
+        {isSidebarOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsSidebarOpen(false)}
+              className="fixed inset-0 bg-black/65 backdrop-blur-sm z-[60]"
+            />
+            <motion.div
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              variants={sidebarContainerVariants}
+              className="fixed inset-y-0 left-0 w-[280px] bg-[#090c12]/95 backdrop-blur-2xl border-r border-white/[0.08] z-[70] flex flex-col shadow-[0_20px_60px_rgba(0,0,0,0.8)]"
+            >
+              <div className="px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => { setCurrentView('home'); setIsSidebarOpen(false); }}
+                  className="flex items-center gap-2 select-none py-1 cursor-pointer whitespace-nowrap shrink-0 group px-1"
+                >
+                  <span className="home-text-shimmer-white text-[17px] font-black tracking-tight italic">
+                    AFX
+                  </span>
+                  <span className="w-[5px] h-[5px] rounded-full bg-[#5c6bf5] shrink-0" aria-hidden="true" />
+                  <span className="home-header-subs-live text-[11px] font-semibold tracking-[0.28em] text-[#38bdf8] uppercase">
+                    SUBS
+                  </span>
+                </button>
+                <button 
+                  onClick={() => setIsSidebarOpen(false)} 
+                  className="p-2 text-[#98a2b3] hover:text-white rounded-xl hover:bg-white/[0.06] active:scale-95 transition-all duration-150 cursor-pointer flex items-center justify-center outline-none"
+                  aria-label="Close Sidebar"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              
+              <div className="flex-1 overflow-y-auto py-5 px-3.5 flex flex-col gap-6 scrollbar-none">
+                {/* Navigation Section */}
+                <div className="flex flex-col gap-2">
+                  <div className="text-[10px] font-semibold text-[#6f7a8e] uppercase tracking-[0.18em] px-3 mb-0.5">Navigation</div>
+                  <nav className="flex flex-col gap-1">
+                    {[
+                      { view: 'home', label: 'Home', icon: Home, color: 'text-violet-300 bg-[#17112e] border-[#4c328a]/70' },
+                      { view: 'premium-plan', label: 'Premium Plan', icon: Crown, color: 'text-amber-300 bg-[#241b0a] border-amber-500/40' },
+                      { view: 'dashboard', label: 'Projects', icon: Folder, color: 'text-amber-300 bg-[#221a0d] border-amber-500/35' },
+                      { view: 'editor', label: 'Visual Editor', icon: Edit2, color: 'text-blue-300 bg-[#0e1b33] border-[#24467d]/80' },
+                      { view: 'style-texts', label: 'Style & Texts', icon: Type, color: 'text-emerald-300 bg-[#0a221e] border-[#1a5d4a]/80' },
+                      { view: 'words', label: 'Words Rules', icon: BookOpen, color: 'text-cyan-300 bg-[#0a202b] border-cyan-500/40' },
+                      { view: 'fonts', label: 'Font Manager', icon: Languages, color: 'text-pink-300 bg-[#241020] border-pink-500/40' },
+                      { view: 'help-guide', label: 'Help & Guide', icon: HelpCircle, color: 'text-indigo-300 bg-[#121633] border-indigo-500/40' }
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      const isActive = currentView === item.view;
+                      return (
+                        <motion.button
+                          key={item.view}
+                          variants={sidebarItemVariants}
+                          whileTap={{ scale: 0.985 }}
+                          onClick={() => { setCurrentView(item.view as any); setIsSidebarOpen(false); }}
+                          className={cn(
+                            "flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium transition-all duration-150 cursor-pointer text-left select-none relative group border",
+                            isActive 
+                              ? "bg-[#11151f] text-white border-white/[0.12] font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]" 
+                              : "text-[#98a2b3] hover:text-white hover:bg-white/[0.04] border-transparent"
+                          )}
+                        >
+                          <div className={cn(
+                            "w-8 h-8 rounded-[10px] flex items-center justify-center transition-colors shrink-0 border",
+                            isActive ? item.color : "bg-white/[0.03] border-white/[0.05] text-[#8b95a7] group-hover:text-white group-hover:bg-white/[0.07]"
+                          )}>
+                            <Icon className="w-4 h-4" strokeWidth={2} />
+                          </div>
+                          <span className="flex-1 whitespace-nowrap">{item.label}</span>
+                        </motion.button>
+                      );
+                    })}
+                  </nav>
+                  <div className="mt-1">
+                    <PWAInstallButton
+                      variant="sidebar"
+                      onInstalledOrClosed={() => setIsSidebarOpen(false)}
+                    />
+                  </div>
+                </div>
+
+                {/* Workspace / Media Actions */}
+                <div className="flex flex-col gap-2">
+                  <div className="text-[10px] font-semibold text-[#6f7a8e] uppercase tracking-[0.18em] px-3 mb-0.5">Workspace</div>
+                  <nav className="flex flex-col gap-1">
+                    <motion.button 
+                      variants={sidebarItemVariants}
+                      whileTap={{ scale: 0.985 }}
+                      onClick={() => { videoInputRef.current?.click(); setCurrentView('editor'); setIsSidebarOpen(false); }} 
+                      className="flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium text-[#98a2b3] hover:text-white hover:bg-white/[0.04] transition-all duration-150 cursor-pointer text-left select-none group border border-transparent"
+                    >
+                      <div className="w-8 h-8 rounded-[10px] bg-[#0a221e] text-emerald-400 border border-[#1a5d4a]/70 flex items-center justify-center shrink-0">
+                        <Video className="w-4 h-4" strokeWidth={2} />
+                      </div>
+                      <span className="flex-1">Load Video</span>
+                    </motion.button>
+
+                    <motion.button 
+                      variants={sidebarItemVariants}
+                      whileTap={{ scale: 0.985 }}
+                      onClick={() => { fileInputRef.current?.click(); setCurrentView('editor'); setIsSidebarOpen(false); }} 
+                      className="flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium text-[#98a2b3] hover:text-white hover:bg-white/[0.04] transition-all duration-150 cursor-pointer text-left select-none group border border-transparent"
+                    >
+                      <div className="w-8 h-8 rounded-[10px] bg-[#0e1b33] text-blue-400 border border-[#24467d]/70 flex items-center justify-center shrink-0">
+                        <Upload className="w-4 h-4" strokeWidth={2} />
+                      </div>
+                      <span className="flex-1">Import Subs</span>
+                    </motion.button>
+
+                    <div className="flex flex-col gap-1">
+                      <motion.button 
+                        variants={sidebarItemVariants}
+                        whileTap={{ scale: 0.985 }}
+                        onClick={() => setIsExportDropdownOpen(!isExportDropdownOpen)} 
+                        className={cn(
+                          "flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium transition-all duration-150 cursor-pointer text-left select-none group border",
+                          isExportDropdownOpen ? "text-white bg-[#11151f] border-white/[0.1]" : "text-[#98a2b3] hover:text-white hover:bg-white/[0.04] border-transparent"
+                        )}
+                      >
+                        <div className="w-8 h-8 rounded-[10px] bg-[#17112e] text-violet-300 border border-[#4c328a]/70 flex items-center justify-center shrink-0">
+                          <Download className="w-4 h-4" strokeWidth={2} />
+                        </div>
+                        <span className="flex-1">Export Subtitles</span>
+                        {isExportDropdownOpen ? (
+                          <ChevronUp className="w-4 h-4 text-violet-300" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-[#6f7a8e] group-hover:text-white" />
+                        )}
+                      </motion.button>
+
+                      <AnimatePresence>
+                        {isExportDropdownOpen && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.15, ease: "easeOut" }}
+                            className="overflow-hidden flex flex-col gap-1 pl-3 mt-1"
+                          >
+                            {[
+                              { id: 'original', label: `Original Format (.${(() => {
+                                const activeProject = projects.find(p => p.id === activeProjectId);
+                                if (activeProject && activeProject.name) {
+                                  const dot = activeProject.name.lastIndexOf('.');
+                                  if (dot !== -1) {
+                                    const ext = activeProject.name.substring(dot + 1).toLowerCase();
+                                    if (['ass', 'srt', 'vtt'].includes(ext)) return ext;
+                                  }
+                                }
+                                return 'ass';
+                              })()})`, color: 'text-amber-300' },
+                              { id: 'ass', label: '.ASS subtitle file', color: 'text-violet-300' },
+                              { id: 'srt', label: '.SRT standard rip', color: 'text-pink-300' },
+                              { id: 'vtt', label: '.VTT web text track', color: 'text-cyan-300' }
+                            ].map((opt) => (
+                              <button
+                                key={opt.id}
+                                onClick={() => {
+                                  downloadFile(opt.id as any);
+                                  setIsExportDropdownOpen(false);
+                                  setIsSidebarOpen(false);
+                                }}
+                                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#98a2b3] hover:text-white transition-all bg-[#070a10] border border-white/[0.06] hover:border-white/[0.14] cursor-pointer"
+                              >
+                                <span className="truncate">{opt.label}</span>
+                                <span className={cn("text-[10px] font-mono font-semibold uppercase ml-1", opt.color)}>
+                                  {opt.id}
+                                </span>
+                              </button>
+                            ))}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* 1-Click Telegram Channel Send */}
+                    <div className="flex items-center gap-1.5">
+                      <motion.button
+                        type="button"
+                        variants={sidebarItemVariants}
+                        whileTap={{ scale: 0.985 }}
+                        disabled={isSendingTelegram}
+                        onClick={() => {
+                          void sendCurrentProjectToTelegram();
+                          setIsSidebarOpen(false);
+                        }}
+                        className="flex-1 flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium text-[#98a2b3] hover:text-white hover:bg-white/[0.04] border border-transparent hover:border-white/[0.08] transition-all duration-150 cursor-pointer text-left select-none disabled:opacity-50"
+                      >
+                        <div className="w-8 h-8 rounded-[10px] bg-[#0a1d2d] text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/30">
+                          {isSendingTelegram ? (
+                            <RefreshCw className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Send className="w-4 h-4" strokeWidth={2} />
+                          )}
+                        </div>
+                        <span className="flex-1">
+                          {isSendingTelegram ? 'Sending...' : 'Telegram Send'}
+                        </span>
+                      </motion.button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsTelegramModalOpen(true);
+                          setIsSidebarOpen(false);
+                        }}
+                        className="p-2.5 rounded-[12px] bg-[#0b0e14] hover:bg-white/[0.06] text-[#8b95a7] hover:text-white border border-white/[0.08] transition-all cursor-pointer shrink-0"
+                        title="Telegram Channel Settings"
+                      >
+                        <Settings className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* FFmpeg & libass Hardsub Studio */}
+                    <motion.button
+                      type="button"
+                      variants={sidebarItemVariants}
+                      whileTap={{ scale: 0.985 }}
+                      onClick={() => {
+                        setFfmpegInitialTab('export');
+                        setIsFFmpegModalOpen(true);
+                        setIsSidebarOpen(false);
+                      }}
+                      className="flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium text-[#98a2b3] hover:text-white hover:bg-white/[0.04] border border-transparent transition-all duration-150 cursor-pointer text-left select-none"
+                    >
+                      <div className="w-8 h-8 rounded-[10px] bg-[#0a221e] text-emerald-400 flex items-center justify-center shrink-0 border border-[#1a5d4a]/70">
+                        <Film className="w-4 h-4" strokeWidth={2} />
+                      </div>
+                      <span className="flex-1">FFmpeg Burn-In</span>
+                    </motion.button>
+
+                    {/* Aegisub Automation Macros */}
+                    <motion.button
+                      type="button"
+                      variants={sidebarItemVariants}
+                      whileTap={{ scale: 0.985 }}
+                      onClick={() => {
+                        setIsAutomationModalOpen(true);
+                        setIsSidebarOpen(false);
+                      }}
+                      className="flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium text-[#98a2b3] hover:text-white hover:bg-white/[0.04] border border-transparent transition-all duration-150 cursor-pointer text-left select-none"
+                    >
+                      <div className="w-8 h-8 rounded-[10px] bg-[#17112e] text-violet-300 flex items-center justify-center shrink-0 border border-[#4c328a]/70">
+                        <Wand2 className="w-4 h-4" strokeWidth={2} />
+                      </div>
+                      <span className="flex-1">Automation</span>
+                    </motion.button>
+
+                    {/* STC-style ASS Code Studio */}
+                    <motion.button
+                      type="button"
+                      variants={sidebarItemVariants}
+                      whileTap={{ scale: 0.985 }}
+                      onClick={() => {
+                        setIsAssCodeModalOpen(true);
+                        setIsSidebarOpen(false);
+                      }}
+                      className="flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium text-[#98a2b3] hover:text-white hover:bg-white/[0.04] border border-transparent transition-all duration-150 cursor-pointer text-left select-none"
+                    >
+                      <div className="w-8 h-8 rounded-[10px] bg-[#0a202b] text-cyan-300 flex items-center justify-center shrink-0 border border-cyan-500/35">
+                        <Code2 className="w-4 h-4" strokeWidth={2} />
+                      </div>
+                      <span className="flex-1">ASS Code Studio</span>
+                    </motion.button>
+
+                    {/* Aegisub Studio Suite */}
+                    <motion.button
+                      type="button"
+                      variants={sidebarItemVariants}
+                      whileTap={{ scale: 0.985 }}
+                      onClick={() => {
+                        setIsAegisubSuiteOpen(true);
+                        setIsSidebarOpen(false);
+                      }}
+                      className="flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium text-[#98a2b3] hover:text-white hover:bg-white/[0.04] border border-transparent transition-all duration-150 cursor-pointer text-left select-none"
+                    >
+                      <div className="w-8 h-8 rounded-[10px] bg-white/[0.05] flex items-center justify-center shrink-0 border border-white/[0.08]">
+                        <img src={getAegisubIcon('resample_toolbutton', 24)} alt="" className="w-4 h-4" draggable={false} />
+                      </div>
+                      <span className="flex-1">Aegisub Suite</span>
+                    </motion.button>
+
+                    {/* 2D Geometry & Vector Draw */}
+                    <motion.button
+                      type="button"
+                      variants={sidebarItemVariants}
+                      whileTap={{ scale: 0.985 }}
+                      onClick={() => {
+                        setIsGeometryModalOpen(true);
+                        setIsSidebarOpen(false);
+                      }}
+                      className="flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium text-[#98a2b3] hover:text-white hover:bg-white/[0.04] border border-transparent transition-all duration-150 cursor-pointer text-left select-none"
+                    >
+                      <div className="w-8 h-8 rounded-[10px] bg-[#241b0a] text-amber-300 flex items-center justify-center shrink-0 border border-amber-500/30">
+                        <Crosshair className="w-4 h-4" strokeWidth={2} />
+                      </div>
+                      <span className="flex-1">Geometry &amp; Clip</span>
+                    </motion.button>
+
+                  </nav>
+                </div>
+
+                {/* User & Subscription Section */}
+                <div className="mt-auto pt-4 border-t border-white/[0.06] flex flex-col gap-2.5 px-1 shrink-0">
+                  {firebaseUser ? (
+                    <div 
+                      onClick={() => { setIsProfileOpen(true); setIsSidebarOpen(false); }}
+                      className="flex items-center gap-3 bg-[#070a10] hover:bg-[#0e131d] cursor-pointer border border-white/[0.07] hover:border-violet-500/30 p-2.5 rounded-2xl relative overflow-hidden group transition-all"
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-r from-purple-500/10 to-cyan-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      
+                      {firebaseUser.photoURL ? (
+                        <img 
+                          src={firebaseUser.photoURL} 
+                          referrerPolicy="no-referrer"
+                          alt="Profile" 
+                          className="w-9 h-9 rounded-xl object-cover border border-white/10"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm border border-white/10 shrink-0">
+                          {firebaseUser.email?.[0].toUpperCase() || 'G'}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-white truncate">{firebaseUser.displayName || firebaseUser.email?.split('@')[0]}</p>
+                        <p className="text-[10px] text-[#818cf8] truncate">{firebaseUser.email}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isSigningIn}
+                      onClick={() => {
+                        handleGoogleSignIn();
+                        setIsSidebarOpen(false);
+                      }}
+                      className={cn(
+                        "w-full flex items-center justify-center gap-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-2xl transition-all shadow-lg shadow-blue-500/20 border border-blue-400/30 cursor-pointer active:scale-95",
+                        isSigningIn && "opacity-70 cursor-not-allowed pointer-events-none"
+                      )}
+                    >
+                      <svg className="w-4 h-4 shrink-0 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
+                        <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.2 9 5 12 5z"/>
+                        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/>
+                        <path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12.3 0 15s.7 5.3 1.9 7.7l3.7-2.9z"/>
+                        <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.2-6.4-5.2L1.9 16C3.7 19.7 7.5 23 12 23z"/>
+                      </svg>
+                      <span>{isSigningIn ? 'Signing in...' : 'Sign in with Google'}</span>
+                    </button>
+                  )}
+
+                  {/* Rating / Plan Selection */}
+                  <div className="bg-[#0b0e14] border border-white/[0.08] rounded-2xl p-3 flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-medium text-[#8b95a7]">Active Plan</span>
+                      <span className="text-[11px] font-semibold font-mono text-violet-300 uppercase">
+                        {isOwnerEmail(firebaseUser?.email) ? 'ULTRA' : (userProfile?.plan || 'FREE')}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsBillingOpen(true);
+                        setIsSidebarOpen(false);
+                      }}
+                      className="w-full flex items-center justify-center gap-1.5 bg-[#151a28] hover:bg-[#1c2336] text-white font-semibold text-xs py-2 rounded-xl transition-all cursor-pointer border border-white/[0.12] hover:border-indigo-400/45"
+                    >
+                      <CreditCard className="w-3.5 h-3.5 text-indigo-300" /> Manage Plans
+                    </button>
+
+                    {isOwnerEmail(firebaseUser?.email) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsAdminConsoleOpen(true);
+                          setIsSidebarOpen(false);
+                        }}
+                        className="w-full flex items-center justify-center gap-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold text-xs py-2 rounded-xl transition-all cursor-pointer border border-amber-500/25"
+                      >
+                        <Shield className="w-3.5 h-3.5" /> Admin Console
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Sign Out Button */}
+                  {firebaseUser && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSignOut();
+                        setIsSidebarOpen(false);
+                      }}
+                      className="flex items-center justify-center gap-2 px-3 py-1.5 text-[10px] font-semibold text-zinc-400 hover:text-red-400 hover:bg-red-500/5 border border-transparent hover:border-red-500/10 rounded-xl transition-all cursor-pointer uppercase tracking-widest mt-0.5"
+                    >
+                      <LogOut className="w-3 h-3" /> Sign Out
+                    </button>
+                  )}
+                </div>
+
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Header */}
+      {(currentView === 'home' || currentView === 'fonts' || currentView === 'style-texts' || currentView === 'help-guide' || currentView === 'premium-plan') && (
+      <motion.header
+        initial={currentView === 'home' ? { y: -12, opacity: 0 } : false}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        className="sticky top-0 z-50 afx-studio-header px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2"
+      >
+        <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
+          <button
+            onClick={() => setIsSidebarOpen(true)}
+            className="p-2 -ml-1.5 text-[#c5ccd6] hover:text-white rounded-xl hover:bg-white/[0.06] active:scale-95 transition-all duration-150 cursor-pointer outline-none flex items-center justify-center min-h-[40px] min-w-[40px]"
+            aria-label="Open Sidebar"
+          >
+            <Menu className="w-5 h-5" strokeWidth={2.2} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setCurrentView('home')}
+            className="flex items-center gap-2 select-none py-1 cursor-pointer whitespace-nowrap shrink-0 group"
+          >
+            <span className="home-text-shimmer-white text-[17px] sm:text-lg font-black tracking-tight italic transition-opacity group-hover:opacity-90 pr-0.5">
+              AFX
+            </span>
+            <motion.span
+              animate={{ scale: [1, 1.3, 1], opacity: [0.85, 1, 0.85] }}
+              transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+              className="w-[5px] h-[5px] rounded-full bg-[#5c6bf5] shrink-0"
+              aria-hidden="true"
+            />
+            <span className="home-header-subs-live text-[11px] sm:text-xs font-semibold tracking-[0.28em] text-[#38bdf8] uppercase">
+              SUBS
+            </span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton variant="header" />
+          {firebaseUser ? (
+            <div className="flex items-center gap-2">
+              {isOwnerEmail(firebaseUser.email) && (
+                <button
+                  type="button"
+                  onClick={() => setIsAdminConsoleOpen(true)}
+                  className="px-2.5 py-1 bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  title="Owner Admin Console"
+                >
+                  <Shield className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Admin</span>
+                </button>
+              )}
+              <div
+                onClick={() => setIsProfileOpen(true)}
+                className="flex items-center gap-2 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 px-2.5 py-1 rounded-xl cursor-pointer transition-all"
+              >
+                {firebaseUser.photoURL ? (
+                  <img src={firebaseUser.photoURL} referrerPolicy="no-referrer" alt="" className="w-5 h-5 rounded-full object-cover" />
+                ) : (
+                  <div className="w-5 h-5 rounded-full bg-purple-600 text-[10px] font-bold flex items-center justify-center text-white">
+                    {firebaseUser.email?.[0].toUpperCase() || 'G'}
+                  </div>
+                )}
+                <span className="text-xs font-semibold text-zinc-200 max-w-[120px] truncate hidden sm:inline">{firebaseUser.displayName || firebaseUser.email?.split('@')[0]}</span>
+              </div>
+              <button
+                onClick={handleSignOut}
+                className="px-2.5 py-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0"
+                title="Sign Out"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Log out</span>
+              </button>
+            </div>
+          ) : (
+            <motion.button
+              type="button"
+              disabled={isSigningIn}
+              whileHover={isSigningIn ? undefined : { scale: 1.02 }}
+              whileTap={isSigningIn ? undefined : { scale: 0.97 }}
+              onClick={handleGoogleSignIn}
+              className={cn(
+                "relative overflow-hidden group flex items-center gap-2.5 pl-2.5 pr-4 h-[42px] bg-[#11151e] hover:bg-[#171d29] text-white rounded-full text-[14px] font-bold transition-colors duration-150 cursor-pointer border border-white/[0.17] hover:border-white/[0.28] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] whitespace-nowrap shrink-0",
+                isSigningIn && "opacity-70 cursor-not-allowed pointer-events-none"
+              )}
+            >
+              <span className="pointer-events-none absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/[0.14] to-transparent home-btn-auto-sheen" />
+              <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/[0.08] to-transparent" />
+              <span className="relative w-[26px] h-[26px] rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm">
+                <svg className="w-[17px] h-[17px]" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.2 9 5 12 5z"/>
+                  <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/>
+                  <path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12.3 0 15s.7 5.3 1.9 7.7l3.7-2.9z"/>
+                  <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.2-6.4-5.2L1.9 16C3.7 19.7 7.5 23 12 23z"/>
+                </svg>
+              </span>
+              <span className="relative home-text-shimmer-white">{isSigningIn ? 'Signing in...' : 'Google Login'}</span>
+            </motion.button>
+          )}
+        </div>
+      </motion.header>
+      )}
+
+      {authError && !firebaseUser && (
+        <div className="bg-red-500/10 border-b border-red-500/25 px-4 py-2 text-xs text-red-200 flex items-center justify-between gap-2 z-40">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+            <span className="break-words">{authError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAuthError(null)}
+            className="p-1 rounded-md hover:bg-white/10 text-red-300 shrink-0 cursor-pointer"
+            aria-label="Dismiss sign-in message"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {firestoreQuotaExceeded && !quotaBannerDismissed && (
+        <div className="bg-amber-500/10 border-b border-amber-500/25 px-4 py-2 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2 z-40">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="truncate sm:whitespace-normal">
+              Firestore daily free-tier write limit aaj ke liye full ho gayi hai. Aapke edits locally browser me safe save ho rahe hain — quota kal reset hoga.
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={async () => {
+                await resetWriteQuotaStatus();
+                if (firebaseUser) {
+                  loadUserProjectsFromFirestore(firebaseUser.uid);
+                }
+              }}
+              className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-amber-100 font-semibold text-[11px] transition-colors cursor-pointer"
+            >
+              Retry Sync
+            </button>
+            {isOwnerEmail(firebaseUser?.email) && (
+              <a
+                href={FIRESTORE_UPGRADE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1 rounded-md bg-amber-400 text-zinc-950 font-bold text-[11px] hover:bg-amber-300 transition-colors"
+              >
+                Firebase Console
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => setQuotaBannerDismissed(true)}
+              className="p-1 text-amber-300 hover:text-white cursor-pointer"
+              aria-label="Dismiss quota notice"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {currentView === 'dashboard' && (
+        <>
+        <Dashboard 
+          projects={projects} 
+          onBack={() => setCurrentView('home')} 
+          activeUsername={customUser ? customUser.username : (firebaseUser ? firebaseUser.email?.split('@')[0] : null)}
+          onCloudSync={() => {
+            if (customUser) {
+              syncCloudProjects(customUser.username);
+            } else if (firebaseUser) {
+              loadUserProjectsFromFirestore(firebaseUser.uid);
+            }
+          }}
+          isSyncing={isCloudSyncing}
+          cloudSyncMessage={cloudSyncMessage}
+          onSendToTelegram={sendDashboardProjectToTelegram}
+          onOpenTelegramSettings={() => setIsTelegramModalOpen(true)}
+          sendingTelegramProjectId={sendingTelegramProjectId}
+          onOpenProject={async (id) => {
+             try {
+               let data = await get(`afx_project_${id}`);
+               if (!data && customUser) {
+                 const { projectDetails } = await fetchUserProjectsFromCloud(customUser.username);
+                 if (projectDetails[id]) {
+                   data = projectDetails[id];
+                   await idbSet(`afx_project_${id}`, data);
+                 }
+               }
+               if (!data && firebaseUser) {
+                 const cloudSnap = await getDoc(doc(db, 'users', firebaseUser.uid, 'projects', id));
+                 if (cloudSnap.exists()) {
+                   data = cloudSnap.data();
+                   await idbSet(`afx_project_${id}`, data);
+                 }
+               }
+
+               if (data) {
+                 const openedPlayResX = data.playResX || 1280;
+                 const openedPlayResY = data.playResY || 720;
+                 const openedHeader = data.assHeader || '';
+                 const openedStyles = data.assStyles || '';
+                 const openedSubs = data.subtitles || [];
+                 lastCloudSyncSigRef.current = buildCloudSyncSig(
+                   id,
+                   openedSubs,
+                   openedStyles,
+                   openedHeader,
+                   openedPlayResX,
+                   openedPlayResY
+                 );
+                 setActiveProjectId(id);
+                 setAssHeader(openedHeader);
+                 setAssStyles(openedStyles);
+                 setAssStylesList(data.assStylesList || []);
+                 setPlayResX(openedPlayResX);
+                 setPlayResY(openedPlayResY);
+                 setLayoutResX(data.layoutResX || openedPlayResX);
+                 setLayoutResY(data.layoutResY || openedPlayResY);
+                 setWrapStyle(data.wrapStyle || 0);
+                 setSubtitles(openedSubs);
+                 setHistory([openedSubs]);
+                 setHistoryIndex(0);
+                 setCurrentView('editor');
+               } else {
+                 alert('Project data not found.');
+               }
+             } catch (err) {
+               console.error("Error opening project:", err);
+               alert("Failed to load project from database.");
+             }
+          }}
+          onOpenRawEditor={async (id) => {
+             try {
+               let data = await get(`afx_project_${id}`);
+               if (!data && customUser) {
+                 const { projectDetails } = await fetchUserProjectsFromCloud(customUser.username);
+                 if (projectDetails[id]) {
+                   data = projectDetails[id];
+                   await idbSet(`afx_project_${id}`, data);
+                 }
+               }
+               if (!data && firebaseUser) {
+                 const cloudSnap = await getDoc(doc(db, 'users', firebaseUser.uid, 'projects', id));
+                 if (cloudSnap.exists()) {
+                   data = cloudSnap.data();
+                 }
+               }
+               if (data) {
+                 const rawData = stringifyASS(
+                   data.assHeader || '[Script Info]\nScriptType: v4.00+\n',
+                   stringifyASSStyles(data.assStylesList || []),
+                   data.subtitles || [],
+                   data.playResX || 1280,
+                   data.playResY || 720,
+                   data.layoutResX || data.playResX || 1280,
+                   data.layoutResY || data.playResY || 720,
+                   data.wrapStyle || 0
+                 );
+                 setProjectToEditRaw(id);
+                 setRawProjectEditorContent(rawData);
+               }
+             } catch (err) {
+               console.error("Error loading raw project:", err);
+             }
+          }}
+          onCreateProject={() => {
+             fileInputRef.current?.click();
+          }}
+          onDownloadProject={async (id) => {
+             try {
+               let data = await get(`afx_project_${id}`);
+               if (!data && customUser) {
+                 const { projectDetails } = await fetchUserProjectsFromCloud(customUser.username);
+                 if (projectDetails[id]) {
+                   data = projectDetails[id];
+                   await idbSet(`afx_project_${id}`, data);
+                 }
+               }
+               if (!data && firebaseUser) {
+                 const cloudSnap = await getDoc(doc(db, 'users', firebaseUser.uid, 'projects', id));
+                 if (cloudSnap.exists()) {
+                   data = cloudSnap.data();
+                 }
+               }
+               if (data) {
+                 const project = projects.find(p => p.id === id);
+                 let fileName = project ? project.name : 'subtitle';
+                 if (fileName.lastIndexOf('.') !== -1) {
+                   fileName = fileName.substring(0, fileName.lastIndexOf('.'));
+                 }
+                 const content = stringifyASS(
+                   data.assHeader || '', 
+                   data.assStyles || '', 
+                   data.subtitles || [], 
+                   data.playResX || 1280, 
+                   data.playResY || 720, 
+                   data.layoutResX || data.playResX || 1280, 
+                   data.layoutResY || data.playResY || 720,
+                   data.wrapStyle || 0
+                 );
+                 const blob = new Blob([content], { type: 'application/octet-stream' });
+                 const url = URL.createObjectURL(blob);
+                 const a = document.createElement('a');
+                 a.href = url;
+                 a.download = `${fileName}.ass`;
+                 document.body.appendChild(a);
+                 a.click();
+                 document.body.removeChild(a);
+                 URL.revokeObjectURL(url);
+               } else {
+                 alert('Project data not found.');
+               }
+             } catch (err) {
+               console.error("Error downloading project:", err);
+               alert("Failed to load project from database.");
+             }
+          }}
+          onDeleteProject={async (id) => {
+             await del(`afx_project_${id}`);
+             await del(`afx_project_ref_${id}`);
+             if (customUser) {
+               deleteProjectFromCloud(customUser.username, id);
+             } else if (firebaseUser && !isWriteQuotaExceeded()) {
+               void safeFirestoreWrite(
+                 () => deleteDoc(doc(db, 'users', firebaseUser.uid, 'projects', id)),
+                 OperationType.DELETE,
+                 `users/${firebaseUser.uid}/projects/${id}`,
+                 4000
+               );
+             }
+             setProjects(current => {
+                 const newP = current.filter(p => p.id !== id);
+                 idbSet('afx_projects', newP);
+                 return newP;
+             });
+             if (activeProjectId === id) setActiveProjectId(null);
+          }}
+           onRenameProject={(id, newName) => {
+              setProjects(current => {
+                  const next = current.map(p => p.id === id ? { ...p, name: newName, lastModified: Date.now() } : p);
+                  idbSet('afx_projects', next);
+                  if (customUser) {
+                    const p = next.find(item => item.id === id);
+                    if (p) {
+                      get(`afx_project_${id}`).then(pData => {
+                        if (pData) saveProjectToCloud(customUser.username, p, pData);
+                      });
+                    }
+                  } else if (firebaseUser && !isWriteQuotaExceeded()) {
+                    void safeFirestoreWrite(
+                      () =>
+                        setDoc(
+                          doc(db, 'users', firebaseUser.uid, 'projects', id),
+                          { name: newName, lastModified: Date.now() },
+                          { merge: true }
+                        ),
+                      OperationType.UPDATE,
+                      `users/${firebaseUser.uid}/projects/${id}`,
+                      4000
+                    );
+                  }
+                  return next;
+              });
+           }}
+        />
+        {projectToEditRaw && (
+          <ProjectRawEditorModal
+            initialContent={rawProjectEditorContent}
+            onClose={() => setProjectToEditRaw(null)}
+            onSave={async (parsed) => {
+              try {
+                const existingData = await get(`afx_project_${projectToEditRaw}`);
+                if (existingData) {
+                  const updatedData = {
+                    ...existingData,
+                    assHeader: parsed.header || existingData.assHeader,
+                    assStyles: parsed.styles || existingData.assStyles,
+                    playResX: parsed.playResX || existingData.playResX,
+                    playResY: parsed.playResY || existingData.playResY,
+                    layoutResX: parsed.layoutResX || existingData.layoutResX,
+                    layoutResY: parsed.layoutResY || existingData.layoutResY,
+                    wrapStyle: parsed.wrapStyle ?? existingData.wrapStyle,
+                    assStylesList: parsed.stylesList || existingData.assStylesList,
+                    subtitles: parsed.subtitles || existingData.subtitles,
+                    subtitleCount: parsed.subtitles?.length || existingData.subtitleCount,
+                    readyCount: parsed.subtitles?.length || existingData.readyCount,
+                    lastModified: Date.now()
+                  };
+                  await idbSet(`afx_project_${projectToEditRaw}`, updatedData);
+                  
+                  // If we are currently viewing this project, update those states too
+                  if (activeProjectId === projectToEditRaw) {
+                    setAssHeader(updatedData.assHeader);
+                    setAssStyles(updatedData.assStyles);
+                    setAssStylesList(updatedData.assStylesList);
+                    setPlayResX(updatedData.playResX);
+                    setPlayResY(updatedData.playResY);
+                    setLayoutResX(updatedData.layoutResX);
+                    setLayoutResY(updatedData.layoutResY);
+                    setWrapStyle(updatedData.wrapStyle || 0);
+                    setSubtitles(updatedData.subtitles);
+                    setHistory([updatedData.subtitles]);
+                    setHistoryIndex(0);
+                  }
+                  
+                  // Update top-level projects listing
+                  setProjects(current => {
+                    const idx = current.findIndex(p => p.id === projectToEditRaw);
+                    if (idx !== -1) {
+                       const next = [...current];
+                       next[idx] = { ...next[idx], subtitleCount: updatedData.subtitleCount, readyCount: updatedData.readyCount, lastModified: updatedData.lastModified };
+                       idbSet('afx_projects', next);
+                       return next;
+                    }
+                    return current;
+                  });
+                  setProjectToEditRaw(null);
+                  alert('Project updated successfully.');
+                }
+              } catch (e) {
+                console.error("Error saving raw project:", e);
+                alert("Failed to save changes.");
+              }
+            }}
+          />
+        )}
+        </>
+      )}
+
+      {(currentView === 'home' || currentView === 'fonts' || currentView === 'editor' || currentView === 'style-texts' || currentView === 'words' || currentView === 'help-guide' || currentView === 'premium-plan') && (
+        <main className={cn(
+          "mx-auto flex flex-col w-full",
+          currentView === 'editor'
+            ? "gap-0 p-0 w-full max-w-none"
+            : currentView === 'words'
+              ? "gap-3 sm:gap-6 p-0 sm:p-2 w-full max-w-none"
+              : currentView === 'home'
+                ? "gap-3 sm:gap-6 px-3.5 sm:px-6 py-4 max-w-6xl"
+                : "gap-3 sm:gap-6 px-3 sm:px-4 py-3 sm:py-4 max-w-4xl pb-[max(2rem,env(safe-area-inset-bottom))]"
+        )}>
+        {currentView === 'words' && (
+          <WordDictionaryManager 
+            onBackToEditor={() => setCurrentView('editor')} 
+            onOpenGrammarModal={() => setIsGrammarRulesModalOpen(true)}
+          />
+        )}
+
+        {currentView === 'home' && (
+          <div className="relative flex-1 overflow-x-clip pt-6 sm:pt-14 pb-12 px-0 sm:px-4 flex flex-col items-center">
+            {/* Subtle breathing studio ambient glow behind hero */}
+            <motion.div
+              aria-hidden="true"
+              animate={{
+                opacity: [0.45, 0.72, 0.45],
+                scale: [0.96, 1.06, 0.96],
+              }}
+              transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+              className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-[340px] sm:w-[620px] h-[240px] sm:h-[320px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(99,102,241,0.16)_0%,rgba(56,189,248,0.08)_42%,transparent_72%)] blur-2xl"
+            />
+
+            {/* Hero Logo & Tagline */}
+            <div className="relative z-10 mb-11 sm:mb-16 flex flex-col items-center text-center max-w-2xl mx-auto px-2">
+              <div className="flex items-center justify-center gap-2.5 sm:gap-3.5 mb-4 select-none">
+                <motion.span
+                  initial={{ opacity: 0, x: -24, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+                  transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.94 }}
+                  className="inline-block cursor-pointer"
+                >
+                  <span className="inline-block home-hero-afx-live text-[36px] sm:text-[52px] md:text-[64px] font-extrabold tracking-[-0.025em] leading-none">
+                    AFX
+                  </span>
+                </motion.span>
+
+                {/* Photo-matched soft glow + 4-stage auto/tap waveform animations */}
+                <HeroPulseLogo />
+
+                <motion.span
+                  initial={{ opacity: 0, x: 24, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+                  transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.94 }}
+                  className="inline-block cursor-pointer"
+                >
+                  <span className="inline-block home-hero-subs-live text-[36px] sm:text-[52px] md:text-[64px] font-extrabold tracking-[-0.025em] leading-none">
+                    SUBS
+                  </span>
+                </motion.span>
+              </div>
+
+              <motion.p
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                className="home-tagline-wave text-[13.5px] sm:text-[15px] font-medium max-w-[300px] sm:max-w-[430px] mx-auto leading-[1.6] [text-wrap:balance]"
+              >
+                Typeset, time, and animate custom karaoke and subtitle graphics with <span className="whitespace-nowrap home-accent-cyan font-semibold">real-time</span> hardware-accelerated preview.
+              </motion.p>
+            </div>
+
+            {/* Action Cards */}
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-[440px] md:max-w-5xl mx-auto">
+              {/* Open Editor */}
+              <motion.button
+                type="button"
+                initial={{ opacity: 0, y: 24, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.55, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -4 }}
+                whileTap={{ scale: 0.985 }}
+                onClick={() => setCurrentView('editor')}
+                className="relative overflow-hidden bg-[#0b0e14] p-5 sm:p-6 rounded-[22px] border border-white/[0.08] hover:border-[#3b82f6]/55 active:border-[#3b82f6]/65 text-left transition-colors duration-250 group cursor-pointer flex flex-col justify-between min-h-[208px] sm:min-h-[224px] shadow-[0_12px_40px_rgba(0,0,0,0.45)] hover:shadow-[0_12px_44px_rgba(37,99,235,0.16)]"
+              >
+                {/* Radial blue hover/active wash matching image_458f7b56.png */}
+                <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(59,130,246,0.2)_0%,rgba(30,58,138,0.09)_48%,rgba(11,14,20,0)_85%)] opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity duration-300" />
+                {/* Hover top edge specular highlight */}
+                <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                {/* Hover light sweep */}
+                <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-blue-300/[0.05] to-transparent" />
+
+                {/* Animated keyframe timeline SVG tucked subtly on bottom-right */}
+                <svg
+                  viewBox="0 0 210 100"
+                  className="absolute -right-2 bottom-2.5 w-[156px] sm:w-[172px] h-[78px] pointer-events-none select-none opacity-60 group-hover:opacity-90 transition-opacity duration-300"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  {/* Top dashed track + pill */}
+                  <line x1="20" y1="20" x2="205" y2="20" stroke="rgba(148,163,184,0.22)" strokeWidth="1.2" strokeDasharray="4 4" />
+                  <motion.rect
+                    x="50"
+                    y="14"
+                    width="42"
+                    height="12"
+                    rx="6"
+                    fill="rgba(56,189,248,0.14)"
+                    animate={{ x: [0, 8, 0] }}
+                    transition={{ duration: 4.4, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                  {/* Center solid purple track */}
+                  <line x1="6" y1="53" x2="208" y2="53" stroke="rgba(139,92,246,0.34)" strokeWidth="1.5" />
+                  {/* Animated teal dot keyframe */}
+                  <motion.circle
+                    cx="92"
+                    cy="53"
+                    r="5.2"
+                    fill="rgba(45,212,191,0.42)"
+                    animate={{ cx: [92, 108, 92], opacity: [0.65, 1, 0.65] }}
+                    transition={{ duration: 3.8, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                  {/* Animated purple diamond keyframe */}
+                  <motion.g
+                    animate={{ x: [0, -10, 0] }}
+                    transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+                  >
+                    <rect
+                      x="136"
+                      y="45"
+                      width="16"
+                      height="16"
+                      rx="2"
+                      transform="rotate(45 144 53)"
+                      fill="rgba(99,102,241,0.34)"
+                    />
+                  </motion.g>
+                  {/* Bottom dashed track + pill */}
+                  <line x1="26" y1="86" x2="204" y2="86" stroke="rgba(148,163,184,0.18)" strokeWidth="1.2" strokeDasharray="4 4" />
+                  <motion.rect
+                    x="86"
+                    y="80"
+                    width="64"
+                    height="12"
+                    rx="6"
+                    fill="rgba(99,102,241,0.2)"
+                    animate={{ x: [0, -8, 0] }}
+                    transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                </svg>
+
+                <div className="relative z-10 flex items-start justify-between w-full mb-6">
+                  <div className="w-12 h-12 sm:w-[52px] sm:h-[52px] bg-[#0e1b33] border border-[#24467d]/80 group-hover:border-[#60a5fa]/65 rounded-[14px] shadow-[0_0_22px_rgba(59,130,246,0.18)] group-hover:shadow-[0_0_30px_rgba(59,130,246,0.34)] flex items-center justify-center transition-all duration-200 group-hover:scale-105 group-hover:-rotate-3">
+                    <Edit2 className="w-[21px] h-[21px] text-[#60a5fa]" strokeWidth={2.1} />
+                  </div>
+                  <span className="w-8 h-8 rounded-full flex items-center justify-center border border-transparent bg-transparent group-hover:border-white/[0.16] group-hover:bg-white/[0.07] group-active:border-white/[0.2] group-active:bg-white/[0.09] transition-all duration-200 group-hover:scale-105">
+                    <ArrowUpRight className="w-[17px] h-[17px] text-zinc-500 group-hover:text-white transition-all duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]" />
+                  </span>
+                </div>
+
+                <div className="relative z-10">
+                  <h3 className="text-[19px] sm:text-[21px] font-bold mb-1.5 tracking-[-0.015em]">
+                    <span className="inline-block home-title-shimmer-blue">
+                      Open Editor
+                    </span>
+                  </h3>
+                  <p className="home-desc-shimmer text-[13px] sm:text-[14px] leading-[1.58] font-normal max-w-[240px] sm:max-w-[265px]" style={{ animationDelay: '0.4s' }}>
+                    Dive into the advanced typesetting engine with <span className="home-accent-blue font-medium">keyframe animations</span> and <span className="whitespace-nowrap">real-time</span> preview.
+                  </p>
+                </div>
+              </motion.button>
+
+              {/* Load Video */}
+              <motion.button
+                type="button"
+                initial={{ opacity: 0, y: 24, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.55, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -4 }}
+                whileTap={{ scale: 0.985 }}
+                onClick={() => { videoInputRef.current?.click(); setCurrentView('editor'); }}
+                className="relative overflow-hidden bg-[#0b0e14] p-5 sm:p-6 rounded-[22px] border border-white/[0.08] hover:border-[#10b981]/55 active:border-[#10b981]/65 text-left transition-colors duration-250 group cursor-pointer flex flex-col justify-between min-h-[208px] sm:min-h-[224px] shadow-[0_12px_40px_rgba(0,0,0,0.45)] hover:shadow-[0_12px_44px_rgba(16,185,129,0.16)]"
+              >
+                {/* Radial emerald hover/active wash */}
+                <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(16,185,129,0.2)_0%,rgba(6,78,59,0.09)_48%,rgba(11,14,20,0)_85%)] opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity duration-300" />
+                {/* Hover top edge specular highlight */}
+                <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                {/* Hover light sweep */}
+                <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-emerald-300/[0.05] to-transparent" />
+
+                {/* Animated filmstrip player SVG tucked subtly on bottom-right */}
+                <svg
+                  viewBox="0 0 180 96"
+                  className="absolute right-3 bottom-3 w-[134px] sm:w-[144px] h-[72px] pointer-events-none select-none opacity-60 group-hover:opacity-90 transition-opacity duration-300"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect x="4" y="4" width="172" height="88" rx="12" fill="rgba(16,185,129,0.03)" stroke="rgba(16,185,129,0.28)" strokeWidth="1.4" />
+                  <rect x="13" y="14" width="12" height="10" rx="2.5" fill="rgba(16,185,129,0.2)" />
+                  <rect x="13" y="33" width="12" height="10" rx="2.5" fill="rgba(16,185,129,0.2)" />
+                  <rect x="13" y="52" width="12" height="10" rx="2.5" fill="rgba(16,185,129,0.2)" />
+                  <rect x="13" y="71" width="12" height="10" rx="2.5" fill="rgba(16,185,129,0.2)" />
+                  <motion.path
+                    d="M84 30L118 48L84 66V30Z"
+                    fill="rgba(16,185,129,0.18)"
+                    style={{ transformOrigin: "98px 48px" }}
+                    animate={{ scale: [1, 1.09, 1], opacity: [0.7, 1, 0.7] }}
+                    transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                </svg>
+
+                <div className="relative z-10 flex items-start justify-between w-full mb-6">
+                  <div className="w-12 h-12 sm:w-[52px] sm:h-[52px] bg-[#0a221e] border border-[#1a5d4a]/80 group-hover:border-[#34d399]/65 rounded-[14px] shadow-[0_0_22px_rgba(16,185,129,0.18)] group-hover:shadow-[0_0_30px_rgba(16,185,129,0.34)] flex items-center justify-center transition-all duration-200 group-hover:scale-105 group-hover:rotate-2">
+                    <Video className="w-[21px] h-[21px] text-[#10b981]" strokeWidth={2.1} />
+                  </div>
+                  <span className="w-8 h-8 rounded-full flex items-center justify-center border border-transparent bg-transparent group-hover:border-white/[0.16] group-hover:bg-white/[0.07] group-active:border-white/[0.2] group-active:bg-white/[0.09] transition-all duration-200 group-hover:scale-105">
+                    <ArrowUpRight className="w-[17px] h-[17px] text-zinc-500 group-hover:text-white transition-all duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]" />
+                  </span>
+                </div>
+
+                <div className="relative z-10">
+                  <h3 className="text-[19px] sm:text-[21px] font-bold mb-1.5 tracking-[-0.015em]">
+                    <span className="inline-block home-title-shimmer-emerald">
+                      Load Video
+                    </span>
+                  </h3>
+                  <p className="home-desc-shimmer text-[13px] sm:text-[14px] leading-[1.58] font-normal max-w-[240px] sm:max-w-[265px]" style={{ animationDelay: '2.2s' }}>
+                    Import your local video clip to snap subtitles directly onto <span className="home-accent-emerald font-medium">frame-accurate waveforms</span>.
+                  </p>
+                </div>
+              </motion.button>
+
+              {/* Import Subs */}
+              <motion.button
+                type="button"
+                initial={{ opacity: 0, y: 24, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.55, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -4 }}
+                whileTap={{ scale: 0.985 }}
+                onClick={() => { fileInputRef.current?.click(); setCurrentView('editor'); }}
+                className="relative overflow-hidden bg-[#0b0e14] p-5 sm:p-6 rounded-[22px] border border-white/[0.08] hover:border-[#8b5cf6]/55 active:border-[#8b5cf6]/65 text-left transition-colors duration-250 group cursor-pointer flex flex-col justify-between min-h-[208px] sm:min-h-[224px] shadow-[0_12px_40px_rgba(0,0,0,0.45)] hover:shadow-[0_12px_44px_rgba(139,92,246,0.16)] md:col-span-2 lg:col-span-1"
+              >
+                {/* Radial purple hover/active wash */}
+                <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.2)_0%,rgba(76,29,149,0.09)_48%,rgba(11,14,20,0)_85%)] opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity duration-300" />
+                {/* Hover top edge specular highlight */}
+                <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-purple-400/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                {/* Hover light sweep */}
+                <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-purple-300/[0.05] to-transparent" />
+
+                {/* Animated subtitle cues SVG tucked subtly on bottom-right */}
+                <svg
+                  viewBox="0 0 180 96"
+                  className="absolute right-3 bottom-3 w-[134px] sm:w-[144px] h-[72px] pointer-events-none select-none opacity-60 group-hover:opacity-90 transition-opacity duration-300"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect x="4" y="4" width="172" height="88" rx="12" fill="rgba(167,139,250,0.03)" stroke="rgba(167,139,250,0.28)" strokeWidth="1.4" />
+                  <motion.rect
+                    x="26"
+                    y="27"
+                    width="96"
+                    height="10"
+                    rx="5"
+                    fill="rgba(167,139,250,0.2)"
+                    animate={{ opacity: [0.55, 1, 0.55], x: [0, 5, 0] }}
+                    transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                  <motion.rect
+                    x="26"
+                    y="45"
+                    width="124"
+                    height="10"
+                    rx="5"
+                    fill="rgba(167,139,250,0.14)"
+                    animate={{ opacity: [0.45, 0.9, 0.45], x: [0, -4, 0] }}
+                    transition={{ duration: 4.0, repeat: Infinity, ease: "easeInOut", delay: 0.35 }}
+                  />
+                  <motion.rect
+                    x="26"
+                    y="63"
+                    width="72"
+                    height="10"
+                    rx="5"
+                    fill="rgba(167,139,250,0.2)"
+                    animate={{ opacity: [0.55, 1, 0.55], x: [0, 6, 0] }}
+                    transition={{ duration: 3.7, repeat: Infinity, ease: "easeInOut", delay: 0.7 }}
+                  />
+                </svg>
+
+                <div className="relative z-10 flex items-start justify-between w-full mb-6">
+                  <div className="w-12 h-12 sm:w-[52px] sm:h-[52px] bg-[#17112e] border border-[#4c328a]/80 group-hover:border-[#a78bfa]/65 rounded-[14px] shadow-[0_0_22px_rgba(139,92,246,0.18)] group-hover:shadow-[0_0_30px_rgba(139,92,246,0.34)] flex items-center justify-center transition-all duration-200 group-hover:scale-105 group-hover:-translate-y-0.5">
+                    <Upload className="w-[21px] h-[21px] text-[#a78bfa]" strokeWidth={2.1} />
+                  </div>
+                  <span className="w-8 h-8 rounded-full flex items-center justify-center border border-transparent bg-transparent group-hover:border-white/[0.16] group-hover:bg-white/[0.07] group-active:border-white/[0.2] group-active:bg-white/[0.09] transition-all duration-200 group-hover:scale-105">
+                    <ArrowUpRight className="w-[17px] h-[17px] text-zinc-500 group-hover:text-white transition-all duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]" />
+                  </span>
+                </div>
+
+                <div className="relative z-10">
+                  <h3 className="text-[19px] sm:text-[21px] font-bold mb-1.5 tracking-[-0.015em]">
+                    <span className="inline-block home-title-shimmer-violet">
+                      Import Subs
+                    </span>
+                  </h3>
+                  <p className="home-desc-shimmer text-[13px] sm:text-[14px] leading-[1.58] font-normal max-w-[240px] sm:max-w-[265px]" style={{ animationDelay: '4.0s' }}>
+                    Load existing <span className="home-accent-violet font-medium">.ass, .srt, or .vtt</span> subtitle files directly into the workspace.
+                  </p>
+                </div>
+              </motion.button>
+            </div>
+          </div>
+        )}
+        
+        {currentView === 'editor' && (
+          <>
+        {/* Video Section */}
+        <section 
+          ref={containerRef}
+          className={cn(
+            "relative bg-black overflow-hidden shadow-2xl group mx-auto w-full transition-all duration-300 flex items-center justify-center", 
+            isFullscreen ? "fixed inset-0 z-[100] h-[100dvh] w-[100dvw] max-w-none m-0 p-0 bg-black" : "w-full max-w-full aspect-video"
+          )}
+          onClick={() => setShowVideoControls(!showVideoControls)}
+        >
+          {/* Scalable Video Content & Controls Wrapper */}
+          {(() => {
+            const isRotated = videoRotation === 90 || videoRotation === 270;
+            const cW = isFullscreen ? (viewportSize.width || window.innerWidth || containerWidth || 1280) : (containerWidth || 1280);
+            const cH = isFullscreen ? (viewportSize.height || window.innerHeight || containerHeight || 720) : (containerHeight || 720);
+            const aspect = (layoutResX && layoutResY && layoutResY > 0) ? (layoutResX / layoutResY) : (16 / 9);
+
+            let wrapperW: number;
+            let wrapperH: number;
+
+            const isPortraitScreen = isFullscreen && cW < cH && videoRotation === 0;
+
+            if ((videoFitOption === 'fill' || videoFitOption === 'stretch' || videoFitOption === 'original') && !isRotated) {
+              wrapperW = cW;
+              wrapperH = cH;
+            } else if (isRotated) {
+              if (videoFitOption === 'fill' || videoFitOption === 'stretch') {
+                wrapperW = cH;
+                wrapperH = cW;
+              } else {
+                const targetRatio = 1 / aspect;
+                if (cW / cH > targetRatio) {
+                  const visualH = cH;
+                  const visualW = cH * targetRatio;
+                  wrapperW = visualH;
+                  wrapperH = visualW;
+                } else {
+                  const visualW = cW;
+                  const visualH = cW / targetRatio;
+                  wrapperW = visualH;
+                  wrapperH = visualW;
+                }
+              }
+            } else {
+              if (cW / cH > aspect) {
+                wrapperH = cH;
+                wrapperW = cH * aspect;
+              } else {
+                wrapperW = cW;
+                wrapperH = cW / aspect;
+              }
+            }
+
+            const wrapperStyle: React.CSSProperties = {
+              width: `${wrapperW}px`,
+              height: `${wrapperH}px`,
+              transform: `scale(${videoZoom / 100}) rotate(${videoRotation}deg)`
+            };
+
+            const finalFit = videoFitOption === 'fill' 
+              ? "object-cover" 
+              : videoFitOption === 'stretch' 
+              ? "object-fill" 
+              : videoFitOption === 'original' 
+              ? "object-none" 
+              : "object-contain";
+
+            return (
+              <div 
+                data-dragging={isDraggingPos ? 'true' : undefined}
+                className="subtitle-preview-canvas relative z-10 flex items-center justify-center transition-transform duration-300 origin-center overflow-hidden shrink-0"
+                style={wrapperStyle}
+              >
+                {videoUrl ? (
+                  <video 
+                    ref={videoRef}
+                    src={videoUrl}
+                    className={cn(
+                      "w-full h-full transition-all",
+                      finalFit
+                    )}
+                    onTimeUpdate={handleTimeUpdate}
+                    onLoadedMetadata={(e) => {
+                      setDuration(e.currentTarget.duration);
+                      const video = e.currentTarget;
+                      if (video.videoWidth && video.videoHeight) {
+                        setLayoutResX(video.videoWidth);
+                        setLayoutResY(video.videoHeight);
+                      }
+                    }}
+                    onPlay={() => setIsPlaying(true)}
+                    onPause={() => setIsPlaying(false)}
+                  />
+                ) : (
+                  <div className="absolute inset-0 overflow-hidden group">
+                    <img 
+                      src="/cover.jpg"
+                      alt="Background" 
+                      className={cn("w-full h-full transition-all", finalFit)}
+                    />
+                    <div className="absolute inset-0 bg-black/60 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-4">
+                      <p className="text-sm font-medium border border-white/20 bg-black/50 backdrop-blur-md px-4 py-2 rounded-full text-white">Preview Mode</p>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); videoInputRef.current?.click(); }}
+                          className="px-6 py-2.5 bg-cyan-500 text-white rounded-full text-sm font-bold shadow-lg shadow-cyan-500/20 hover:bg-cyan-400 hover:scale-105 transition-all cursor-pointer"
+                        >
+                          Load Video
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Subtitle Overlay */}
+                <div className="absolute inset-0 z-20 pointer-events-none select-none overflow-hidden flex items-center justify-center">
+                  <div
+                    className="relative pointer-events-none w-full h-full"
+                  >
+                    <JassubWasmOverlay
+                      assContent={jassubAssContent}
+                      currentTime={smoothTime}
+                      width={wrapperW}
+                      height={wrapperH}
+                      videoElement={videoUrl ? videoRef.current : null}
+                      onStatusChange={handleJassubStatusChange}
+                    />
+
+                    {activeReferenceOverlayText && (
+                      <div className="absolute top-3 inset-x-0 flex justify-center px-3 pointer-events-none z-20">
+                        <div className="max-w-[88%] bg-black/75 backdrop-blur-sm border border-white/15 rounded-lg px-3 py-1.5 shadow-lg text-center">
+                          <div className="text-[9px] font-mono uppercase tracking-wider text-cyan-300/80 mb-0.5">
+                            {activeReferenceTrack ? `${activeReferenceTrack.label} · ${activeReferenceTrack.fileName}` : 'Original'}
+                          </div>
+                          <p className="text-xs sm:text-sm leading-snug text-zinc-100 whitespace-pre-wrap break-words font-medium">
+                            {activeReferenceOverlayText}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Active Subtitle HUD Overlay (Auto-hides with Video Controls) */}
+                {isFullscreen && hudMode !== 'off' && showVideoControls && (
+                  <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden transition-opacity duration-300">
+                    <FullscreenActiveSubtitleHUD
+                      subtitles={subtitles}
+                      currentTime={smoothTime}
+                      convertingGenderIdx={convertingGenderIdx}
+                      onUpdateGender={stableUpdateGender}
+                      onUpdateText={stableUpdateText}
+                      onSeek={stableSeek}
+                      isFullscreen={isFullscreen}
+                      showEditorControls={hudMode === 'editor_on' || hudMode === 'on'}
+                    />
+                  </div>
+                )}
+
+                {/* Video Controls Overlay (Rotates WITH Video) */}
+                <div className={cn(
+                  "absolute inset-0 bg-black/40 transition-opacity flex flex-col justify-between p-4 pointer-events-none z-10",
+                  showVideoControls ? "opacity-100" : "opacity-0"
+                )}>
+                  {/* Top Bar with Controls */}
+                  <div className="flex items-start justify-end w-full pointer-events-auto px-1 sm:px-2 min-h-[32px] gap-2">
+                    <div className="flex items-center gap-2 pt-1 ml-auto shrink-0">
+                      {isFullscreen && (
+                        <div className="flex items-center gap-2 pointer-events-auto z-30">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setHudMode((prev) => {
+                                if (prev === 'editor_on') return 'off';       // 1st Click: HUD OFF
+                                if (prev === 'off') return 'on';             // 2nd Click: HUD ON
+                                if (prev === 'on') return 'editor_off';      // 3rd Click: EDITOR OFF
+                                if (prev === 'editor_off') return 'editor_on';// 4th Click: EDITOR ON
+                                return 'editor_on';
+                              });
+                            }}
+                            className={cn(
+                              "flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full font-bold text-xs backdrop-blur-md border transition-all cursor-pointer shadow-lg active:scale-95",
+                              hudMode === 'off' && "bg-black/80 hover:bg-black/90 text-zinc-400 border-white/20",
+                              hudMode === 'on' && "bg-cyan-600/90 hover:bg-cyan-500 text-white border-cyan-400/40 shadow-[0_0_15px_rgba(6,182,212,0.5)]",
+                              hudMode === 'editor_off' && "bg-amber-600/90 hover:bg-amber-500 text-white border-amber-400/40 shadow-[0_0_15px_rgba(245,158,11,0.5)]",
+                              hudMode === 'editor_on' && "bg-emerald-600/90 hover:bg-emerald-500 text-white border-emerald-400/40 shadow-[0_0_15px_rgba(16,185,129,0.5)]"
+                            )}
+                            title="Cycle: 1. HUD OFF -> 2. HUD ON -> 3. EDITOR OFF -> 4. HUD + EDITOR ON"
+                          >
+                            <Type className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+                            <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider">
+                              {hudMode === 'off' && 'HUD OFF'}
+                              {hudMode === 'on' && 'HUD ON'}
+                              {hudMode === 'editor_off' && 'EDITOR OFF'}
+                              {hudMode === 'editor_on' && 'HUD + EDIT ON'}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleFullscreen();
+                            }}
+                            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-red-600/90 hover:bg-red-500 text-white rounded-full font-bold text-xs shadow-[0_0_20px_rgba(239,68,68,0.6)] backdrop-blur-md border border-red-400/40 hover:scale-105 active:scale-95 transition-all cursor-pointer z-30"
+                            title="Exit Fullscreen Mode"
+                          >
+                            <Minimize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+                            <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider">EXIT FULLSCREEN</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Center Controls with 10s Skips in Fullscreen (Extra compact on mobile) */}
+                  <div className="absolute inset-0 m-auto w-fit h-fit flex items-center justify-center gap-2.5 sm:gap-8 pointer-events-auto z-20">
+                    {isFullscreen && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          seek(Math.max(0, smoothTime - 10));
+                        }}
+                        className="w-7 h-7 sm:w-12 sm:h-12 bg-black/60 text-white rounded-full flex items-center justify-center hover:bg-white/10 hover:text-cyan-400 hover:border-cyan-500/30 active:scale-90 transition-all border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.6)] cursor-pointer group"
+                        title="Backward 10 Seconds"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-gray-300 group-hover:text-cyan-400 transition-colors" />
+                      </button>
+                    )}
+
+                    <button 
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); togglePlay(); }} 
+                      className={cn(
+                        "bg-white rounded-full flex items-center justify-center text-black hover:scale-105 active:scale-95 transition-all shadow-[0_0_15px_rgba(255,255,255,0.4)] cursor-pointer",
+                        isFullscreen 
+                          ? "w-9 h-9 sm:w-16 sm:h-16" 
+                          : "w-12 h-12 sm:w-16 sm:h-16"
+                      )}
+                    >
+                      {isPlaying ? (
+                        <Pause className={cn("fill-current", isFullscreen ? "w-4 h-4 sm:w-8 sm:h-8" : "w-6 h-6 sm:w-8 sm:h-8")} />
+                      ) : (
+                        <Play className={cn("fill-current ml-0.5", isFullscreen ? "w-4 h-4 sm:w-8 sm:h-8" : "w-6 h-6 sm:w-8 sm:h-8")} />
+                      )}
+                    </button>
+
+                    {isFullscreen && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          seek(Math.min(actualDuration, smoothTime + 10));
+                        }}
+                        className="w-7 h-7 sm:w-12 sm:h-12 bg-black/60 text-white rounded-full flex items-center justify-center hover:bg-white/10 hover:text-cyan-400 hover:border-cyan-500/30 active:scale-90 transition-all border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.6)] cursor-pointer group"
+                        title="Forward 10 Seconds"
+                      >
+                        <RotateCw className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-gray-300 group-hover:text-cyan-400 transition-colors" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Bottom Bar */}
+                  <div className="flex flex-col gap-2 pointer-events-auto w-full">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(smoothTime)}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(actualDuration)}</span>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            changeSpeed();
+                          }}
+                          className="flex items-center gap-1 bg-black/30 hover:bg-cyan-950/40 backdrop-blur-sm border border-cyan-500/30 hover:border-cyan-400/60 px-2 py-0.5 rounded text-[10px] font-bold text-cyan-300/90 hover:text-cyan-300 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                          title="Change Playback Speed"
+                        >
+                          <Gauge className="w-3 h-3 text-cyan-400" />
+                          <span>{playbackSpeed}x</span>
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleOrientationOrRotate();
+                          }}
+                          className="p-1.5 hover:bg-white/20 hover:text-purple-300 text-white/80 rounded transition-all flex items-center justify-center cursor-pointer"
+                          title={`Rotate Video / Screen (${videoRotation}°)`}
+                        >
+                          <RefreshCw className="w-4 h-4 text-purple-300" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFullscreen();
+                          }}
+                          className="p-1 hover:bg-white/20 hover:text-cyan-400 text-white/80 rounded transition-all flex items-center justify-center cursor-pointer"
+                          title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+                        >
+                          {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="relative h-1.5 group/slider">
+                      <input 
+                        type="range"
+                        min={0}
+                        max={actualDuration || 100}
+                        value={smoothTime}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => seek(parseFloat(e.target.value))}
+                        className="absolute inset-0 w-full h-full bg-white/20 rounded-full appearance-none cursor-pointer accent-cyan-500 z-10"
+                      />
+                      <div 
+                        className="absolute inset-y-0 left-0 bg-cyan-500 rounded-full pointer-events-none" 
+                        style={{ width: `${(smoothTime / (actualDuration || 1)) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </section>
+
+        {/* AEGISUB WAVEFORM TIMING BOARD */}
+        {showAegisubWaveform && (
+          <div className="w-full px-4 mt-2">
+            <AegisubWaveformTimingBoard 
+              currentTime={smoothTime}
+              duration={actualDuration}
+              activeSubtitle={editingIndex !== null ? subtitles[editingIndex] : null}
+              onUpdateSubtitle={(updates) => updateSubtitle(editingIndex!, updates)}
+              onSeek={(time) => seek(time)}
+              isPlaying={isPlaying}
+              onTogglePlay={() => togglePlay()}
+              onNextLine={() => {
+                if (editingIndex !== null && editingIndex < subtitles.length - 1) {
+                  setEditingIndex(editingIndex + 1);
+                }
+              }}
+              onPrevLine={() => {
+                if (editingIndex !== null && editingIndex > 0) {
+                  setEditingIndex(editingIndex - 1);
+                }
+              }}
+              videoUrl={videoUrl}
+              externalPeaks={ffmpegWavePeaks}
+              externalPeaksLabel={ffmpegWaveLabel}
+              onOpenFFmpegStudio={() => {
+                setFfmpegInitialTab('media');
+                setIsFFmpegModalOpen(true);
+              }}
+            />
+          </div>
+        )}
+
+        {/* DRAG POSITION CONTROLLER WINDOW */}
+        {isDraggingPos && editingIndex !== null && (
+          <div className="w-full px-4 mt-2">
+            <div className="afx-studio-card afx-studio-card-cyan p-4 max-w-sm mx-auto flex flex-col items-center gap-3">
+              <div className="flex items-center justify-between w-full">
+                <span className="text-xs font-semibold text-cyan-300">Drag Subtitle Position</span>
+                <button 
+                  onClick={() => setIsDraggingPos(false)} 
+                  className="text-[#98a2b3] hover:text-white p-1.5 hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              
+              <div 
+                ref={dragBoxRef}
+                className="relative bg-black/60 border border-white/[0.1] rounded-xl overflow-hidden cursor-crosshair touch-none select-none"
+                style={{
+                  width: '280px',
+                  height: `${280 * (playResY / playResX)}px`,
+                }}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+              >
+                {/* Visual Grid Lines inside mini-preview */}
+                <div className="absolute inset-0 grid grid-cols-4 grid-rows-4 opacity-[0.05] pointer-events-none">
+                  <div className="border-r border-b border-white" />
+                  <div className="border-r border-b border-white" />
+                  <div className="border-r border-b border-white" />
+                  <div className="border-b border-white" />
+                  <div className="border-r border-b border-white" />
+                  <div className="border-r border-b border-white" />
+                  <div className="border-r border-b border-white" />
+                  <div className="border-b border-white" />
+                  <div className="border-r border-b border-white" />
+                  <div className="border-r border-b border-white" />
+                  <div className="border-r border-b border-white" />
+                  <div className="border-b border-white" />
+                  <div className="border-r border-white" />
+                  <div className="border-r border-white" />
+                  <div className="border-r border-white" />
+                </div>
+
+                {/* The ball / handle */}
+                <div 
+                  className="absolute w-5 h-5 bg-gradient-to-r from-cyan-400 to-cyan-500 rounded-full border-2 border-white shadow-[0_0_12px_rgba(6,182,212,0.8)] -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-all duration-75"
+                  style={{
+                    left: `${(ballX / playResX) * 100}%`,
+                    top: `${(ballY / playResY) * 100}%`,
+                  }}
+                />
+              </div>
+
+              <div className="flex justify-between w-full items-center text-[11px] font-mono tabular-nums text-[#8b95a7] px-1 select-none">
+                <span>X: <span className="text-cyan-300 font-semibold">{Math.round(ballX)}</span> / {playResX}px</span>
+                <span>Y: <span className="text-cyan-300 font-semibold">{Math.round(ballY)}</span> / {playResY}px</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Toolbar */}
+        <section className="relative z-10 afx-studio-header border-y border-white/[0.08] flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto touch-pan-x scrollbar-none scroll-smooth whitespace-nowrap outline-none px-2.5 sm:px-3.5 min-h-[54px] sm:min-h-[58px] w-full shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
+          
+          {/* Menu button */}
+          <button onClick={() => setIsSidebarOpen(true)} className="relative z-10 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.09] rounded-xl shrink-0 transition-all border border-white/[0.06] hover:border-white/[0.14] cursor-pointer">
+            <Menu className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover:text-white transition-colors" />
+          </button>
+          
+          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
+
+          {/* Seek Backward 10s */}
+          <button onClick={() => {
+            seek(Math.max(0, currentTime - 10));
+          }} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-xl shrink-0 transition-all hover:shadow-[0_0_15px_rgba(255,255,255,0.1)] border border-transparent hover:border-white/10">
+            <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 hover:text-white transition-colors" />
+          </button>
+
+          {/* Play/Pause */}
+          <button 
+            onClick={() => {
+              togglePlay();
+            }} 
+            className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 rounded-xl shrink-0 transition-all shadow-[0_0_20px_rgba(59,130,246,0.3)] hover:shadow-[0_0_30px_rgba(59,130,246,0.5)] border border-blue-400/50 hover:scale-105 active:scale-95"
+          >
+            {isPlaying ? <Pause className="w-4 h-4 sm:w-5 sm:h-5 font-bold text-white drop-shadow-md" /> : <Play className="w-4 h-4 sm:w-5 sm:h-5 font-bold text-white drop-shadow-md ml-0.5" />}
+          </button>
+
+          {/* Seek Forward 10s */}
+          <button onClick={() => {
+            seek(Math.min(actualDuration, currentTime + 10));
+          }} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-xl shrink-0 transition-all hover:shadow-[0_0_15px_rgba(255,255,255,0.1)] border border-transparent hover:border-white/10">
+            <RotateCw className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 hover:text-white transition-colors" />
+          </button>
+
+          {/* Speed Toggle */}
+          <button 
+            onClick={changeSpeed}
+            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 bg-cyan-500/10 hover:bg-cyan-500/20 rounded-xl shrink-0 transition-all border border-cyan-500/20 hover:border-cyan-500/40 hover:shadow-[0_0_15px_rgba(6,182,212,0.2)] flex items-center justify-center gap-1 sm:gap-2"
+          >
+            <Gauge className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-400" />
+            <span className="text-[10px] sm:text-xs font-bold text-cyan-400 tracking-wide">{playbackSpeed}x</span>
+          </button>
+
+          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
+
+          {/* Resolutions */}
+          <div className="relative z-10 flex items-center gap-1.5 bg-black/40 rounded-xl h-9 sm:h-11 px-2 shrink-0 border border-white/5 shadow-inner">
+             <div className="flex items-center gap-1 group">
+               <span className="text-[9px] text-gray-500 font-bold tracking-wider group-focus-within:text-cyan-400 transition-colors">PRX</span>
+               <input type="number" value={playResX} onChange={e => setPlayResX(Number(e.target.value) || 1280)} className="w-12 bg-white/5 text-xs text-white hover:bg-white/10 focus:bg-white/10 outline-none text-center rounded border border-transparent focus:border-cyan-500/50 transition-all" />
+             </div>
+             <div className="flex items-center gap-1 group">
+               <span className="text-[9px] text-gray-500 font-bold tracking-wider group-focus-within:text-cyan-400 transition-colors">PRY</span>
+               <input type="number" value={playResY} onChange={e => setPlayResY(Number(e.target.value) || 720)} className="w-12 bg-white/5 text-xs text-white hover:bg-white/10 focus:bg-white/10 outline-none text-center rounded border border-transparent focus:border-cyan-500/50 transition-all" />
+             </div>
+          </div>
+
+          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
+
+          {/* Sub Size Scale - Beautiful Trigger Button */}
+          <button 
+            type="button"
+            onClick={() => setIsTextSizeModalOpen(true)}
+            className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-2.5 h-9 sm:h-11 px-3 sm:px-4 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 hover:text-cyan-300 rounded-xl transition-all shrink-0 border border-cyan-500/20 hover:border-cyan-500/40 hover:shadow-[0_0_15px_rgba(6,182,212,0.15)] group cursor-pointer"
+            title="Open Subtitle Size Advanced settings panel"
+          >
+            <Type className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-80 group-hover:opacity-100 transition-opacity text-cyan-400" />
+            <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-[#06b6d4]">TEXT SIZE</span>
+            <div className="text-[9px] font-mono font-bold bg-cyan-500/15 px-2 py-0.5 rounded-md text-cyan-300 border border-cyan-500/10">
+              {Math.round(subScale * 100)}%
+            </div>
+          </button>
+
+          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
+
+          {/* Aspect Ratio & Video Fit Modal Trigger */}
+          <button
+            type="button"
+            onClick={() => setIsVideoAspectModalOpen(true)}
+            className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-2.5 h-9 sm:h-11 px-3 sm:px-4 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 hover:text-purple-300 rounded-xl transition-all shrink-0 border border-purple-500/25 hover:border-purple-500/40 hover:shadow-[0_0_20px_rgba(168,85,247,0.2)] group cursor-pointer"
+            title="Change Video Size, Aspect Ratio (16:9, 4:3, 18:9, 9:16), Fit Mode"
+          >
+            <Crop className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-400 group-hover:scale-110 transition-transform" />
+            <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-purple-300">ASPECT & FIT</span>
+            <div className="text-[9px] font-mono font-bold bg-purple-500/20 px-2 py-0.5 rounded-md text-purple-200 border border-purple-500/20 uppercase">
+              {videoAspectRatio}
+            </div>
+          </button>
+
+          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
+
+          {/* Video Size Scale Control */}
+          <div 
+            className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-2 h-9 sm:h-11 px-2.5 sm:px-3 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 rounded-xl transition-all shrink-0 border border-indigo-500/25 hover:border-indigo-500/40 hover:shadow-[0_0_20px_rgba(99,102,241,0.2)] group select-none backdrop-blur-md"
+            title="Scale Video Size from 40% to 100%"
+          >
+            <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-400 shrink-0" />
+            <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-indigo-300 hidden sm:inline">VIDEO SIZE</span>
+            <button 
+              type="button"
+              onClick={() => setVideoZoom(videoZoom - 1)}
+              className="w-5 sm:w-6 h-5 sm:h-6 flex items-center justify-center bg-indigo-950/80 hover:bg-indigo-500/30 text-indigo-300 hover:text-white rounded-md text-xs font-black border border-indigo-500/30 active:scale-90 transition-all cursor-pointer"
+              title="Decrease Video Size"
+            >-</button>
+            <input 
+              type="range" 
+              min={40} 
+              max={100} 
+              step={1}
+              value={videoZoom} 
+              onChange={(e) => setVideoZoom(Number(e.target.value))} 
+              className="w-12 sm:w-16 h-1.5 bg-indigo-950 accent-indigo-400 rounded-full cursor-pointer" 
+            />
+            <button 
+              type="button"
+              onClick={() => setVideoZoom(videoZoom + 1)}
+              className="w-5 sm:w-6 h-5 sm:h-6 flex items-center justify-center bg-indigo-950/80 hover:bg-indigo-500/30 text-indigo-300 hover:text-white rounded-md text-xs font-black border border-indigo-500/30 active:scale-90 transition-all cursor-pointer"
+              title="Increase Video Size"
+            >+</button>
+            <div className="text-[10px] sm:text-xs font-mono font-bold bg-indigo-500/20 border border-indigo-500/30 px-2 py-0.5 rounded-md text-indigo-200">
+              {videoZoom}%
+            </div>
+          </div>
+
+          {/* Rotate Button */}
+          <button 
+            type="button"
+            onClick={toggleOrientationOrRotate}
+            className="relative z-10 flex items-center justify-center gap-1.5 h-9 sm:h-11 px-2.5 sm:px-3 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 hover:text-purple-300 rounded-xl transition-all shrink-0 border border-purple-500/20 hover:border-purple-500/40 hover:shadow-[0_0_15px_rgba(168,85,247,0.15)] group cursor-pointer"
+            title={`Rotate Video / Screen (${videoRotation}°)`}
+          >
+            <RefreshCw className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-400 group-hover:rotate-180 transition-transform duration-300" />
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest hidden sm:inline">ROTATE</span>
+            {videoRotation > 0 && (
+              <span className="text-[9px] font-mono font-black text-purple-300 bg-purple-500/20 px-1 rounded">{videoRotation}°</span>
+            )}
+          </button>
+
+          {/* Full Fill / Aspect Fit Toggle */}
+          <button 
+            type="button"
+            onClick={toggleVideoFitMode}
+            className={cn(
+              "relative z-10 flex items-center justify-center gap-1.5 h-9 sm:h-11 px-2.5 sm:px-3 rounded-xl transition-all shrink-0 border group cursor-pointer",
+              videoFitOption === 'fill'
+                ? "bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border-cyan-500/35 hover:border-cyan-400/50 shadow-[0_0_15px_rgba(34,211,238,0.16)]"
+                : "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 border-emerald-500/20 hover:border-emerald-500/40 hover:shadow-[0_0_15px_rgba(16,185,129,0.15)]"
+            )}
+            title={`Toggle Video Display Mode (Current: ${videoFitOption.toUpperCase()})`}
+          >
+            <Maximize2 className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", videoFitOption === 'fill' ? "text-cyan-300" : "text-emerald-400")} />
+            <span className="text-[10px] font-bold uppercase tracking-wider sm:hidden">
+              {videoFitOption === 'fill' ? 'FILL' : 'FIT'}
+            </span>
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest hidden sm:inline">
+              {videoFitOption === 'fill' ? 'FULL FILL 🖼️' : 'ASPECT FIT 📐'}
+            </span>
+          </button>
+
+          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
+
+          {/* T Replace */}
+          <button 
+            onClick={() => setShowTReplaceModal(true)}
+            className="relative z-10 flex items-center justify-center gap-1 sm:gap-2 h-9 sm:h-11 px-2 sm:px-3 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 hover:text-orange-300 rounded-xl transition-all shrink-0 border border-orange-500/20 hover:border-orange-500/40 hover:shadow-[0_0_15px_rgba(249,115,22,0.15)] group"
+          >
+            <Type className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-80 group-hover:opacity-100 transition-opacity" />
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest hidden sm:inline">T Replace</span>
+          </button>
+
+          {/* R-FINE */}
+          <div className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-2 h-9 sm:h-11 px-2.5 sm:px-3 afx-studio-input rounded-xl shrink-0 transition-all">
+            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />
+            <span className="text-[11px] font-semibold tracking-wide hidden sm:inline shrink-0 text-slate-400">R-FINE</span>
+            <input 
+              type="text" 
+              placeholder="Find text..." 
+              value={dialogueSearchQuery}
+              onChange={(e) => setDialogueSearchQuery(e.target.value)}
+              className="bg-transparent border-none outline-none text-xs text-slate-100 w-20 sm:w-24 focus:w-32 transition-all placeholder:text-slate-500 ml-0.5"
+            />
+          </div>
+
+          {/* Batch Editor */}
+          <button 
+            onClick={() => setIsBatchEditorOpen(true)}
+            className="relative z-10 flex items-center justify-center gap-1 sm:gap-2 h-9 sm:h-11 px-2 sm:px-3 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 hover:text-cyan-300 rounded-xl transition-all shrink-0 border border-cyan-500/20 hover:border-cyan-500/40 hover:shadow-[0_0_15px_rgba(6,182,212,0.15)] group"
+          >
+            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-80 group-hover:opacity-100 transition-opacity" />
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest hidden sm:inline">Batch Edit</span>
+          </button>
+
+
+
+          <div className="flex-1" />
+
+          {/* Shift Times */}
+          <button 
+            onClick={() => setShowTimeShiftModal(true)} 
+            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-2 border border-indigo-500/20 hover:border-indigo-500/40 hover:shadow-[0_0_15px_rgba(99,102,241,0.15)]"
+          >
+            <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400" />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest">Shift Times</span>
+          </button>
+
+          {/* Drag Subtitle */}
+          <button 
+            onClick={() => {
+              let targetIdx = editingIndex;
+              if (targetIdx === null) {
+                if (subtitles.length > 0) {
+                  const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
+                  if (activeSubIdx !== -1) {
+                    targetIdx = activeSubIdx;
+                  } else {
+                    targetIdx = 0;
+                  }
+                  setEditingIndex(targetIdx);
+                  const targetSub = subtitles[targetIdx];
+                  if (targetSub) {
+                    stableSeek(targetSub.start);
+                  }
+                } else {
+                  alert("Subtitle list khali hai! Pehle kripya subtitle add karein.");
+                  return;
+                }
+              }
+              setIsDraggingPos(prev => !prev);
+            }}
+            className={cn(
+              "relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-2 border",
+              subtitles.length === 0
+                ? "opacity-50 cursor-not-allowed bg-cyan-400/5 text-cyan-400/50 border-cyan-400/10"
+                : isDraggingPos 
+                  ? "bg-cyan-500 text-white border-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.4)]" 
+                  : "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20 hover:border-cyan-500/40 hover:shadow-[0_0_15px_rgba(6,182,212,0.15)]"
+            )}
+            style={{ marginLeft: '4px' }}
+          >
+            <Move className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest">Drag Subtitle</span>
+          </button>
+
+          {/* ASS Animation & Karaoke FX Library */}
+          <button
+            type="button"
+            onClick={() => {
+              if (editingIndex === null && subtitles.length > 0) {
+                const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
+                setEditingIndex(activeSubIdx !== -1 ? activeSubIdx : 0);
+              }
+              setIsAssFxModalOpen(true);
+            }}
+            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-300 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-2 border border-fuchsia-500/25 hover:border-fuchsia-400/45 cursor-pointer"
+            title="ASS Animation & Karaoke FX Library"
+          >
+            <Wand2 className="w-4 h-4 sm:w-5 sm:h-5 text-fuchsia-300" />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">FX Library</span>
+          </button>
+
+          {/* Copy / Apply Visual Style */}
+          <div className="relative z-10 flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              disabled={subtitles.length === 0}
+              onClick={() => {
+                let targetIdx = editingIndex;
+                if (targetIdx === null || !subtitles[targetIdx]) {
+                  const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
+                  targetIdx = activeSubIdx !== -1 ? activeSubIdx : 0;
+                }
+                const targetSub = subtitles[targetIdx];
+                if (targetSub) {
+                  handleCopySubtitleStyle(targetSub);
+                }
+              }}
+              className={cn(
+                "h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-2 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                styleCopyFeedbackId !== null
+                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/45"
+                  : "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/25 hover:border-cyan-400/45"
+              )}
+              title="Copy visual styling (font, color, shadow) from selected or active subtitle"
+            >
+              {styleCopyFeedbackId !== null ? (
+                <Check className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+              ) : (
+                <Paintbrush className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+              )}
+              <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
+                {styleCopyFeedbackId !== null ? 'Copied' : 'Copy Style'}
+              </span>
+            </button>
+
+            {copiedSubtitleStyle && (
+              <>
+                <button
+                  type="button"
+                  disabled={subtitles.length === 0}
+                  onClick={() => {
+                    let targetIdx = editingIndex;
+                    if (targetIdx === null || !subtitles[targetIdx]) {
+                      const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
+                      targetIdx = activeSubIdx !== -1 ? activeSubIdx : 0;
+                    }
+                    handleApplyCopiedStyleToIndex(targetIdx);
+                  }}
+                  className={cn(
+                    "h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer",
+                    styleApplyFeedbackId !== null
+                      ? "bg-emerald-500/25 text-emerald-200 border-emerald-400/50"
+                      : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-400/35"
+                  )}
+                  title={`Apply copied style (${copiedSubtitleStyle.fontName}) to selected line`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/40"
+                    style={{
+                      backgroundColor: copiedSubtitleStyle.primaryColor,
+                      boxShadow: `0 0 0 1px ${copiedSubtitleStyle.outlineColor}`,
+                    }}
+                  />
+                  {styleApplyFeedbackId !== null ? (
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <ClipboardPaste className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
+                    {styleApplyFeedbackId !== null ? 'Applied' : 'Apply'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearCopiedStyle}
+                  className="h-9 sm:h-11 w-8 sm:w-9 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white border border-white/10 transition-colors cursor-pointer shrink-0"
+                  title="Clear copied style"
+                  aria-label="Clear copied style"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Grid View Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              const nextGrid = !(!dualPaneMode && isAegisubGridMode);
+              setDualPaneMode(false);
+              setIsAegisubGridMode(nextGrid);
+            }}
+            className={cn(
+              "relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer",
+              !dualPaneMode && isAegisubGridMode
+                ? "bg-purple-500/20 text-purple-300 border-purple-500/45 shadow-[0_0_15px_rgba(168,85,247,0.2)]"
+                : "bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border-transparent hover:border-white/10"
+            )}
+            title="Toggle Grid View"
+            aria-label="Toggle Grid View"
+          >
+            <LayoutGrid className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
+              Grid
+            </span>
+          </button>
+
+          {/* Waveform ON/OFF Toggle */}
+          <button
+            type="button"
+            onClick={() => setShowAegisubWaveform((prev) => !prev)}
+            className={cn(
+              "relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer",
+              showAegisubWaveform
+                ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/45 shadow-[0_0_15px_rgba(6,182,212,0.2)]"
+                : "bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border-transparent hover:border-white/10"
+            )}
+            title={showAegisubWaveform ? 'Waveform: ON (click to hide)' : 'Waveform: OFF (click to show)'}
+            aria-label="Toggle Waveform"
+          >
+            <Activity className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
+              {showAegisubWaveform ? 'Wave ON' : 'Wave'}
+            </span>
+          </button>
+
+          {/* FFmpeg & libass Studio */}
+          <button
+            type="button"
+            onClick={() => {
+              setFfmpegInitialTab('export');
+              setIsFFmpegModalOpen(true);
+            }}
+            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30 hover:border-emerald-400/50"
+            title="FFmpeg & libass Hardsub Burn-in Export + Frame Check"
+            aria-label="FFmpeg Studio"
+          >
+            <Film className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
+              FFmpeg
+            </span>
+          </button>
+
+
+          {/* Aegisub Automation Macros */}
+          <button
+            type="button"
+            onClick={() => setIsAutomationModalOpen(true)}
+            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border-purple-500/30 hover:border-purple-400/50"
+            title="Aegisub Automation Studio (Timing, Karaoke, CPS, Custom Macros)"
+            aria-label="Automation Studio"
+          >
+            <Wand2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
+              Auto
+            </span>
+          </button>
+
+          {/* ASS Code Studio (STC) */}
+          <button
+            type="button"
+            onClick={() => setIsAssCodeModalOpen(true)}
+            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/30 hover:border-cyan-400/50"
+            title="ASS Code Studio (Syntax-highlighted script editor & validator)"
+            aria-label="ASS Code Studio"
+          >
+            <Code2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
+              ASS
+            </span>
+          </button>
+
+          {/* Aegisub Suite (Formats, Resample, Export Filters, Spellchecker, Hotkeys & Menus, Icon Pack) */}
+          <button
+            type="button"
+            onClick={() => {
+              setAegisubSuiteInitialTab('formats');
+              setIsAegisubSuiteOpen(true);
+            }}
+            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 border-white/15 hover:border-white/30"
+            title="Aegisub Studio Suite (Formats, Resample, Spell Checker, Fix Styles, Framerate, Hotkeys & Icons)"
+            aria-label="Aegisub Studio Suite"
+          >
+            <img src={getAegisubIcon('options_button', 24)} alt="" className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" draggable={false} />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
+              Suite
+            </span>
+          </button>
+
+          {/* Aegisub Spell Checker (Hunspell / spellchecker.h) */}
+          <button
+            type="button"
+            onClick={() => {
+              setAegisubSuiteInitialTab('spellcheck');
+              setIsAegisubSuiteOpen(true);
+            }}
+            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30 hover:border-emerald-400/50"
+            title="Aegisub Spell Checker (Hunspell · en_US + Hinglish & Custom Dictionary)"
+            aria-label="Spell Checker"
+          >
+            <img src={getAegisubIcon('spellcheck_toolbutton', 24)} alt="" className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" draggable={false} />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
+              Spell
+            </span>
+          </button>
+
+          {/* Visual Geometry & Vector Studio */}
+          <button
+            type="button"
+            onClick={() => setIsGeometryModalOpen(true)}
+            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30 hover:border-amber-400/50"
+            title="2D Visual Geometry, Clip, Motion & Vector Draw + PNG Export"
+            aria-label="Geometry Studio"
+          >
+            <Crosshair className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
+              Geo
+            </span>
+          </button>
+
+          {/* Add Subtitle + */}
+          <button onClick={addSubtitle} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-gradient-to-b from-green-400 to-green-600 hover:from-green-300 hover:to-green-500 rounded-xl shrink-0 transition-all text-white shadow-[0_0_20px_rgba(34,197,94,0.3)] hover:shadow-[0_0_30px_rgba(34,197,94,0.5)] border border-green-400/50 hover:scale-105 active:scale-95 ml-1">
+            <Plus className="w-5 h-5 sm:w-6 sm:h-6 font-bold drop-shadow-md" />
+          </button>
+          
+          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 sm:mx-2 shrink-0" />
+
+          <button 
+            onClick={() => setDualPaneMode(!dualPaneMode)} 
+            className={cn("relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-2 border cursor-pointer", dualPaneMode ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/45 shadow-[0_0_15px_rgba(6,182,212,0.2)]' : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border-transparent hover:border-white/10 ')}
+            title="Dual-Language Side-by-Side Comparison View"
+          >
+            <Columns className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">Dual Compare</span>
+          </button>
+
+          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-0.5 sm:mx-1 shrink-0" />
+
+          {/* Undo/Redo */}
+          <button onClick={undo} disabled={historyIndex <= 0} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-white/5 hover:bg-white/10 disabled:hover:bg-white/5 rounded-xl disabled:opacity-30 shrink-0 transition-all border border-transparent hover:border-white/10 hover:shadow-[0_0_15px_rgba(255,255,255,0.05)] disabled:hover:border-transparent disabled:shadow-none"><Undo2 className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 hover:text-white transition-colors" /></button>
+          <button onClick={redo} disabled={historyIndex >= history.length - 1} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-white/5 hover:bg-white/10 disabled:hover:bg-white/5 rounded-xl disabled:opacity-30 shrink-0 transition-all border border-transparent hover:border-white/10 hover:shadow-[0_0_15px_rgba(255,255,255,0.05)] disabled:hover:border-transparent disabled:shadow-none"><Redo2 className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 hover:text-white transition-colors" /></button>
+
+          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-0.5 sm:mx-1 shrink-0" />
+
+          {/* 1-Click Telegram Channel Send */}
+          <div className="relative z-10 flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              disabled={isSendingTelegram}
+              onClick={() => {
+                void sendCurrentProjectToTelegram();
+              }}
+              className="h-9 sm:h-11 px-2.5 sm:px-3.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 hover:text-sky-200 border border-sky-500/30 hover:border-sky-400/50 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              title="Send current subtitle file directly to your Telegram channel"
+            >
+              {isSendingTelegram ? (
+                <RefreshCw className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
+              ) : (
+                <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              )}
+              <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider">
+                {isSendingTelegram ? 'Sending...' : 'Telegram Send'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsTelegramModalOpen(true)}
+              className="w-9 h-9 sm:w-10 sm:h-11 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-zinc-400 hover:text-sky-300 border border-white/[0.07] transition-all flex items-center justify-center cursor-pointer"
+              title="Telegram Channel Settings"
+            >
+              <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
+          </div>
+        </section>
+
+        {/* Subtitle List */}
+        <section className="flex flex-col gap-0 w-full">
+          <div className="flex items-stretch justify-between w-full h-9 sm:h-10 bg-[#0b0f17] border-b border-white/[0.08] px-1.5 sm:px-3 gap-1 overflow-x-auto scrollbar-none select-none">
+            <div className="flex items-stretch gap-0.5 sm:gap-1 shrink-0">
+              {/* LAYOUT VIEWS SELECTOR - Studio Underline Tabs */}
+              <button
+                type="button"
+                onClick={() => {
+                  setDualPaneMode(false);
+                  setIsAegisubGridMode(false);
+                }}
+                className={cn(
+                  "relative px-2 sm:px-3.5 h-full flex items-center gap-1 sm:gap-1.5 text-[10.5px] sm:text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap shrink-0",
+                  !dualPaneMode && !isAegisubGridMode
+                    ? "text-white bg-gradient-to-t from-cyan-500/[0.12] to-transparent"
+                    : "text-[#7d889b] hover:text-zinc-200 hover:bg-white/[0.03]"
+                )}
+              >
+                <LayoutGrid
+                  className={cn(
+                    "w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-colors",
+                    !dualPaneMode && !isAegisubGridMode ? "text-cyan-400" : "text-[#5f6a7d]"
+                  )}
+                />
+                <span>Cards</span>
+                {!dualPaneMode && !isAegisubGridMode && (
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-cyan-400 to-blue-500 shadow-[0_-1px_8px_rgba(34,211,238,0.6)]" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDualPaneMode(true)}
+                className={cn(
+                  "relative px-2 sm:px-3.5 h-full flex items-center gap-1 sm:gap-1.5 text-[10.5px] sm:text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap shrink-0",
+                  dualPaneMode
+                    ? "text-emerald-300 bg-gradient-to-t from-emerald-500/[0.14] to-transparent"
+                    : "text-[#7d889b] hover:text-zinc-200 hover:bg-white/[0.03]"
+                )}
+              >
+                <Columns
+                  className={cn(
+                    "w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-colors",
+                    dualPaneMode ? "text-emerald-400" : "text-[#5f6a7d]"
+                  )}
+                />
+                <span className="sm:hidden">Compare</span>
+                <span className="hidden sm:inline">Dual Compare</span>
+                {dualPaneMode && (
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-emerald-400 to-teal-400 shadow-[0_-1px_8px_rgba(52,211,153,0.6)]" />
+                )}
+              </button>
+
+              {dualPaneMode && (
+                <div className="flex items-center pl-1.5 ml-0.5 sm:ml-1 border-l border-white/[0.07] shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsDualCompareOptionsOpen(true)}
+                    className="h-6 sm:h-7 px-2 sm:px-2.5 rounded-md border border-white/[0.1] bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 font-semibold text-[10px] sm:text-[11px] tracking-wide transition-colors cursor-pointer shrink-0 whitespace-nowrap flex items-center gap-1"
+                    title="Dual Compare Options & Add Files"
+                    aria-label="Dual Compare Options"
+                  >
+                    <SlidersHorizontal className="w-3 h-3 text-cyan-300 shrink-0" />
+                    <span className="hidden sm:inline">Options</span>
+                    {referenceTracks.length > 0 && (
+                      <span className="text-[9px] font-mono font-bold text-cyan-300 bg-cyan-500/20 px-1 rounded leading-tight">
+                        {referenceTracks.length}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 pl-2 sm:pl-3 border-l border-white/[0.07] shrink-0 ml-auto">
+              <HistoryIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400/90 shrink-0" />
+              <div className="flex items-baseline gap-1 font-mono tabular-nums whitespace-nowrap">
+                <span className="text-[10.5px] sm:text-xs font-bold text-white">{subtitles.length}</span>
+                <span className="text-[8.5px] sm:text-[10px] font-medium uppercase tracking-wider text-[#7d889b]">Lines</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="w-full px-1.5 sm:px-3 pt-1.5">
+
+          {dualPaneMode ? (
+            <DualLanguageCompareView
+              subtitles={subtitles}
+              referenceTracks={referenceTracks}
+              activeReferenceTrackId={activeReferenceTrackId}
+              onSelectActiveTrack={handleSelectActiveReferenceTrack}
+              matchMode={referenceMatchMode}
+              onChangeMatchMode={handleChangeReferenceMatchMode}
+              showVideoRefOverlay={showVideoRefOverlay}
+              onToggleVideoRefOverlay={() => setShowVideoRefOverlay((v) => !v)}
+              onUploadReferenceFile={handleUploadReferenceFile}
+              onRemoveReferenceTrack={handleRemoveReferenceTrack}
+              onRenameReferenceTrack={handleRenameReferenceTrack}
+              onClearReferenceFile={handleClearReferenceFile}
+              smoothTime={smoothTime}
+              editingIndex={editingIndex}
+              searchQuery={dialogueSearchQuery}
+              onSeek={stableSeek}
+              onPlay={stablePlay}
+              onSelect={stableSelect}
+              onEdit={stableEdit}
+              onSplit={stableOpenSplit}
+              onMergeNext={stableOpenMerge}
+              onOpenFx={stableOpenFx}
+              onCopyStyle={stableCopyStyle}
+              styleCopyFeedbackId={styleCopyFeedbackId}
+              hasCopiedStyle={copiedSubtitleStyle !== null}
+              onApplyCopiedStyle={stableApplyCopiedStyle}
+              onDuplicate={stableDuplicate}
+              onDelete={stableDelete}
+              onUpdateStart={stableUpdateStart}
+              onUpdateEnd={stableUpdateEnd}
+              onUpdateText={stableUpdateText}
+              onUpdateGender={stableUpdateGender}
+              convertingGenderIdx={convertingGenderIdx}
+              onPushToHistory={stablePushHistory}
+              notice={compareNotice}
+              onDismissNotice={() => setCompareNotice(null)}
+              isControlsOpen={isDualCompareOptionsOpen}
+              onCloseControls={() => setIsDualCompareOptionsOpen(false)}
+            />
+          ) : isAegisubGridMode ? (
+            /* COMPACT EXCEL LAYOUT AEGISUB GRID */
+            <AegisubSpreadsheetGrid 
+              subtitles={subtitles}
+              smoothTime={smoothTime}
+              editingIndex={editingIndex}
+              convertingIndex={convertingGenderIdx}
+              onSeek={stableSeek}
+              onSelect={stableEdit}
+              onPlay={stablePlay}
+              searchQuery={dialogueSearchQuery}
+              onUpdateGender={stableUpdateGender}
+            />
+          ) : (
+            /* STANDARD COMFORTABLE SELECTION CARDS */
+            <div ref={listRef} className="flex flex-col gap-1.5 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+              {subtitles.length === 0 && (
+                <div className="py-20 flex flex-col items-center justify-center text-gray-600 gap-4">
+                  <div className="w-16 h-16 rounded-full border-2 border-dashed border-white/10 flex items-center justify-center">
+                    <Type className="w-8 h-8 opacity-20" />
+                  </div>
+                  <p className="text-sm">Import a subtitle file to start editing</p>
+                </div>
+              )}
+              {subtitles.map((sub, idx) => {
+                if (dialogueSearchQuery) {
+                  const query = dialogueSearchQuery.toLowerCase();
+                  const text = sub.text.toLowerCase();
+                  const pureText = text.replace(/\{.*?\}/g, '');
+                  if (!pureText.includes(query) && !text.includes(query)) {
+                    return null;
+                  }
+                }
+                return (
+                  <SubtitleRow 
+                    key={sub.id}
+                    sub={sub}
+                    idx={idx}
+                    isActive={smoothTime >= sub.start && smoothTime <= sub.end}
+                    isEditing={editingIndex === idx}
+                    dualPaneMode={dualPaneMode}
+                    onSeek={stableSeek}
+                    onPlay={stablePlay}
+                    onEdit={stableEdit}
+                    onSelect={stableSelect}
+                    onSplit={stableOpenSplit}
+                    onMergeNext={stableOpenMerge}
+                    canMergeNext={idx < subtitles.length - 1}
+                    onOpenFx={stableOpenFx}
+                    onCopyStyle={stableCopyStyle}
+                    isStyleJustCopied={styleCopyFeedbackId === sub.id}
+                    hasCopiedStyle={copiedSubtitleStyle !== null}
+                    onApplyCopiedStyle={stableApplyCopiedStyle}
+                    onDuplicate={stableDuplicate}
+                    onDelete={stableDelete}
+                    onUpdateStart={stableUpdateStart}
+                    onUpdateEnd={stableUpdateEnd}
+                    onUpdateText={stableUpdateText}
+                    onUpdateGender={stableUpdateGender}
+                    isConvertingGender={convertingGenderIdx === idx}
+                    onPushToHistory={stablePushHistory}
+                  />
+                );
+              })}
+            </div>
+          )}
+          </div>
+        </section>
+
+        </>
+        )}
+
+        {currentView === 'style-texts' && (
+          <section className="relative z-10 mt-2 pb-12 px-1 sm:px-2 select-none">
+            <div className="max-w-5xl mx-auto flex flex-col gap-5 w-full">
+              <div className="afx-studio-card afx-studio-card-emerald p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-[14px] bg-[#0a221e] border border-[#1a5d4a]/80 shadow-[0_0_22px_rgba(16,185,129,0.18)] flex items-center justify-center shrink-0">
+                    <Type className="w-5 h-5 text-[#10b981]" strokeWidth={2.1} />
+                  </div>
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em]">
+                      <span className="home-title-shimmer-emerald">Global Styling &amp; Presets</span>
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#8b95a7] mt-0.5">Neon glows, gradients, custom fonts, and bulk layout overrides.</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCurrentView('home')}
+                  className="px-4 py-2 rounded-full bg-[#11151e] hover:bg-[#171d29] border border-white/[0.12] text-xs font-semibold text-zinc-200 hover:text-white transition-all cursor-pointer whitespace-nowrap shrink-0 w-fit"
+                >
+                  ← Home
+                </button>
+              </div>
+              <GlobalPresetsManager 
+                globalPresets={globalPresets}
+                setGlobalPresets={setGlobalPresets}
+                customFonts={customFonts}
+                isOwnerAccount={isOwnerEmail(firebaseUser?.email)}
+              />
+            </div>
+          </section>
+        )}
+
+        {currentView === 'fonts' && (
+          <FontManager 
+            customFonts={customFonts}
+            globalFontOverride={globalFontOverride}
+            setGlobalFontOverride={setGlobalFontOverride}
+            onUploadFontFile={processFontFile}
+            onDeleteFont={async (font) => {
+              setCustomFonts(prev => prev.filter(f => f !== font));
+              try {
+                await del(`font_${font}`);
+              } catch (e) {
+                console.error(e);
+              }
+            }}
+          />
+        )}
+
+        {currentView === 'help-guide' && (
+          <div className="relative z-10 flex flex-col gap-5 w-full mx-auto pb-14 px-1 sm:px-2 select-none">
+            {/* Header Section */}
+            <div className="afx-studio-card afx-studio-card-blue p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-[#0e1b33] text-[#60a5fa] border border-[#24467d]/80 rounded-[14px] flex items-center justify-center shadow-[0_0_22px_rgba(59,130,246,0.18)] shrink-0">
+                  <HelpCircle className="w-5 h-5" strokeWidth={2.1} />
+                </div>
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em]">
+                    <span className="home-title-shimmer-blue">Help &amp; Guide</span>
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#8b95a7] mt-0.5">AFX SUBS ke har feature aur options ko Hinglish me asani se samjhein.</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setCurrentView('home')} 
+                className="flex items-center gap-2 bg-[#11151e] hover:bg-[#171d29] border border-white/[0.12] text-zinc-200 hover:text-white px-4 py-2 rounded-full transition-all font-semibold w-fit active:scale-95 cursor-pointer text-xs whitespace-nowrap shrink-0"
+              >
+                ← Back to Home
+              </button>
+            </div>
+
+            {/* Search box and category filters */}
+            <div className="afx-studio-panel p-4 sm:p-5 flex flex-col gap-4">
+              <div className="relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#647084]" />
+                <input 
+                  type="text" 
+                  value={helpSearch} 
+                  onChange={(e) => setHelpSearch(e.target.value)} 
+                  placeholder="Kya search karna hai? E.g., projects, custom font upload, shift time..." 
+                  className="w-full afx-studio-input pl-10 pr-10 py-3 text-xs sm:text-sm"
+                />
+                {helpSearch && (
+                  <button 
+                    onClick={() => setHelpSearch('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b95a7] hover:text-white p-1 rounded-full hover:bg-white/[0.06] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              {/* Quick filters */}
+              <div className="flex flex-wrap gap-2 items-center">
+                <span className="text-[11px] font-medium text-[#6f7a8e] mr-1">Filter:</span>
+                {[
+                  { id: 'all', label: 'Sabhi Options' },
+                  { id: 'projects', label: 'Projects' },
+                  { id: 'editor', label: 'Timeline & Preview' },
+                  { id: 'styling', label: 'Fonts & Styles' },
+                  { id: 'utilities', label: 'Bulk & Sync Tools' }
+                ].map((cat) => {
+                  const isActive = helpCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      onClick={() => setHelpCategory(cat.id as any)}
+                      className={cn(
+                        "text-xs font-medium px-3.5 py-1.5 rounded-full border transition-all duration-150 cursor-pointer select-none whitespace-nowrap",
+                        isActive 
+                          ? "bg-[#161c2b] text-white border-indigo-400/50 shadow-[0_0_16px_rgba(99,102,241,0.18)]" 
+                          : "bg-[#070a10] text-[#8b95a7] border-white/[0.07] hover:text-white hover:border-white/[0.14]"
+                      )}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Dynamic Guide Cards Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[
+                {
+                  id: 'projects',
+                  title: 'Projects Dashboard',
+                  category: 'projects',
+                  kaam: 'Aapke saare subtitle work sessions ko organized, automatic save, aur backup export karne ke kaam aata hai. Local database storage me values real-time save hoti hain.',
+                  taur: [
+                    'Sidebar menu se "Projects" select karein, jisse saare saved projects samne aa jayenge.',
+                    'Naya project start karne ke liye "New Project" par click karein ya dropzone dynamic template chun sakte hain.',
+                    'Active dynamic cards par ek touch se Project safe rename, JSON backup database exports, aur simple delete options trigger kar sakte hain.',
+                    'Apne regular project par direct tap karke timeline visual editor space load karein.'
+                  ],
+                  tags: ['project panel', 'backup save', 'workspace templates']
+                },
+                {
+                  id: 'video',
+                  title: 'Video / Audio Player Preview',
+                  category: 'editor',
+                  kaam: 'Media track timeline synchronisation ke sath subtitles live display look change aur testing karne ke kaam aata hai.',
+                  taur: [
+                    'Editor window header box section me "Load external Video/Audio" control open karein ya files drop karein.',
+                    'Visual playback step actions, frame back, aur live play-pause keys se subtitle flows properly adjust karein.',
+                    'Exact elapsed timelines, coordinates, aur sequence ranges matching accuracy thik karne se design aur pro lagne lagti hai.'
+                  ],
+                  tags: ['visual playback', 'media sync', 'timeline player', 'mp4 audio']
+                },
+                {
+                  id: 'drag-subtitle',
+                  title: 'Drag Subtitle (Reposition Subtitle)',
+                  category: 'editor',
+                  kaam: 'Subtitle text positions ko player video view screen layout par direct interactive mouse drag/touch se easily shift aur accurate coordinates set karne ke kaam aata hai.',
+                  taur: [
+                    'Sabse pehle kisi subtitle block select karein jisse wo screen layout me play content focus karein.',
+                    'Visual editor player controls sub header row button "Drag Subtitle" par tap karke toggle position controller toggle windows on karein.',
+                    'Target alignment box preview region hover select karke hold directly manually drag change positions movement pointer trigger coordinate alignment adjustments save changes.',
+                    'Done tap close coordinates positions automatic register sequence list details values immediately updated.'
+                  ],
+                  tags: ['drag subtitle', 'position coordinate', 'reposition tools', 'font layout adjust']
+                },
+                {
+                  id: 'editor-lines',
+                  title: 'Subtitle Editing Sheets (Table Rows)',
+                  category: 'editor',
+                  kaam: 'Multiple tracks me continuous dialog strings structure aur subtitle timings change karne ke kaam aata hai.',
+                  taur: [
+                    'Table grid workspace me key tracks details items stacked format me show hoti hain.',
+                    'Kisi specific segment line value active edit interface access lene ke liye pure line double check/click karein.',
+                    'Visual trash bins control single segments delete options operate karte hain, aur '+' option naye subtitle lines block add karta hai.'
+                  ],
+                  tags: ['rows text editor', 'subtitles manage', 'delete row', 'duration entry']
+                },
+                {
+                  id: 'styling-overlay',
+                  title: 'Line Styling Overlay Menu',
+                  category: 'styling',
+                  kaam: 'Individual rows dialog texts formatting settings set karne ke kaam aata hai visual premium styling properties modify karne ke liye.',
+                  taur: [
+                    'Edit icons buttons click karein custom row elements ke popup modal overlay load karne ke liye.',
+                    'Colors picker panels configure key font fill shadow backgrounds sets dynamic outlines borders width slider controls adjust karein.',
+                    'Continuous scales adjustments custom position placement pointers update indicators directly manage karein.',
+                    'Confirm modifications saved check click to execute automatic updating configurations line sequence.'
+                  ],
+                  tags: ['color presets', 'glow opacity', 'shadow depth', 'border stroke']
+                },
+                {
+                  id: 'global-presets',
+                  title: 'Style & Texts / Global Presets Manager',
+                  category: 'styling',
+                  kaam: 'Curated creative gradients look neon lines structure, aesthetic designs instant bulk map operations apply karne ke kaam aata hai.',
+                  taur: [
+                    'Global menu indicators "Style & Texts" page load choose karein.',
+                    'Pre-constructed premium glowing visual styles catalog displays review karein.',
+                    'Selected layout parameters design choices check trigger single tap configuration override map rules execute karne ke liye.',
+                    'Styles custom adjustments properties templates presets database directly operate karein.'
+                  ],
+                  tags: ['gradient layout', 'typography presets', 'aesthetic neon styling']
+                },
+                {
+                  id: 'fonts-manager',
+                  title: 'Font Manager File Dropzone',
+                  category: 'styling',
+                  kaam: 'Custom creative decorative files (.ttf, .otf formatting) safe registry save active load references apply karne ke liye.',
+                  taur: [
+                    'Navigational workspace panel se "Font Manager" page click karein.',
+                    'Drop region screen area me personal files local paths file select choose drag and drop select drop operations confirm karein.',
+                    'Custom fonts register list structures lists successfully upload state panels parameters check check.',
+                    'Styling customization interfaces options dropdown selection select indicators fonts switch operate karein.'
+                  ],
+                  tags: ['ttf custom fonts', 'otf dropzone', 'dynamic font register']
+                },
+                {
+                  id: 'time-shifter',
+                  title: 'Time Shift timing alignment operator',
+                  category: 'utilities',
+                  kaam: 'Subtitles delayed frames synchronization timings gap (+ / - direction rules) easy batch shift adjust rules apply karne ke kaam aata hai.',
+                  taur: [
+                    'Visual editing tools top controls action section sub header utility button "Time Shift" select choose.',
+                    'Timings details fill check karein (positive to push delay timing, negative minus parameters to draw early displays).',
+                    'Aap sabhi tracks rows choose customize selective line items target details dropdown configure options execute kar sakte hain.',
+                    'Tap "Apply Shift Time" to fast forward subtitle sync settings instantaneously.'
+                  ],
+                  tags: ['timing shift', 'sync tuner', 'delay adjuster', 'ranges precision']
+                },
+                {
+                  id: 'treplace',
+                  title: 'TReplace Massive Cleaner',
+                  category: 'utilities',
+                  kaam: 'Pure script contents lines list typos aur spelling formatting problems single replacement click execute checks mapping variables badalne ke kaam aata hai.',
+                  taur: [
+                    'Editor navigation control panel options "TReplace / Find" option choose tap execute.',
+                    'Search matching word indicators key entries field inputs apply, replacement desired strings lines specify.',
+                    'Submit confirm updates parameters execute custom matches auto-replacement scripts results refresh instantly.'
+                  ],
+                  tags: ['bulk search replace', 'letters cleaner', 'spell healer']
+                },
+                {
+                  id: 'batch-editor',
+                  title: 'Batch Action Processor Utility',
+                  category: 'utilities',
+                  kaam: 'Massive string rules changes automated case transformations bracket removals spacing clean bounds adjustments execute karne ke kaam aata hai.',
+                  taur: [
+                    'Visual panels toolbar indicators upper row "Batch Actions" check execute click.',
+                    'Options dropdown checks: converting layout inputs into (UPPERCASE, lowercase, Title Cases), cleanup brackets symbols.',
+                    'Select operation apply verification parameters complete automatic list updates results saves properly.'
+                  ],
+                  tags: ['caps converters', 'brackets stripper', 'bulk formatting checks']
+                }
+              ].filter(item => {
+                const matchesQuery = helpSearch === '' || 
+                  item.title.toLowerCase().includes(helpSearch.toLowerCase()) ||
+                  item.kaam.toLowerCase().includes(helpSearch.toLowerCase()) ||
+                  item.taur.some(step => step.toLowerCase().includes(helpSearch.toLowerCase())) ||
+                  item.tags.some(tag => tag.toLowerCase().includes(helpSearch.toLowerCase()));
+                
+                const matchesCat = helpCategory === 'all' || item.category === helpCategory;
+                return matchesQuery && matchesCat;
+              }).map((item, idx) => {
+                // Dynamic Icon selection
+                let helpIcon = <HelpCircle className="w-5 h-5 text-indigo-400" />;
+                if (item.category === 'projects') helpIcon = <Folder className="w-5 h-5 text-amber-400" />;
+                if (item.category === 'editor') helpIcon = <Edit2 className="w-5 h-5 text-blue-400" />;
+                if (item.category === 'styling') helpIcon = <Type className="w-5 h-5 text-emerald-400" />;
+                if (item.category === 'utilities') helpIcon = <Activity className="w-5 h-5 text-pink-400" />;
+
+                return (
+                  <motion.div 
+                    key={item.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.28, delay: Math.min(idx * 0.035, 0.3), ease: [0.16, 1, 0.3, 1] }}
+                    className={cn(
+                      "afx-studio-card p-4 sm:p-6 group flex flex-col gap-3.5 sm:gap-4",
+                      item.category === 'projects' && "afx-studio-card-amber",
+                      item.category === 'editor' && "afx-studio-card-blue",
+                      item.category === 'styling' && "afx-studio-card-emerald",
+                      item.category === 'utilities' && "afx-studio-card-violet"
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className={cn(
+                          "w-10 h-10 rounded-[12px] border flex items-center justify-center shrink-0",
+                          item.category === 'projects' && "bg-[#221a0d] border-amber-500/35",
+                          item.category === 'editor' && "bg-[#0e1b33] border-[#24467d]/80",
+                          item.category === 'styling' && "bg-[#0a221e] border-[#1a5d4a]/80",
+                          item.category === 'utilities' && "bg-[#17112e] border-[#4c328a]/80"
+                        )}>
+                          {helpIcon}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-[16px] font-bold text-white tracking-[-0.01em] truncate">{item.title}</h3>
+                          <span className="text-[11px] font-medium text-[#7e8a9f] capitalize">{item.category}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Description */}
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-semibold text-[#6f7a8e] uppercase tracking-[0.14em] block">Kis kaam aata hai</span>
+                      <p className="text-[13px] text-[#c7d0dd] leading-[1.6]">{item.kaam}</p>
+                    </div>
+
+                    {/* Steps */}
+                    <div className="space-y-2.5 pt-3.5 border-t border-white/[0.06] flex-1">
+                      <span className="text-[10px] font-semibold text-[#6f7a8e] uppercase tracking-[0.14em] block">Kaise use karein</span>
+                      <ul className="space-y-2.5">
+                        {item.taur.map((step, sIdx) => (
+                          <li key={sIdx} className="flex gap-2.5 items-start text-[12.5px] text-[#a7b1c2] leading-[1.55]">
+                            <span className="font-mono tabular-nums text-[10px] font-semibold text-indigo-300 bg-[#12172b] w-5 h-5 rounded-md flex items-center justify-center shrink-0 border border-indigo-400/25 mt-0.5 select-none">
+                              {sIdx + 1}
+                            </span>
+                            <span className="flex-1">{step}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Subtle plain-text keywords */}
+                    <p className="text-[11px] text-[#647084] pt-1">
+                      {item.tags.join(' · ')}
+                    </p>
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            {/* If no matches are found in search filter */}
+            {[
+              { id: 'projects', title: 'Projects Dashboard', category: 'projects', kaam: '', taur: [], tags: [] }
+            ].filter(item => {
+              const matchesQuery = helpSearch === '' || item.title.toLowerCase().includes(helpSearch.toLowerCase());
+              return matchesQuery;
+            }).length === 0 && (
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="afx-studio-panel flex flex-col items-center justify-center py-16 text-center"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mb-3">
+                  <HelpCircle className="w-5 h-5 text-[#6f7a8e]" />
+                </div>
+                <h4 className="text-sm font-semibold text-white">Koi matching options nahi mile</h4>
+                <p className="text-xs text-[#8b95a7] mt-1">Alag keyword try karein ya group filter change karein.</p>
+              </motion.div>
+            )}
+
+            {/* SUBBING TUTORIALS */}
+            <div className="afx-studio-card afx-studio-card-violet p-4 sm:p-6 mt-2">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.07] pb-4 mb-5">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-[13px] bg-[#17112e] border border-[#4c328a]/80 flex items-center justify-center text-[#a78bfa] shrink-0">
+                    <Sparkles className="w-5 h-5" strokeWidth={2} />
+                  </div>
+                  <div>
+                    <h3 className="text-[17px] font-bold tracking-[-0.015em]">
+                      <span className="home-title-shimmer-violet">Premium Subbing Tutorials</span>
+                    </h3>
+                    <p className="text-xs text-[#8b95a7] mt-0.5">Platinum aur Ultra users ke liye exclusive guides</p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-semibold text-violet-300">
+                  {['PLATINUM', 'ULTRA'].includes((userProfile?.plan || 'FREE').toUpperCase()) ? 'Unlocked' : 'Locked'}
+                </span>
+              </div>
+
+              {!['PLATINUM', 'ULTRA'].includes((userProfile?.plan || 'FREE').toUpperCase()) ? (
+                <div className="text-center py-6">
+                  <p className="text-sm text-[#a7b1c2] leading-relaxed max-w-lg mx-auto">
+                    Aapke active plan (<strong className="text-white">{userProfile?.plan || 'FREE'}</strong>) par is section ka access nahi hai. Subbing Tutorials unlock karne ke liye <strong className="text-white">PLATINUM</strong> ya <strong className="text-white">ULTRA</strong> par upgrade karein.
+                  </p>
+                  <button 
+                    onClick={() => setIsBillingOpen(true)}
+                    className="mt-5 px-6 py-2.5 bg-[#151a28] hover:bg-[#1c2336] text-white font-semibold text-xs rounded-full transition-all cursor-pointer active:scale-95 border border-indigo-400/35 hover:border-indigo-400/60"
+                  >
+                    Upgrade Now &amp; Unlock
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-[#070a10] border border-white/[0.06] p-4 rounded-2xl hover:border-violet-400/35 transition-colors">
+                    <span className="text-[10px] font-semibold text-violet-300 uppercase tracking-[0.14em] block mb-1">Part 1 · Timing</span>
+                    <h4 className="text-sm font-semibold text-white mb-1.5">Word-By-Word Timing Tricks</h4>
+                    <p className="text-xs text-[#8b95a7] leading-relaxed">
+                      Audio speed control aur waveform ki help se millisecond precision adjust karne ke pro tarike.
+                    </p>
+                  </div>
+
+                  <div className="bg-[#070a10] border border-white/[0.06] p-4 rounded-2xl hover:border-pink-400/35 transition-colors">
+                    <span className="text-[10px] font-semibold text-pink-300 uppercase tracking-[0.14em] block mb-1">Part 2 · Karaoke</span>
+                    <h4 className="text-sm font-semibold text-white mb-1.5">Custom Karaoke &amp; K-Effects</h4>
+                    <p className="text-xs text-[#8b95a7] leading-relaxed">
+                      Inline <span className="font-mono text-zinc-300">\k</span> tags se smooth color-wave subtitle animations banayein.
+                    </p>
+                  </div>
+
+                  <div className="bg-[#070a10] border border-white/[0.06] p-4 rounded-2xl hover:border-cyan-400/35 transition-colors">
+                    <span className="text-[10px] font-semibold text-cyan-300 uppercase tracking-[0.14em] block mb-1">Part 3 · Export</span>
+                    <h4 className="text-sm font-semibold text-white mb-1.5">Professional Hardcoding Secrets</h4>
+                    <p className="text-xs text-[#8b95a7] leading-relaxed">
+                      High-resolution HD aur 4K output compile karne ke liye clean FFmpeg workflows.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* ULTRA USERS EXCLUSIVE FEATURE MANAGER */}
+            <div className="afx-studio-card afx-studio-card-cyan p-4 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.07] pb-4 mb-5">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-[13px] bg-[#0a202b] border border-cyan-500/40 flex items-center justify-center text-cyan-300 shrink-0">
+                    <Zap className="w-5 h-5" strokeWidth={2} />
+                  </div>
+                  <div>
+                    <h3 className="text-[17px] font-bold tracking-[-0.015em] text-white">Ultra Custom Feature Requests</h3>
+                    <p className="text-xs text-[#8b95a7] mt-0.5">Ultra members 3 naye custom features queue me add kar sakte hain.</p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-semibold text-cyan-300">
+                  {(userProfile?.plan || 'FREE').toUpperCase() === 'ULTRA' ? 'Unlocked' : 'Ultra Only'}
+                </span>
+              </div>
+
+              {(userProfile?.plan || 'FREE').toUpperCase() !== 'ULTRA' ? (
+                <div className="text-center py-6">
+                  <p className="text-sm text-[#a7b1c2] leading-relaxed max-w-lg mx-auto">
+                    Keval <strong className="text-white">ULTRA</strong> users is portal se seedha developer queue me 3 custom features submit kar sakte hain.
+                  </p>
+                  <button 
+                    onClick={() => setIsBillingOpen(true)}
+                    className="mt-5 px-6 py-2.5 bg-[#111926] hover:bg-[#162235] text-cyan-200 font-semibold text-xs rounded-full transition-all cursor-pointer active:scale-95 border border-cyan-400/35 hover:border-cyan-400/60"
+                  >
+                    Upgrade to Ultra
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  <p className="text-xs text-[#b6c0cf] leading-relaxed bg-[#070a10] border border-white/[0.06] p-3.5 rounded-xl">
+                    Aap direct development queue me <strong className="text-white">3 Custom Features</strong> add kar sakte hain. Niche describe karke submit karein:
+                  </p>
+
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <input 
+                      type="text"
+                      id="txt-new-ultra-feature"
+                      placeholder="E.g., Custom font dynamic slider, auto sync helper..."
+                      className="flex-1 afx-studio-input px-4 h-11 text-xs sm:text-sm"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          const val = (e.currentTarget as HTMLInputElement).value.trim();
+                          if (val) {
+                            handleAddUltraFeature(val);
+                            (e.currentTarget as HTMLInputElement).value = '';
+                          }
+                        }
+                      }}
+                    />
+                    <button 
+                      onClick={() => {
+                        const el = document.getElementById('txt-new-ultra-feature') as HTMLInputElement;
+                        const val = el?.value.trim();
+                        if (val) {
+                          handleAddUltraFeature(val);
+                          el.value = '';
+                        }
+                      }}
+                      className="h-11 px-5 bg-[#111926] hover:bg-[#172336] border border-cyan-400/40 text-cyan-200 font-semibold text-xs rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      Request Feature
+                    </button>
+                  </div>
+
+                  {/* List of current features */}
+                  <div className="mt-1 space-y-2">
+                    <h4 className="text-[11px] font-semibold text-cyan-300 font-mono tabular-nums">Submitted Features ({ultraFeatures.length}/3)</h4>
+                    {ultraFeatures.length === 0 ? (
+                      <p className="text-xs text-[#6f7a8e]">Abhi koi feature request submit nahi hai.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-2">
+                        {ultraFeatures.map((ft, idx) => (
+                          <div key={idx} className="flex items-center justify-between bg-[#070a10] border border-white/[0.06] p-3 rounded-xl hover:border-white/[0.12] transition-all">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="w-6 h-6 rounded-lg bg-[#0a202b] border border-cyan-500/30 text-cyan-300 text-[11px] font-mono font-semibold flex items-center justify-center shrink-0">
+                                {idx + 1}
+                              </span>
+                              <span className="text-xs text-white font-medium truncate">{ft}</span>
+                            </div>
+                            <button 
+                              onClick={() => handleRemoveUltraFeature(idx)}
+                              className="text-xs text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-1 rounded-lg border border-rose-500/20 transition-all cursor-pointer shrink-0 whitespace-nowrap"
+                            >
+                              Discard
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* HELP ADMIN Telegram Redirect Button */}
+            <div className="flex justify-center mt-4 pt-6 border-t border-white/[0.07]">
+              <a 
+                href="https://t.me/+x6mCXS58rB5jNzA1" 
+                target="_blank" 
+                referrerPolicy="no-referrer"
+                id="btn-help-admin"
+                className="relative overflow-hidden group flex items-center gap-2.5 bg-[#11151e] hover:bg-[#171d29] text-white font-semibold text-xs sm:text-sm px-8 py-3.5 rounded-full border border-white/[0.15] hover:border-indigo-400/50 shadow-[0_10px_30px_rgba(0,0,0,0.45)] active:scale-95 transition-all cursor-pointer"
+              >
+                <span className="pointer-events-none absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/[0.12] to-transparent home-btn-auto-sheen" />
+                <span className="relative home-text-shimmer-white">Contact Help Admin</span>
+              </a>
+            </div>
+          </div>
+        )}
+
+        {currentView === 'premium-plan' && (
+          <div className="relative z-10 flex flex-col gap-5 w-full mx-auto pb-14 px-1 sm:px-2 select-none">
+            {/* Header Section */}
+            <div className="afx-studio-card afx-studio-card-amber p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-[#241b0a] text-amber-300 border border-amber-500/40 rounded-[14px] flex items-center justify-center shadow-[0_0_22px_rgba(245,158,11,0.18)] shrink-0">
+                  <Crown className="w-5 h-5" strokeWidth={2.1} />
+                </div>
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em]">
+                    <span className="home-text-shimmer-white">Premium Membership</span>
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#8b95a7] mt-0.5">AFX SUBS ko aur tezi aur zyada limits ke sath scale karein.</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setCurrentView('home')} 
+                className="flex items-center gap-2 bg-[#11151e] hover:bg-[#171d29] border border-white/[0.12] text-zinc-200 hover:text-white px-4 py-2 rounded-full transition-all font-semibold w-fit active:scale-95 cursor-pointer text-xs whitespace-nowrap shrink-0"
+              >
+                ← Back to Home
+              </button>
+            </div>
+
+            {/* Active User Subscription Status Card */}
+            <div className="afx-studio-card afx-studio-card-violet p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4 w-full sm:w-auto text-left">
+                  {firebaseUser?.photoURL ? (
+                    <img 
+                      src={firebaseUser.photoURL} 
+                      referrerPolicy="no-referrer"
+                      alt="User Avatar" 
+                      className="w-14 h-14 rounded-2xl object-cover border border-white/[0.14]"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 rounded-2xl bg-[#17112e] border border-[#4c328a]/80 flex items-center justify-center text-white font-bold text-lg shrink-0">
+                      {firebaseUser?.email?.[0].toUpperCase() || 'U'}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-base font-bold text-white truncate">{firebaseUser?.displayName || 'AFX Subscriber'}</h3>
+                      <span className={cn(
+                        "text-[11px] font-medium",
+                        isOwnerEmail(firebaseUser?.email) ? "text-rose-300" : "text-violet-300"
+                      )}>
+                        · {isOwnerEmail(firebaseUser?.email) ? 'Owner / Admin' : 'Subscriber'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#98a2b3]">{firebaseUser?.email || 'Logged in via Google'}</p>
+                    <p className="text-[11px] text-[#6f7a8e] font-mono mt-1 select-all hover:text-white transition-colors cursor-pointer text-left">
+                      UID: <span className="text-[#a78bfa]">{firebaseUser?.uid || 'Not Signed In'}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-[#070a10] border border-white/[0.07] px-5 py-3.5 rounded-2xl flex flex-col items-center sm:items-end text-center sm:text-right shrink-0 min-w-[180px]">
+                  <span className="text-[11px] font-medium text-[#6f7a8e]">Active Plan</span>
+                  <span className="text-xl font-bold text-white tracking-tight uppercase font-mono mt-0.5">{isOwnerEmail(firebaseUser?.email) ? 'ULTRA' : (userProfile?.plan || 'FREE')}</span>
+                  {userProfile?.planUpdatedAt && (
+                    <span className="text-[11px] text-[#818cf8] mt-1 font-medium tabular-nums">
+                      Synced {new Date(userProfile.planUpdatedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Plans List bento grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              {[
+                {
+                  id: 'FREE',
+                  name: 'Free Tracker',
+                  price: '₹0',
+                  period: 'lifetime',
+                  color: 'from-zinc-500 to-slate-600',
+                  accent: 'text-zinc-400 border-zinc-500/20 bg-zinc-500/5',
+                  desc: 'Bina kisi charge ke basic subbing tools use karein.',
+                  features: [
+                    'Daily 1 Project Add limit',
+                    'Standard Custom Preset Saving',
+                    'Raw ASS/SRT Format Exporter',
+                    'Standard Render Engine'
+                  ]
+                },
+                {
+                  id: 'SILVER',
+                  name: 'Silver Active',
+                  price: '₹19',
+                  period: 'MONTH',
+                  color: 'from-slate-400 to-slate-200',
+                  accent: 'text-zinc-300 border-slate-400/20 bg-slate-400/5',
+                  desc: 'Hobbyist creators ke liye best aur affordable subscription choice.',
+                  features: [
+                    'Daily 3 Projects Add limit',
+                    'Unlimited Preset saving slots',
+                    'No Intrusive Watermarks',
+                    'Priority Subtitle Processing'
+                  ]
+                },
+                {
+                  id: 'GOLD',
+                  name: 'Gold Creator',
+                  price: '₹39',
+                  period: 'MONTH',
+                  color: 'from-amber-400 to-yellow-500',
+                  accent: 'text-amber-400 border-amber-500/20 bg-amber-500/5',
+                  desc: 'Super popular choice high speed styling creators ke liye.',
+                  features: [
+                    'Daily 12 Projects Add limit',
+                    'Advanced Formatting Presets',
+                    'Automatic cloud synced storage',
+                    'High-speed video rendering support'
+                  ],
+                  popular: true
+                },
+                {
+                  id: 'PLATINUM',
+                  name: 'Platinum Pro',
+                  price: '₹69',
+                  period: 'MONTH',
+                  color: 'from-cyan-400 to-blue-500',
+                  accent: 'text-cyan-400 border-cyan-500/20 bg-cyan-500/5',
+                  desc: 'Professional designers ke liye direct subbing guides ke sath specialized.',
+                  features: [
+                    'Daily 50 Projects Add limit',
+                    '🎓 Subbing Tutorials unlocked!',
+                    'Ultra 4K Resolution support',
+                    'All standard features included',
+                    'Custom workspace layouts'
+                  ]
+                },
+                {
+                  id: 'ULTRA',
+                  name: 'Ultra Lifetime',
+                  price: '₹299',
+                  period: 'lifetime',
+                  color: 'from-purple-500 via-pink-400 to-rose-500',
+                  accent: 'text-purple-400 border-purple-500/20 bg-purple-500/5',
+                  desc: 'Complete supreme pack! Zero limitations and direct developer connect.',
+                  features: [
+                    'Unlimited Daily Project Actions',
+                    '⚡ New Updates Fast milega',
+                    '🛠️ Direct Admin Support',
+                    '🎓 Subbing Tutorials unlocked!',
+                    '✨ Can requesting 3 Custom Features'
+                  ]
+                }
+              ].map((p) => {
+                const isActive = (userProfile?.plan || 'FREE').toUpperCase() === p.id;
+                return (
+                  <div
+                    key={p.id}
+                    className={cn(
+                      "afx-studio-card flex flex-col p-4 sm:p-5 gap-3.5 sm:gap-4",
+                      p.id === 'GOLD' && "afx-studio-card-amber",
+                      p.id === 'PLATINUM' && "afx-studio-card-cyan",
+                      p.id === 'ULTRA' && "afx-studio-card-violet",
+                      isActive 
+                        ? "border-indigo-400/55 bg-[#0e121e] shadow-[0_12px_44px_rgba(99,102,241,0.16)]" 
+                        : p.popular 
+                          ? "border-amber-500/35 hover:border-amber-400/55" 
+                          : "hover:border-white/[0.15]"
+                    )}
+                  >
+                    <div className="flex-1 flex flex-col gap-4">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[#c7d0dd] flex items-center gap-1.5">
+                            {p.id === 'ULTRA' && <Crown className="w-3.5 h-3.5 text-violet-300" />}
+                            {p.id === 'PLATINUM' && <Sparkles className="w-3.5 h-3.5 text-cyan-300" />}
+                            {p.name}
+                          </span>
+                          {p.popular && (
+                            <span className="text-[10px] font-semibold text-amber-300">Popular</span>
+                          )}
+                        </div>
+                        <div className="flex items-baseline gap-1.5 mt-3">
+                          <span className="text-2xl font-bold text-white tabular-nums">{p.price}</span>
+                          <span className="text-[11px] text-[#6f7a8e] font-medium lowercase">/{p.period}</span>
+                        </div>
+                        <p className="text-xs text-[#8b95a7] leading-relaxed mt-2 min-h-[44px] text-left">
+                          {p.desc}
+                        </p>
+                      </div>
+
+                      <div className="h-px bg-white/[0.06]" />
+
+                      {/* Features list */}
+                      <ul className="flex-1 flex flex-col gap-2.5">
+                        {p.features.map((f, i) => (
+                          <li key={i} className="flex items-start gap-2 text-xs text-[#c7d0dd] leading-relaxed text-left">
+                            <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                            <span>{f}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="pt-2">
+                        {isActive ? (
+                          <div className="w-full py-2.5 text-center bg-[#151a28] text-indigo-200 border border-indigo-400/35 rounded-xl text-xs font-semibold select-none">
+                            Current Plan
+                          </div>
+                        ) : (
+                          <div className="w-full py-2.5 text-center bg-white/[0.03] text-[#8b95a7] border border-white/[0.06] rounded-xl text-xs font-medium select-none">
+                            {p.id === 'FREE' ? 'Included' : 'Available'}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Guide to Upgrade Form & Admin action hub */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-1">
+              {/* Instructions on how to unlock */}
+              <div className="afx-studio-card afx-studio-card-violet p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 text-left">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-[13px] bg-[#17112e] border border-[#4c328a]/80 flex items-center justify-center text-[#a78bfa] shrink-0">
+                    <Shield className="w-5 h-5" strokeWidth={2} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-white tracking-tight">Kaise Upgrade Karein?</h3>
+                    <p className="text-xs text-[#8b95a7] mt-0.5">Safe &amp; verified manual activation flow</p>
+                  </div>
+                </div>
+
+                <p className="text-[13px] text-[#a7b1c2] leading-relaxed">
+                  Security guidelines ke hisab se plan change admin verification ke baad activate hota hai:
+                </p>
+
+                <div className="space-y-4">
+                  {[
+                    {
+                      no: 1,
+                      shbd: 'UID Key Copy Karein',
+                      kaam: 'Upar profile card se apna unique UID copy karein.'
+                    },
+                    {
+                      no: 2,
+                      shbd: 'Owner / Admin se Contact Karein',
+                      kaam: 'Side form se Mail ya WhatsApp link bhej kar UID aur payment screenshot share karein.'
+                    },
+                    {
+                      no: 3,
+                      shbd: 'Instant Sync & Activation',
+                      kaam: 'Approval ke turant baad aapka plan live update ho jayega.'
+                    }
+                  ].map((st) => (
+                    <div key={st.no} className="flex gap-3 items-start text-xs leading-relaxed text-left">
+                      <span className="text-[11px] font-mono font-semibold text-violet-300 bg-[#17112e] w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border border-[#4c328a]/60 select-none">
+                        {st.no}
+                      </span>
+                      <div className="flex-1">
+                        <strong className="text-white block font-semibold text-[13px] mb-0.5">{st.shbd}</strong>
+                        <span className="text-[#8b95a7]">{st.kaam}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Inquiry Form */}
+              <div className="afx-studio-card afx-studio-card-amber p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 text-left">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-[13px] bg-[#241b0a] border border-amber-500/40 flex items-center justify-center text-amber-300 shrink-0">
+                    <UserIcon className="w-5 h-5" strokeWidth={2} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-white tracking-tight">Upgrade Inquiry</h3>
+                    <p className="text-xs text-[#8b95a7] mt-0.5">Auto-generate Mail ya WhatsApp request</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-4 flex-1">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-[#98a2b3] block">
+                      Your Name
+                    </label>
+                    <input 
+                      type="text"
+                      id="txt-upgrade-username"
+                      placeholder="E.g. Mohan Das"
+                      className="w-full afx-studio-input px-4 py-2.5 text-xs sm:text-sm"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-[#98a2b3] block">
+                      Select Plan
+                    </label>
+                    <select
+                      id="sel-upgrade-planChoice" 
+                      className="w-full afx-studio-input px-4 py-2.5 text-xs sm:text-sm cursor-pointer"
+                    >
+                      <option value="SILVER ACTIVE (₹19/month)">SILVER ACTIVE (₹19/month)</option>
+                      <option value="GOLD CREATOR (₹39/month)">GOLD CREATOR (₹39/month)</option>
+                      <option value="PLATINUM PRO (₹69/month)">PLATINUM PRO (₹69/month)</option>
+                      <option value="ULTRA LIFETIME (₹299/lifetime)">ULTRA LIFETIME (₹299/lifetime)</option>
+                    </select>
+                  </div>
+
+                  <div className="mt-auto pt-3 flex flex-col sm:flex-row gap-2.5">
+                    <button
+                      onClick={() => {
+                        const nameEl = document.getElementById('txt-upgrade-username') as HTMLInputElement;
+                        const planEl = document.getElementById('sel-upgrade-planChoice') as HTMLSelectElement;
+                        const name = nameEl?.value.trim() || 'AFX Subscriber';
+                        const plan = planEl?.value || 'SILVER ACTIVE';
+                        const email = firebaseUser?.email || 'N/A';
+                        const uid = firebaseUser?.uid || 'N/A';
+                        
+                        const subject = encodeURIComponent(`AFX SUBS Membership Upgrade Request: ${plan}`);
+                        const body = encodeURIComponent(
+                          `Hello Admin,\n\nMera naam ${name} hai aur main AFX SUBS app me "${plan}" plan purchase karne ka ichuk hoon.\n\nMere register credentials niche diye gaye hain:\n- Email id: ${email}\n- Unique UID Key: ${uid}\n\nKripya verification rules ke anusaar confirmation status respond karein.\n\nThank you!`
+                        );
+                        window.location.href = `mailto:radhamadhav9874@gmail.com?subject=${subject}&body=${body}`;
+                      }}
+                      className="flex-1 bg-[#241b0a] hover:bg-[#33260e] text-amber-200 font-semibold text-xs py-3 rounded-xl transition-all active:scale-95 text-center flex items-center justify-center gap-2 cursor-pointer border border-amber-500/35"
+                    >
+                      <CreditCard className="w-4 h-4" /> Send Mail
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        const nameEl = document.getElementById('txt-upgrade-username') as HTMLInputElement;
+                        const planEl = document.getElementById('sel-upgrade-planChoice') as HTMLSelectElement;
+                        const name = nameEl?.value.trim() || 'AFX Subscriber';
+                        const plan = planEl?.value || 'SILVER ACTIVE';
+                        const email = firebaseUser?.email || 'N/A';
+                        const uid = firebaseUser?.uid || 'N/A';
+                        
+                        const msg = encodeURIComponent(
+                          `*AFX SUBS UPGRADE REQUEST*\n\n*Naam:* ${name}\n*Plan Chahiye:* ${plan}\n*Email ID:* ${email}\n*UID Key:* ${uid}\n\nKripya approval checks checks verify karein!`
+                        );
+                        window.open(`https://wa.me/919903332029?text=${msg}`, '_blank', 'noopener,noreferrer');
+                      }}
+                      className="flex-1 bg-[#0a221e] hover:bg-[#0f332c] text-emerald-200 font-semibold text-xs py-3 rounded-xl transition-all active:scale-95 text-center flex items-center justify-center gap-2 cursor-pointer border border-[#1a5d4a]/80"
+                    >
+                      <Zap className="w-4 h-4" /> WhatsApp
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* OWNER-ONLY ADMIN CONSOLE LAUNCHER */}
+            {isOwnerEmail(firebaseUser?.email) && (
+              <div className="afx-studio-card afx-studio-card-violet p-4 sm:p-6 mt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 text-left select-none">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-300 shrink-0">
+                    <Shield className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-bold text-white tracking-tight">
+                      Owner Admin Console
+                    </h3>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Login roster dekhein, kisi bhi Gmail user ka plan turant change karein aur live activity monitor karein.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAdminConsoleOpen(true)}
+                  className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0 flex items-center gap-2"
+                >
+                  <Shield className="w-4 h-4" />
+                  Open Admin Console
+                </button>
+              </div>
+            )}
+
+            {/* PREMIUM BUY HUB / DIRECT TELEGRAM LINK */}
+            <motion.div 
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="afx-studio-card afx-studio-card-violet p-4 sm:p-6 mt-2 text-left select-none"
+            >
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-4 mb-5">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-[13px] bg-[#17112e] border border-[#4c328a]/80 flex items-center justify-center text-[#a78bfa] shrink-0">
+                    <Crown className="w-5 h-5" strokeWidth={2} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-white tracking-tight">Premium Plan Kaise Buy Karein?</h3>
+                    <p className="text-xs text-[#8b95a7] mt-0.5">Verified Telegram direct desk se fast activation</p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-semibold text-violet-300">
+                  Direct Desk
+                </span>
+              </div>
+
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+                <div className="text-[13px] text-[#c7d0dd] leading-relaxed max-w-xl">
+                  <p>Premium plan activation bohot simple hai:</p>
+                  <ul className="list-disc pl-5 mt-2 space-y-1.5 text-[#98a2b3] text-xs">
+                    <li>Apna plan select karein (Silver, Gold, Platinum ya Ultra).</li>
+                    <li>Upar profile card se apni unique <strong className="text-violet-300">UID Key</strong> copy karein.</li>
+                    <li>Telegram button par tap karke apni details send karein.</li>
+                    <li>Admin verification ke baad account turant upgrade ho jayega.</li>
+                  </ul>
+                </div>
+                
+                <button 
+                  onClick={() => { 
+                    const uid = firebaseUser?.uid || 'N/A';
+                    const email = firebaseUser?.email || 'N/A';
+                    const msg = encodeURIComponent(
+                      `Hello Admin, main Premium buy karna chahta hoon.\n\nDetail:\n- Email ID: ${email}\n- UID Key: ${uid}`
+                    );
+                    window.open(`https://t.me/Nika_MYBoy?text=${msg}`, '_blank', 'noopener,noreferrer'); 
+                  }}
+                  className="w-full md:w-auto px-6 py-3.5 bg-gradient-to-r from-purple-600 via-pink-600 to-amber-600 hover:from-purple-500 hover:via-pink-500 hover:to-amber-500 text-white font-extrabold text-xs sm:text-sm uppercase tracking-widest rounded-xl transition-all shadow-md active:scale-95 cursor-pointer shrink-0 border border-white/10"
+                >
+                  PREMIUM BUY SEND SMS OWNER ⚡
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </main>
+      )}
+
+      {/* Editor Overlay */}
+      <AnimatePresence>
+        {editingIndex !== null && showTextEditor && !isDraggingPos && subtitles[editingIndex] && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-x-0 bottom-0 z-[100] bg-black/80 backdrop-blur-sm pointer-events-auto flex items-end sm:items-center justify-center p-0 sm:p-4"
+          >
+            <motion.div 
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 200 }}
+              className="w-full max-w-3xl bg-[#0b0e14]/95 backdrop-blur-xl rounded-t-2xl sm:rounded-[22px] border-t sm:border border-white/[0.08] shadow-[0_24px_80px_rgba(0,0,0,0.72)] overflow-hidden max-h-[78dvh] sm:max-h-[70vh] pb-[env(safe-area-inset-bottom)] flex flex-col pointer-events-auto"
+            >
+              <div className="px-3.5 py-2.5 border-b border-white/[0.08] flex items-center justify-between bg-[#090c12] sticky top-0 z-10 backdrop-blur-md">
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <h3 className="font-semibold text-xs text-slate-300 mr-2 tabular-nums">Line {editingIndex + 1}</h3>
+                  <div className="flex items-center gap-1">
+                    <TimeInput 
+                      value={subtitles[editingIndex].start} 
+                      onChange={val => updateSubtitle(editingIndex, { start: val })} 
+                    />
+                    <span className="opacity-30 text-[10px]">-</span>
+                    <TimeInput 
+                      value={subtitles[editingIndex].end} 
+                      onChange={val => updateSubtitle(editingIndex, { end: val })} 
+                    />
+                  </div>
+                </div>
+                <button onClick={() => { setEditingIndex(null); setShowTextEditor(false); }} className="p-1.5 hover:bg-white/[0.08] rounded-lg transition-colors cursor-pointer"><X className="w-4 h-4 text-slate-400 hover:text-white" /></button>
+              </div>
+
+              <div className="p-2 sm:p-3 flex flex-col gap-2 overflow-y-auto custom-scrollbar">
+                                <div className="flex items-center gap-2">
+                   <select 
+                      value={subtitles[editingIndex].style}
+                      onChange={(e) => updateSubtitle(editingIndex, { style: e.target.value })}
+                      className="afx-studio-input rounded-lg px-2.5 py-1.5 text-xs appearance-none min-w-[100px]"
+                    >
+                      {assStylesList.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}
+                      {!assStylesList.some(s => s.name === 'Default') && <option value="Default">Default</option>}
+                      {!assStylesList.some(s => s.name === 'Logo') && <option value="Logo">Logo</option>}
+                      {!assStylesList.some(s => s.name === 'Title') && <option value="Title">Title</option>}
+                    </select>
+                    <button 
+                      onClick={() => {
+                         const styleIndex = assStylesList.findIndex(s => s.name === subtitles[editingIndex].style);
+                         if (styleIndex !== -1) {
+                            setEditingStyleIndex(styleIndex);
+                         } else {
+                            if (assStylesList.length > 0) setEditingStyleIndex(0);
+                            else alert("No styles defined in this file.");
+                         }
+                      }}
+                      className="px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/10 rounded text-xs font-medium transition-colors"
+                    >
+                      Edit Style
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowScpModal(true);
+                      }}
+                      className="px-3 py-1.5 bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/20 text-orange-400 rounded text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      SCP Presets
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsAssFxModalOpen(true)}
+                      className="px-2.5 py-1.5 bg-fuchsia-500/10 hover:bg-fuchsia-500/20 border border-fuchsia-500/25 text-fuchsia-300 rounded text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                      title="Open ASS Animation & Karaoke FX Library"
+                    >
+                      <Wand2 className="w-3.5 h-3.5" />
+                      FX
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopySubtitleStyle(subtitles[editingIndex])}
+                      className={cn(
+                        "px-2.5 py-1.5 rounded text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer border",
+                        styleCopyFeedbackId === subtitles[editingIndex].id
+                          ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
+                          : "bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/25 text-cyan-300"
+                      )}
+                      title="Copy visual styling (font, color, shadow) from this line"
+                    >
+                      {styleCopyFeedbackId === subtitles[editingIndex].id ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Paintbrush className="w-3.5 h-3.5" />
+                      )}
+                      {styleCopyFeedbackId === subtitles[editingIndex].id ? 'Copied' : 'Copy Style'}
+                    </button>
+                    {copiedSubtitleStyle && (
+                      <button
+                        type="button"
+                        onClick={() => handleApplyCopiedStyleToIndex(editingIndex)}
+                        className="px-2.5 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-300 rounded text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                        title={`Apply copied style (${copiedSubtitleStyle.fontName}) to this line`}
+                      >
+                        <ClipboardPaste className="w-3.5 h-3.5" />
+                        Paste Style
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setSplitModalIndex(editingIndex)}
+                      className="px-2.5 py-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 text-cyan-300 rounded text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                      title="Split this line into 2"
+                    >
+                      <Scissors className="w-3.5 h-3.5" />
+                      Split
+                    </button>
+                    <button
+                      type="button"
+                      disabled={editingIndex >= subtitles.length - 1}
+                      onClick={() => setMergeModalStartIndex(editingIndex)}
+                      className="px-2.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 rounded text-xs font-semibold transition-colors flex items-center gap-1 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                      title="Merge with next line"
+                    >
+                      <GitMerge className="w-3.5 h-3.5" />
+                      Merge Next
+                    </button>
+
+                </div>
+
+                {/* Text Area */}
+                <div className="flex flex-col gap-0.5 mt-1">
+                  {(() => {
+                    const currentLineText = subtitles[editingIndex].text || "";
+                    const tagsMatch = currentLineText.match(/^(\{.*?\})+/);
+                    const currentTags = tagsMatch ? tagsMatch[0] : "";
+                    const currentTextPart = tagsMatch ? currentLineText.slice(tagsMatch[0].length) : currentLineText;
+
+                    return (
+                      <>
+                        {/* AEGISUB QUICK FORMATTING BAR */}
+                        <div className="w-full mb-1">
+                          <AegisubQuickFormattingBar 
+                            text={currentLineText}
+                            onChangeText={(newVal) => updateSubtitle(editingIndex, { text: newVal }, false)}
+                            customFonts={customFonts}
+                            assStylesList={assStylesList}
+                            currentStyleName={subtitles[editingIndex].style}
+                          />
+                        </div>
+
+                        {/* TAGS (CODE) INPUT */}
+                        <div className="flex items-center justify-between mt-1">
+                          <label className="text-[7px] sm:text-[10px] font-bold uppercase tracking-widest opacity-40 text-cyan-400">Override Tags (Code)</label>
+                          {currentTags && (
+                            <button 
+                              onClick={() => {
+                                updateSubtitle(editingIndex, { text: currentTextPart });
+                              }}
+                              className="text-[7px] sm:text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300 transition-colors flex items-center gap-1"
+                            >
+                              <RotateCcw className="w-2 h-2 sm:w-2.5 sm:h-2.5" /> Clear Tags
+                            </button>
+                          )}
+                        </div>
+                        <textarea 
+                          value={currentTags}
+                          onChange={(e) => updateSubtitle(editingIndex, { text: e.target.value + currentTextPart }, false)}
+                          className="w-full afx-studio-input rounded-xl p-2.5 text-[10px] sm:text-xs font-mono text-cyan-300/90 min-h-[30px] resize-none custom-scrollbar break-all whitespace-pre-wrap"
+                          placeholder="{\pos(x,y)\c&HFFFFFF&...}"
+                        />
+
+                        {/* REFERENCE (ORIGINAL) STRIP INSIDE LINE EDITOR */}
+                        {(() => {
+                          const activeRefSubs = activeReferenceTrack?.subtitles || [];
+                          const refMatch = findMatchingReferenceSubtitle(
+                            subtitles[editingIndex],
+                            editingIndex,
+                            activeRefSubs,
+                            referenceMatchMode
+                          );
+                          const refClean = stripASSTags(refMatch.text);
+                          if (!refClean) return null;
+                          return (
+                            <div className="mt-1 mb-1 rounded-lg bg-white/[0.03] border border-white/10 px-2.5 py-2 flex flex-col gap-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-semibold text-cyan-300/90">
+                                  {refMatch.source === 'file' && activeReferenceTrack
+                                    ? `${activeReferenceTrack.label} · ${activeReferenceTrack.fileName}`
+                                    : 'Original Snapshot'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const refBody = splitLeadingASSTags(refMatch.text).body;
+                                    updateSubtitle(editingIndex, { text: currentTags + refBody });
+                                  }}
+                                  className="text-[10px] font-medium text-zinc-300 hover:text-white flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Copy className="w-3 h-3" /> Copy to Dialogue
+                                </button>
+                              </div>
+                              <p className="text-xs text-zinc-300 whitespace-pre-wrap break-words leading-relaxed select-text">
+                                {refClean}
+                              </p>
+                            </div>
+                          );
+                        })()}
+
+                        {/* TEXT INPUT */}
+                        <div className="flex items-center justify-between mt-1">
+                          <label className="text-[7px] sm:text-[10px] font-bold uppercase tracking-widest opacity-40">Dialogue Text</label>
+                          <button 
+                            onClick={() => {
+                              const cleanText = currentTextPart.replace(/\{.*?\}/g, '');
+                              updateSubtitle(editingIndex, { text: currentTags + cleanText });
+                            }}
+                            className="text-[7px] sm:text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300 transition-colors flex items-center gap-1"
+                          >
+                            <RotateCcw className="w-2 h-2 sm:w-2.5 sm:h-2.5" /> Clear Inline
+                          </button>
+                        </div>
+                        <textarea 
+                          value={currentTextPart}
+                          onChange={(e) => updateSubtitle(editingIndex, { text: currentTags + e.target.value }, false)}
+                          onBlur={() => pushToHistory(subtitles)}
+                          className="w-full h-[80px] afx-studio-input rounded-xl p-2.5 text-[10px] sm:text-xs resize-none font-medium leading-relaxed custom-scrollbar text-white"
+                          placeholder="Dialogue text goes here..."
+                        />
+                      </>
+                    );
+                  })()}
+                </div>
+
+                <div className="flex mt-1">
+                  <button 
+                    onClick={() => { setEditingIndex(null); setShowTextEditor(false); }}
+                    className="w-full py-1.5 sm:py-2 bg-cyan-500 hover:bg-cyan-400 text-white rounded font-bold flex items-center justify-center gap-1 shadow-lg shadow-cyan-500/20 transition-all active:scale-[0.98] text-[10px] sm:text-xs"
+                  >
+                    <Check className="w-3 h-3 sm:w-4 sm:h-4" />
+                    SAVE LINE
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {editingStyleIndex !== null && (
+          <StyleEditorModal 
+            initialStyle={assStylesList[editingStyleIndex]}
+            customFonts={customFonts}
+            onApply={(newStyle, close) => {
+              const newList = [...assStylesList];
+              newList[editingStyleIndex] = newStyle;
+              setAssStylesList(newList);
+              setAssStyles(stringifyASSStyles(newList));
+              if (close) setEditingStyleIndex(null);
+            }}
+            onCancel={() => setEditingStyleIndex(null)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showTimeShiftModal && (
+          <TimeShiftModal 
+            hasSelected={editingIndex !== null}
+            onApply={handleTimeShift}
+            onCancel={() => setShowTimeShiftModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <TReplaceModal
+        isOpen={showTReplaceModal}
+        onClose={() => setShowTReplaceModal(false)}
+        onApply={handleTReplaceApply}
+      />
+
+      <TextSizeModal
+        isOpen={isTextSizeModalOpen}
+        onClose={() => setIsTextSizeModalOpen(false)}
+        subScale={subScale}
+        onChangeSubScale={setSubScale}
+        currentEditingText={editingIndex !== null ? subtitles[editingIndex].text || '' : ''}
+        onInjectTag={(tagContent) => {
+          if (editingIndex === null) return;
+          const currentSub = subtitles[editingIndex];
+          if (!currentSub) return;
+          const text = currentSub.text || "";
+          const newText = injectOverrideTag(text, tagContent);
+          updateSubtitle(editingIndex, { text: newText }, false);
+        }}
+        activeStyleName={editingIndex !== null ? subtitles[editingIndex]?.style : undefined}
+        activeStyleSize={(() => {
+          if (editingIndex === null) return undefined;
+          const styleName = subtitles[editingIndex]?.style;
+          const style = assStylesList.find(s => s.name === styleName);
+          return style ? style.fontSize : undefined;
+        })()}
+        onChangeStyleSize={(newSize) => {
+          if (editingIndex === null) return;
+          const styleName = subtitles[editingIndex]?.style;
+          const styleIdx = assStylesList.findIndex(s => s.name === styleName);
+          if (styleIdx !== -1) {
+            const newList = [...assStylesList];
+            newList[styleIdx] = { ...newList[styleIdx], fontSize: newSize };
+            setAssStylesList(newList);
+            setAssStyles(stringifyASSStyles(newList));
+          }
+        }}
+      />
+
+      <BillingModal
+        isOpen={isBillingOpen}
+        onClose={() => setIsBillingOpen(false)}
+        currentPlan={userProfile?.plan || 'FREE'}
+        onUpgrade={handleUpgradePlan}
+      />
+
+      <ProfileModal
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        userProfile={userProfile}
+        firebaseUser={firebaseUser}
+        customUser={customUser}
+        projectsCount={projects.length}
+        handleSignOut={handleCustomLogout}
+        showToast={(msg) => alert(msg)}
+        onUpdateProfile={(updated) => setUserProfile(updated)}
+        onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
+      />
+
+      <AdminConsole
+        isOpen={isAdminConsoleOpen}
+        onClose={() => setIsAdminConsoleOpen(false)}
+        firebaseUser={firebaseUser}
+        onSyncCurrentUserPlan={(plan, updatedAt) => {
+          setUserProfile((prev) => (prev ? { ...prev, plan, planUpdatedAt: updatedAt } : prev));
+        }}
+      />
+
+      <SCPModal 
+        isOpen={showScpModal}
+        onClose={() => setShowScpModal(false)}
+        currentStyle={
+          editingIndex !== null && subtitles[editingIndex]?.style
+            ? assStylesList.find(s => s.name === subtitles[editingIndex].style) || assStylesList[0] || null
+            : null
+        }
+        globalPlayResX={playResX}
+        globalPlayResY={playResY}
+        customFonts={customFonts}
+        isOwnerAccount={isOwnerEmail(firebaseUser?.email)}
+        onApplyPreset={(updates, newPlayResX, newPlayResY, applyToAll) => {
+          setPlayResX(newPlayResX);
+          setPlayResY(newPlayResY);
+          setLayoutResX(newPlayResX);
+          setLayoutResY(newPlayResY);
+          
+          if (applyToAll) {
+            const newList = assStylesList.map(style => ({ ...style, ...updates }));
+            setAssStylesList(newList);
+            setAssStyles(stringifyASSStyles(newList));
+          } else {
+            if (editingIndex === null || !subtitles[editingIndex]) return;
+            const styleName = subtitles[editingIndex].style;
+            let styleIndex = assStylesList.findIndex(s => s.name === styleName);
+            if (styleIndex === -1 && assStylesList.length > 0) {
+              styleIndex = 0;
+            }
+            if (styleIndex !== -1) {
+              const newList = [...assStylesList];
+              // Only update these physical properties, keep colors and fonts
+              newList[styleIndex] = { ...newList[styleIndex], ...updates };
+              setAssStylesList(newList);
+              setAssStyles(stringifyASSStyles(newList));
+            }
+          }
+        }}
+      />
+
+      {/* Hidden Inputs */}
+      <input 
+        type="file" 
+        ref={fileInputRef} 
+        accept=".ass,.srt,.ssa,.sub,.ttxt,.stl,.txt" 
+        onChange={handleFileUpload} 
+        className="hidden" 
+      />
+      <input 
+        type="file" 
+        ref={videoInputRef} 
+        accept="video/*" 
+        onChange={handleVideoUpload} 
+        className="hidden" 
+      />
+      <input 
+        type="file" 
+        ref={fontInputRef} 
+        accept=".ttf,.otf,.woff,.woff2" 
+        onChange={handleFontUpload} 
+        className="hidden" 
+      />
+
+
+
+      <BatchEditorModal 
+        isOpen={isBatchEditorOpen}
+        onClose={() => setIsBatchEditorOpen(false)}
+        subtitles={subtitles}
+        onApply={(newSubs) => {
+          setSubtitles(newSubs);
+          pushToHistory(newSubs);
+          setEditingIndex(null);
+        }}
+      />
+
+      <GrammarRulesModal
+        isOpen={isGrammarRulesModalOpen}
+        onClose={() => setIsGrammarRulesModalOpen(false)}
+      />
+
+      <AnimeToneSelectorModal
+        isOpen={isAnimeToneModalOpen}
+        onClose={() => setIsAnimeToneModalOpen(false)}
+        selectedText={
+          editingIndex !== null && subtitles[editingIndex]
+            ? subtitles[editingIndex].text
+            : subtitles.length > 0
+            ? subtitles[0].text
+            : ''
+        }
+        selectedLineIndex={editingIndex !== null ? editingIndex : undefined}
+        totalLinesCount={subtitles.length}
+        onApplyTone={handleApplyAnimeTone}
+      />
+
+      <VideoAspectRatioModal
+        isOpen={isVideoAspectModalOpen}
+        onClose={() => setIsVideoAspectModalOpen(false)}
+        aspectRatio={videoAspectRatio}
+        fitMode={videoFitOption}
+        videoZoom={videoZoom}
+        onSelectAspectRatio={handleSelectAspectRatio}
+        onSelectFitMode={applyVideoFitOption}
+        onChangeZoom={(zoom) => setVideoZoom(zoom)}
+      />
+
+      <TelegramSendModal
+        isOpen={isTelegramModalOpen}
+        onClose={() => setIsTelegramModalOpen(false)}
+        activeProjectName={projects.find((p) => p.id === activeProjectId)?.name || 'subtitle.ass'}
+        subtitleLinesCount={subtitles.length}
+        hasActiveProject={subtitles.length > 0}
+        getAuthToken={async () => {
+          if (!auth.currentUser) return null;
+          try {
+            return await auth.currentUser.getIdToken();
+          } catch {
+            return null;
+          }
+        }}
+        onSendCurrentProject={sendCurrentProjectToTelegram}
+        onPersistToCloud={async (prefs) => {
+          if (!firebaseUser || isWriteQuotaExceeded()) return;
+          const privateRef = doc(db, 'users', firebaseUser.uid, 'private', 'telegram');
+          await safeFirestoreWrite(
+            () =>
+              setDoc(
+                privateRef,
+                {
+                  botToken: prefs.botToken.slice(0, 150),
+                  channelId: prefs.channelId.slice(0, 120),
+                  format: prefs.format,
+                  captionTemplate: prefs.captionTemplate.slice(0, 300),
+                  updatedAt: new Date().toISOString()
+                },
+                { merge: true }
+              ),
+            OperationType.WRITE,
+            `users/${firebaseUser.uid}/private/telegram`,
+            4000
+          );
+        }}
+      />
+
+      <SplitSubtitleModal
+        isOpen={splitModalIndex !== null}
+        subtitle={splitModalIndex !== null ? subtitles[splitModalIndex] || null : null}
+        lineIndex={splitModalIndex}
+        currentTime={smoothTime}
+        onClose={() => setSplitModalIndex(null)}
+        onConfirmSplit={confirmSplitSubtitle}
+      />
+
+      <MergeSubtitlesModal
+        isOpen={mergeModalStartIndex !== null}
+        subtitles={subtitles}
+        startIndex={mergeModalStartIndex}
+        onClose={() => setMergeModalStartIndex(null)}
+        onConfirmMerge={confirmMergeSubtitles}
+      />
+
+      {duplicateModalIndex !== null && subtitles[duplicateModalIndex] && (
+        <div
+          className="fixed inset-0 z-[140] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setDuplicateModalIndex(null)}
+        >
+          <div
+            className="w-full max-w-xs bg-[#0b0e14] border border-white/[0.08] rounded-[20px] shadow-[0_24px_80px_rgba(0,0,0,0.72)] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3.5 bg-[#090c12] border-b border-white/[0.08] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Copy className="w-4 h-4 text-cyan-400 shrink-0" />
+                <h3 className="text-sm font-semibold text-white truncate">
+                  Duplicate Line #{duplicateModalIndex + 1}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDuplicateModalIndex(null)}
+                className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 flex flex-col gap-3">
+              <p className="text-xs text-zinc-400 truncate bg-white/[0.03] border border-white/[0.06] rounded-lg px-2.5 py-2">
+                {subtitles[duplicateModalIndex].text.replace(/\{.*?\}/g, '').replace(/\\N/g, ' ') || 'Empty line'}
+              </p>
+
+              <p className="text-xs text-zinc-300 text-center">
+                Duplicate line kahan rakhni hai?
+              </p>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => duplicateSubtitle(duplicateModalIndex, 'above')}
+                  className="py-2.5 px-3 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <ChevronUp className="w-4 h-4" />
+                  <span>Upar (Above)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => duplicateSubtitle(duplicateModalIndex, 'below')}
+                  className="py-2.5 px-3 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <ChevronDown className="w-4 h-4" />
+                  <span>Neeche (Below)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <AssFxLibraryModal
+        isOpen={isAssFxModalOpen}
+        onClose={() => setIsAssFxModalOpen(false)}
+        subtitles={subtitles}
+        selectedIndex={editingIndex}
+        playResX={playResX}
+        playResY={playResY}
+        onApplyPreset={handleApplyAssFx}
+        onStripFx={handleStripAssFx}
+        renderPreview={(previewSub, previewTime, stageWidth, stageHeight) => (
+          <JassubWasmOverlay
+            assContent={stringifyASS(
+              assHeader,
+              stringifyASSStyles(
+                assStylesList.map((st) => ({
+                  ...st,
+                  fontName: globalFontOverride || st.fontName,
+                  fontSize: Math.max(1, Number((st.fontSize * Math.min(2.4, Math.max(subScale * 1.8, 1.8))).toFixed(2))),
+                }))
+              ),
+              [previewSub],
+              playResX,
+              playResY,
+              layoutResX,
+              layoutResY,
+              wrapStyle
+            )}
+            currentTime={previewTime}
+            width={stageWidth}
+            height={stageHeight}
+          />
+        )}
+      />
+
+      <FFmpegStudioModal
+        isOpen={isFFmpegModalOpen}
+        onClose={() => setIsFFmpegModalOpen(false)}
+        loadedVideoFile={videoFile}
+        loadedVideoName={videoFileName}
+        currentTime={smoothTime}
+        activeSubtitle={editingIndex !== null ? subtitles[editingIndex] || null : null}
+        initialTab={ffmpegInitialTab}
+        generateAssContent={() =>
+          stringifyASS(assHeader, assStyles, subtitles, playResX, playResY, layoutResX, layoutResY, wrapStyle)
+        }
+        onWaveformExtracted={(peaks, _dur, label) => {
+          setFfmpegWavePeaks(peaks);
+          setFfmpegWaveLabel(label);
+          setShowAegisubWaveform(true);
+        }}
+        onShowToast={(type, message) => {
+          setTelegramToast({ type, message });
+          window.setTimeout(() => setTelegramToast(null), 4500);
+        }}
+      />
+
+      <AutomationStudioModal
+        isOpen={isAutomationModalOpen}
+        onClose={() => setIsAutomationModalOpen(false)}
+        subtitles={subtitles}
+        activeIndex={editingIndex}
+        onJumpToLine={(idx) => {
+          setEditingIndex(idx);
+          const target = subtitles[idx];
+          if (target) seek(target.start);
+        }}
+        onApply={(nextSubs, summary) => {
+          setSubtitles(nextSubs);
+          pushToHistory(nextSubs);
+          setTelegramToast({ type: 'success', message: `Automation applied: ${summary}` });
+          window.setTimeout(() => setTelegramToast(null), 4000);
+        }}
+      />
+
+      <AssCodeEditorModal
+        isOpen={isAssCodeModalOpen}
+        onClose={() => setIsAssCodeModalOpen(false)}
+        projectName={projects.find((p) => p.id === activeProjectId)?.name || 'script.ass'}
+        initialContent={stringifyASS(
+          assHeader,
+          assStyles,
+          subtitles,
+          playResX,
+          playResY,
+          layoutResX,
+          layoutResY,
+          wrapStyle
+        )}
+        onApply={(parsed) => {
+          if (parsed.header !== undefined) setAssHeader(parsed.header);
+          if (parsed.styles !== undefined) setAssStyles(parsed.styles);
+          if (parsed.stylesList) setAssStylesList(parsed.stylesList);
+          if (parsed.playResX) setPlayResX(parsed.playResX);
+          if (parsed.playResY) setPlayResY(parsed.playResY);
+          if (parsed.layoutResX) setLayoutResX(parsed.layoutResX);
+          if (parsed.layoutResY) setLayoutResY(parsed.layoutResY);
+          if (parsed.wrapStyle !== undefined) setWrapStyle(parsed.wrapStyle);
+          if (parsed.subtitles) {
+            setSubtitles(parsed.subtitles);
+            pushToHistory(parsed.subtitles);
+          }
+          setTelegramToast({ type: 'success', message: 'ASS script changes project mein save ho gaye!' });
+          window.setTimeout(() => setTelegramToast(null), 3500);
+        }}
+      />
+
+      <VisualGeometryModal
+        isOpen={isGeometryModalOpen}
+        onClose={() => setIsGeometryModalOpen(false)}
+        activeSubtitle={editingIndex !== null ? subtitles[editingIndex] || null : null}
+        playResX={playResX}
+        playResY={playResY}
+        videoElement={videoRef.current}
+        onApplyTag={(tag, mode) => {
+          if (editingIndex === null) return;
+          const next = subtitles.map((sub, i) => {
+            if (i !== editingIndex) return sub;
+            const nextText = mode === 'replace_vector' ? tag : `${tag}${sub.text}`;
+            return { ...sub, text: nextText };
+          });
+          setSubtitles(next);
+          pushToHistory(next);
+          setTelegramToast({ type: 'success', message: `Applied geometry tag to line #${editingIndex + 1}` });
+          window.setTimeout(() => setTelegramToast(null), 3000);
+        }}
+      />
+
+      <AegisubSuiteModal
+        isOpen={isAegisubSuiteOpen}
+        onClose={() => setIsAegisubSuiteOpen(false)}
+        projectName={projects.find((p) => p.id === activeProjectId)?.name || 'subtitles.ass'}
+        assHeader={assHeader}
+        styles={assStylesList}
+        subtitles={subtitles}
+        playResX={playResX}
+        playResY={playResY}
+        hotkeys={aegisubHotkeys}
+        onUpdateHotkeys={setAegisubHotkeys}
+        onApplyResample={(next) => {
+          setAssStylesList(next.styles);
+          setAssStyles(stringifyASSStyles(next.styles));
+          setSubtitles(next.subtitles);
+          pushToHistory(next.subtitles);
+          setPlayResX(next.playResX);
+          setPlayResY(next.playResY);
+          setLayoutResX(next.playResX);
+          setLayoutResY(next.playResY);
+          setTelegramToast({ type: 'success', message: `Resampled to ${next.playResX}×${next.playResY}` });
+          window.setTimeout(() => setTelegramToast(null), 3500);
+        }}
+        onApplySubtitles={(nextSubs, summary) => {
+          setSubtitles(nextSubs);
+          pushToHistory(nextSubs);
+          setTelegramToast({ type: 'success', message: summary });
+          window.setTimeout(() => setTelegramToast(null), 3500);
+        }}
+        onImportProjectData={(data) => {
+          if (data.styles && data.styles.length > 0) {
+            setAssStylesList(data.styles);
+            setAssStyles(stringifyASSStyles(data.styles));
+          }
+          if (data.playResX) setPlayResX(data.playResX);
+          if (data.playResY) setPlayResY(data.playResY);
+          setSubtitles(data.subtitles);
+          pushToHistory(data.subtitles);
+          setTelegramToast({ type: 'success', message: `Imported ${data.subtitles.length} lines (${data.label})` });
+          window.setTimeout(() => setTelegramToast(null), 3500);
+        }}
+        onExecuteCommand={executeAegisubCommand}
+        initialTab={aegisubSuiteInitialTab}
+        onJumpToSubtitle={(idx) => {
+          const target = subtitles[idx];
+          if (!target) return;
+          setEditingIndex(idx);
+          seek(target.start);
+          setIsAegisubSuiteOpen(false);
+        }}
+      />
+
+      <AnimatePresence>
+        {telegramToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.96 }}
+            className={`fixed bottom-4 right-4 z-[150] max-w-sm rounded-xl border px-3.5 py-2.5 shadow-2xl backdrop-blur-md flex items-center gap-2.5 text-xs ${
+              telegramToast.type === 'success'
+                ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200'
+                : 'bg-rose-950/90 border-rose-500/40 text-rose-200'
+            }`}
+          >
+            <Send className="w-4 h-4 shrink-0 text-sky-400" />
+            <span className="flex-1 leading-snug">{telegramToast.message}</span>
+            {telegramToast.canOpenSettings && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsTelegramModalOpen(true);
+                  setTelegramToast(null);
+                }}
+                className="px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white font-bold text-[10px] uppercase shrink-0 cursor-pointer"
+              >
+                Setup
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setTelegramToast(null)}
+              className="p-0.5 text-white/60 hover:text-white cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+
+
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(255, 255, 255, 0.05);
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: rgba(255, 255, 255, 0.1);
+        }
+        
+        input[type='range']::-webkit-slider-thumb {
+          appearance: none;
+          width: 12px;
+          height: 12px;
+          background: #06b6d4;
+          border-radius: 50%;
+          cursor: pointer;
+          box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+        }
+      `}</style>
+      <OfflineIndicator />
+    </div>
+  );
+}
+

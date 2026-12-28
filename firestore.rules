@@ -1,0 +1,195 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Pillar 1)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened helper functions (Pillar 3)
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() &&
+        (request.auth.token.email.lower() == 'radhamadhav9874@gmail.com' ||
+          request.auth.token.email.lower() == 'sole.anime.verse@gmail.com');
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\.@]+$');
+    }
+
+    function isValidEmailKey(emailKey) {
+      return emailKey is string
+        && emailKey.size() >= 3
+        && emailKey.size() <= 200
+        && emailKey == emailKey.lower()
+        && emailKey.matches('^[^/\\\\\\s]+@[^/\\\\\\s]+\\.[^/\\\\\\s]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidPlan(planVal) {
+      return planVal is string
+        && (planVal == 'FREE' || planVal == 'SILVER' || planVal == 'GOLD' || planVal == 'PLATINUM' || planVal == 'ULTRA');
+    }
+
+    function hasAssignedEmailPlan(planVal) {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/email_plans/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/email_plans/$(request.auth.token.email.lower())).data.plan == planVal;
+    }
+
+    // Validation Blueprint for User Entity (Pillar 2 & 12)
+    function isValidUserPayload(data) {
+      return data.keys().hasAll(['uid', 'email', 'plan'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'emailLower', 'plan', 'planUpdatedAt', 'planUpdatedBy',
+          'displayName', 'photoURL', 'customUserId', 'createdAt', 'lastLoginAt',
+          'loginCount', 'exportsCount', 'telegramChannelId', 'telegramFormat', 'telegramCaption'
+        ])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 200
+        && isValidPlan(data.plan)
+        && (!('emailLower' in data) || (data.emailLower is string && data.emailLower.size() <= 200))
+        && (!('planUpdatedAt' in data) || (data.planUpdatedAt is string && data.planUpdatedAt.size() <= 64))
+        && (!('planUpdatedBy' in data) || (data.planUpdatedBy is string && data.planUpdatedBy.size() <= 200))
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1000))
+        && (!('customUserId' in data) || (data.customUserId is string && data.customUserId.size() <= 40))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!('lastLoginAt' in data) || (data.lastLoginAt is string && data.lastLoginAt.size() <= 64))
+        && (!('loginCount' in data) || (data.loginCount is number && data.loginCount >= 0 && data.loginCount <= 1000000))
+        && (!('exportsCount' in data) || (data.exportsCount is number && data.exportsCount >= 0 && data.exportsCount <= 1000000))
+        && (!('telegramChannelId' in data) || (data.telegramChannelId is string && data.telegramChannelId.size() <= 120))
+        && (!('telegramFormat' in data) || (data.telegramFormat is string && (data.telegramFormat == 'original' || data.telegramFormat == 'ass' || data.telegramFormat == 'srt' || data.telegramFormat == 'vtt')))
+        && (!('telegramCaption' in data) || (data.telegramCaption is string && data.telegramCaption.size() <= 300));
+    }
+
+    function isValidAdminUserPayload(data) {
+      return data.keys().hasAll(['uid', 'email', 'plan'])
+        && data.keys().size() <= 25
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 200
+        && isValidPlan(data.plan)
+        && (!('emailLower' in data) || (data.emailLower is string && data.emailLower.size() <= 200))
+        && (!('planUpdatedAt' in data) || (data.planUpdatedAt is string && data.planUpdatedAt.size() <= 64))
+        && (!('planUpdatedBy' in data) || (data.planUpdatedBy is string && data.planUpdatedBy.size() <= 200));
+    }
+
+    function isValidEmailPlan(data) {
+      return data.keys().hasAll(['email', 'plan', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'plan', 'updatedAt', 'updatedBy', 'note'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && isValidPlan(data.plan)
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 200))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 200));
+    }
+
+    // Allow connectivity check
+    match /test/{testId} {
+      allow get: if isValidId(testId);
+      allow list: if false;
+    }
+
+    // Users Collection: PII protected strictly to self-owner or Admin/Owner
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) && (
+        (isAdmin() && isValidAdminUserPayload(incoming()))
+        || (
+          isOwner(userId)
+          && isVerifiedUser()
+          && isValidUserPayload(incoming())
+          && incoming().uid == request.auth.uid
+          && (incoming().plan == 'FREE' || hasAssignedEmailPlan(incoming().plan))
+        )
+      );
+
+      allow update: if isValidId(userId) && (
+        (isAdmin() && isValidAdminUserPayload(incoming()))
+        || (
+          isOwner(userId)
+          && isVerifiedUser()
+          && isValidUserPayload(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'emailLower', 'displayName', 'photoURL', 'customUserId',
+            'lastLoginAt', 'loginCount', 'exportsCount', 'createdAt',
+            'plan', 'planUpdatedAt', 'telegramChannelId', 'telegramFormat', 'telegramCaption'
+          ])
+          && incoming().uid == existing().uid
+          && incoming().email == existing().email
+          && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+          && (incoming().plan == existing().plan || hasAssignedEmailPlan(incoming().plan))
+        )
+      );
+
+      // User Subtitle Projects Subcollection (Cloud Storage across devices)
+      match /projects/{projectId} {
+        allow read, write: if isValidId(userId) && isValidId(projectId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Strictly self-owned private settings (never readable by other users or admin)
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId == 'telegram' && isOwner(userId) && isVerifiedUser();
+        allow list: if false;
+        allow create, update: if isValidId(userId)
+          && docId == 'telegram'
+          && isOwner(userId)
+          && isVerifiedUser()
+          && incoming().keys().hasOnly(['botToken', 'channelId', 'format', 'captionTemplate', 'updatedAt'])
+          && (!('botToken' in incoming()) || (incoming().botToken is string && incoming().botToken.size() <= 150))
+          && (!('channelId' in incoming()) || (incoming().channelId is string && incoming().channelId.size() <= 120))
+          && (!('format' in incoming()) || (incoming().format is string && (incoming().format == 'original' || incoming().format == 'ass' || incoming().format == 'srt' || incoming().format == 'vtt')))
+          && (!('captionTemplate' in incoming()) || (incoming().captionTemplate is string && incoming().captionTemplate.size() <= 300))
+          && (!('updatedAt' in incoming()) || (incoming().updatedAt is string && incoming().updatedAt.size() <= 64));
+        allow delete: if isValidId(userId) && docId == 'telegram' && isOwner(userId) && isVerifiedUser();
+      }
+    }
+
+    // Canonical Gmail Plan Grants: Admin-only write, owner-readable for self-sync
+    match /email_plans/{emailKey} {
+      allow get: if isValidEmailKey(emailKey) && (
+        isAdmin()
+        || (isVerifiedUser() && request.auth.token.email.lower() == emailKey)
+      );
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidEmailKey(emailKey) && isValidEmailPlan(incoming());
+      allow delete: if isAdmin() && isValidEmailKey(emailKey);
+    }
+
+    // Custom Username Accounts (Bina Gmail ke multi-device access)
+    match /sub_accounts/{username} {
+      allow get: if isValidId(username);
+      allow list: if false;
+      allow create: if isValidId(username) && incoming().username == username;
+      allow update: if isValidId(username) && incoming().username == username;
+
+      match /projects/{projectId} {
+        allow read, write: if isValidId(username) && isValidId(projectId);
+      }
+    }
+  }
+}

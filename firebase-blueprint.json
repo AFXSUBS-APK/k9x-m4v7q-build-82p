@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile with Google login metadata and active subscription plan details",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "The unique identifier of the user (Firebase UID)"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "The Google email address of the authenticated user"
+        },
+        "emailLower": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Normalized lowercase Google email address for plan matching"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Custom editable display name of the user"
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Profile avatar URL from Google account"
+        },
+        "customUserId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "The unique reference AFX SUBS User ID (Naam ID, e.g. @RJN12)"
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["FREE", "SILVER", "GOLD", "PLATINUM", "ULTRA"],
+          "description": "Active subscription tier of the user"
+        },
+        "planUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64,
+          "description": "When the plan tier was last modified"
+        },
+        "planUpdatedBy": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Owner email that last updated the user plan"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64,
+          "description": "First login timestamp"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64,
+          "description": "Most recent login timestamp"
+        },
+        "loginCount": {
+          "type": "number",
+          "description": "Total recorded login sessions"
+        },
+        "exportsCount": {
+          "type": "number",
+          "description": "Total subtitle exports count"
+        },
+        "telegramChannelId": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Saved destination Telegram channel @username or numeric chat ID"
+        },
+        "telegramFormat": {
+          "type": "string",
+          "enum": ["original", "ass", "srt", "vtt"],
+          "description": "Preferred 1-click Telegram export format"
+        },
+        "telegramCaption": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional Telegram caption template"
+        }
+      },
+      "required": ["uid", "email", "plan"]
+    },
+    "EmailPlan": {
+      "title": "Email Plan Grant",
+      "description": "Canonical owner-assigned subscription plan keyed by lowercase Gmail address",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "Normalized lowercase Gmail address"
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["FREE", "SILVER", "GOLD", "PLATINUM", "ULTRA"],
+          "description": "Assigned subscription tier"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64,
+          "description": "ISO timestamp when the owner updated this plan"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Owner email that assigned this plan"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional owner note for this subscriber"
+        }
+      },
+      "required": ["email", "plan", "updatedAt"]
+    },
+    "Project": {
+      "title": "Subtitle Project",
+      "description": "User subtitle project saved in cloud",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "lastModified": { "type": "number" },
+        "subtitleCount": { "type": "number" },
+        "readyCount": { "type": "number" },
+        "subtitles": { "type": "array" },
+        "assHeader": { "type": "string" },
+        "assStyles": { "type": "string" },
+        "assStylesList": { "type": "array" }
+      },
+      "required": ["id", "name", "lastModified"]
+    },
+    "TelegramPrivateConfig": {
+      "title": "Private Telegram Bot Preferences",
+      "description": "User-private Telegram Bot Token and channel settings stored strictly under the user's own private path",
+      "type": "object",
+      "properties": {
+        "botToken": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "User-supplied Telegram Bot Token"
+        },
+        "channelId": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User-supplied Telegram Channel @username or numeric chat ID"
+        },
+        "format": {
+          "type": "string",
+          "enum": ["original", "ass", "srt", "vtt"],
+          "description": "Preferred export format for 1-click Telegram send"
+        },
+        "captionTemplate": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional Telegram caption template"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64,
+          "description": "Last update timestamp"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Secure user information mapping to target profile details including active subscription tier and login activity"
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": "Project",
+      "description": "User subtitle project files saved in cloud database for multi-device sync"
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": "TelegramPrivateConfig",
+      "description": "Strictly self-owned private settings (e.g. user's own Telegram Bot config) isolated from other users and admin"
+    },
+    "/email_plans/{emailKey}": {
+      "schema": "EmailPlan",
+      "description": "Owner-managed subscription plans indexed by lowercase Gmail address for instant sync and pre-assignment"
+    },
+    "/sub_accounts/{username}": {
+      "schema": "User",
+      "description": "Custom username and password accounts for device-independent authentication without Gmail"
+    },
+    "/sub_accounts/{username}/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Subtitle projects belonging to a username account, synchronized across all devices"
+    }
+  }
+}

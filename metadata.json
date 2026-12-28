@@ -1,0 +1,6 @@
+{
+  "name": " AFXSUBS STUDIO",
+  "description": "A professional-grade subtitle editor for ASS and SRT files with real-time video preview, undo/redo, and advanced styling controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
