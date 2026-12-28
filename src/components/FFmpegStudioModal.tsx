@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   X,
   Film,
@@ -931,7 +932,7 @@ export function FFmpegStudioModal({
                   <input
                     ref={fontInputRef}
                     type="file"
-                    accept=".ttf,.otf,.woff,.woff2"
+                    accept={Capacitor.isNativePlatform() ? "*/*" : ".ttf,.otf,.woff,.woff2"}
                     className="hidden"
                     onChange={handleFontUpload}
                   />

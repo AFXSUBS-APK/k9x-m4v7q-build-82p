@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { 
   Type, 
   Upload, 
@@ -322,7 +323,7 @@ export function FontManager({
             <input 
               type="file" 
               ref={fileInputRef} 
-              accept=".ttf,.otf,.woff,.woff2" 
+              accept={Capacitor.isNativePlatform() ? "*/*" : ".ttf,.otf,.woff,.woff2"} 
               onChange={handleFileChange} 
               className="hidden" 
             />

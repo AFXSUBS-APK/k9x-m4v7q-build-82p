@@ -7100,7 +7100,7 @@ export default function App() {
       <input 
         type="file" 
         ref={fileInputRef} 
-        accept=".ass,.srt,.ssa,.sub,.ttxt,.stl,.txt" 
+        accept={Capacitor.isNativePlatform() ? "*/*" : ".ass,.srt,.ssa,.sub,.ttxt,.stl,.txt"} 
         onChange={handleFileUpload} 
         className="hidden" 
       />
@@ -7114,7 +7114,7 @@ export default function App() {
       <input 
         type="file" 
         ref={fontInputRef} 
-        accept=".ttf,.otf,.woff,.woff2" 
+        accept={Capacitor.isNativePlatform() ? "*/*" : ".ttf,.otf,.woff,.woff2"} 
         onChange={handleFontUpload} 
         className="hidden" 
       />

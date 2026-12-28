@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   Upload,
   Play,
@@ -843,7 +844,7 @@ export const DualLanguageCompareView = memo(({
       <input
         ref={fileInputRef}
         type="file"
-        accept=".ass,.ssa,.srt,.vtt"
+        accept={Capacitor.isNativePlatform() ? "*/*" : ".ass,.ssa,.srt,.vtt"}
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];

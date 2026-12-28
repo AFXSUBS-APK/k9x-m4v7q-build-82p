@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   X,
   Download,
@@ -617,7 +618,7 @@ export function AegisubSuiteModal({
                   <input
                     ref={importInputRef}
                     type="file"
-                    accept=".ssa,.sub,.ttxt,.stl,.txt,.vtt"
+                    accept={Capacitor.isNativePlatform() ? "*/*" : ".ssa,.sub,.ttxt,.stl,.txt,.vtt"}
                     className="hidden"
                     onChange={handleImportFile}
                   />
