@@ -84,7 +84,9 @@ import {
   Film,
   Code2,
   Crosshair,
-  PictureInPicture2
+  PictureInPicture2,
+  ArrowLeft,
+  Unlock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -1260,6 +1262,7 @@ export default function App() {
   const [subtitles, setSubtitles] = useState<Subtitle[]>(defaultAfx.subtitles);
   const [history, setHistory] = useState<Subtitle[][]>([defaultAfx.subtitles]);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreenLocked, setIsFullscreenLocked] = useState(false);
   const [isInPip, setIsInPip] = useState(false);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -2913,6 +2916,7 @@ export default function App() {
       autoRotatedFullscreenRef.current = false;
       manualRotationOverrideRef.current = false;
       setIsFullscreen(false);
+      setIsFullscreenLocked(false);
       setVideoRotation(0);
       if (Capacitor.isNativePlatform()) {
         NativeFullscreen.exit().catch(() => {});
@@ -4849,161 +4853,303 @@ export default function App() {
 
                 {/* Video Controls Overlay (Rotates WITH Video) */}
                 <div className={cn(
-                  "absolute inset-0 bg-black/40 transition-opacity flex flex-col justify-between p-4 pointer-events-none z-30",
+                  "absolute inset-0 transition-opacity flex flex-col justify-between pointer-events-none z-30",
+                  isFullscreen ? "p-3 sm:p-5 bg-transparent" : "p-4 bg-black/40",
                   (!isInPip && showVideoControls) ? "opacity-100" : "opacity-0 pointer-events-none"
                 )}>
-                  {/* Top Bar with Controls */}
-                  <div className="flex items-start justify-end w-full pointer-events-auto px-1 sm:px-2 min-h-[32px] gap-2">
-                    <div className="flex items-center gap-2 pt-1 ml-auto shrink-0">
-                      {isFullscreen && (
-                        <div className="flex items-center gap-2 pointer-events-auto z-30">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setHudMode((prev) => {
-                                if (prev === 'editor_on') return 'off';       // 1st Click: HUD OFF
-                                if (prev === 'off') return 'on';             // 2nd Click: HUD ON
-                                if (prev === 'on') return 'editor_off';      // 3rd Click: EDITOR OFF
-                                if (prev === 'editor_off') return 'editor_on';// 4th Click: EDITOR ON
-                                return 'editor_on';
-                              });
-                            }}
-                            className={cn(
-                              "flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full font-bold text-xs backdrop-blur-md border transition-all cursor-pointer shadow-lg active:scale-95",
-                              hudMode === 'off' && "bg-black/80 hover:bg-black/90 text-zinc-400 border-white/20",
-                              hudMode === 'on' && "bg-cyan-600/90 hover:bg-cyan-500 text-white border-cyan-400/40 shadow-[0_0_15px_rgba(6,182,212,0.5)]",
-                              hudMode === 'editor_off' && "bg-amber-600/90 hover:bg-amber-500 text-white border-amber-400/40 shadow-[0_0_15px_rgba(245,158,11,0.5)]",
-                              hudMode === 'editor_on' && "bg-emerald-600/90 hover:bg-emerald-500 text-white border-emerald-400/40 shadow-[0_0_15px_rgba(16,185,129,0.5)]"
-                            )}
-                            title="Cycle: 1. HUD OFF -> 2. HUD ON -> 3. EDITOR OFF -> 4. HUD + EDITOR ON"
-                          >
-                            <Type className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
-                            <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider">
-                              {hudMode === 'off' && 'HUD OFF'}
-                              {hudMode === 'on' && 'HUD ON'}
-                              {hudMode === 'editor_off' && 'EDITOR OFF'}
-                              {hudMode === 'editor_on' && 'HUD + EDIT ON'}
-                            </span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Center Controls with 10s Skips in Fullscreen (Extra compact on mobile) */}
-                  <div className="absolute inset-0 m-auto w-fit h-fit flex items-center justify-center gap-2.5 sm:gap-8 pointer-events-auto z-20">
-                    {isFullscreen && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          seek(Math.max(0, smoothTime - 10));
-                        }}
-                        className="w-7 h-7 sm:w-12 sm:h-12 bg-black/60 text-white rounded-full flex items-center justify-center hover:bg-white/10 hover:text-cyan-400 hover:border-cyan-500/30 active:scale-90 transition-all border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.6)] cursor-pointer group"
-                        title="Backward 10 Seconds"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-gray-300 group-hover:text-cyan-400 transition-colors" />
-                      </button>
-                    )}
-
-                    <button 
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); togglePlay(); }} 
-                      className={cn(
-                        "bg-white rounded-full flex items-center justify-center text-black hover:scale-105 active:scale-95 transition-all shadow-[0_0_15px_rgba(255,255,255,0.4)] cursor-pointer",
-                        isFullscreen 
-                          ? "w-9 h-9 sm:w-16 sm:h-16" 
-                          : "w-12 h-12 sm:w-16 sm:h-16"
-                      )}
-                    >
-                      {isPlaying ? (
-                        <Pause className={cn("fill-current", isFullscreen ? "w-4 h-4 sm:w-8 sm:h-8" : "w-6 h-6 sm:w-8 sm:h-8")} />
-                      ) : (
-                        <Play className={cn("fill-current ml-0.5", isFullscreen ? "w-4 h-4 sm:w-8 sm:h-8" : "w-6 h-6 sm:w-8 sm:h-8")} />
-                      )}
-                    </button>
-
-                    {isFullscreen && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          seek(Math.min(actualDuration, smoothTime + 10));
-                        }}
-                        className="w-7 h-7 sm:w-12 sm:h-12 bg-black/60 text-white rounded-full flex items-center justify-center hover:bg-white/10 hover:text-cyan-400 hover:border-cyan-500/30 active:scale-90 transition-all border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.6)] cursor-pointer group"
-                        title="Forward 10 Seconds"
-                      >
-                        <RotateCw className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-gray-300 group-hover:text-cyan-400 transition-colors" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Bottom Bar */}
-                  <div className="flex flex-col gap-2 pointer-events-auto w-full">
-                    <div className="flex items-center justify-between px-1">
-                      <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(smoothTime)}</span>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(actualDuration)}</span>
+                  {isFullscreen ? (
+                    isFullscreenLocked ? (
+                      /* Locked MX Player Overlay: Only Unlock Button */
+                      <div className="mt-auto flex items-center justify-start pointer-events-auto">
                         <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            changeSpeed();
+                            setIsFullscreenLocked(false);
                           }}
-                          className="flex items-center gap-1 bg-black/30 hover:bg-cyan-950/40 backdrop-blur-sm border border-cyan-500/30 hover:border-cyan-400/60 px-2 py-0.5 rounded text-[10px] font-bold text-cyan-300/90 hover:text-cyan-300 transition-all hover:scale-105 active:scale-95 cursor-pointer"
-                          title="Change Playback Speed"
+                          className="p-2.5 bg-black/65 hover:bg-black/85 text-white border border-white/25 rounded-full backdrop-blur-md shadow-lg cursor-pointer active:scale-95 transition-all"
+                          title="Unlock Controls"
                         >
-                          <Gauge className="w-3 h-3 text-cyan-400" />
-                          <span>{playbackSpeed}x</span>
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleOrientationOrRotate();
-                          }}
-                          className="p-1.5 hover:bg-white/20 hover:text-purple-300 text-white/80 rounded transition-all flex items-center justify-center cursor-pointer"
-                          title={`Rotate Video / Screen (${videoRotation}°)`}
-                        >
-                          <RefreshCw className="w-4 h-4 text-purple-300" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            togglePipPlay();
-                          }}
-                          className="p-1.5 hover:bg-white/20 hover:text-cyan-400 text-white/80 rounded transition-all flex items-center justify-center cursor-pointer"
-                          title="Pop-up Play (Picture-in-Picture)"
-                        >
-                          <PictureInPicture2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleFullscreen();
-                          }}
-                          className="p-1 hover:bg-white/20 hover:text-cyan-400 text-white/80 rounded transition-all flex items-center justify-center cursor-pointer"
-                          title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-                        >
-                          {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                          <Unlock className="w-5 h-5" />
                         </button>
                       </div>
-                    </div>
-                    <div className="relative h-1.5 group/slider">
-                      <input 
-                        type="range"
-                        min={0}
-                        max={actualDuration || 100}
-                        value={smoothTime}
-                        onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => seek(parseFloat(e.target.value))}
-                        className="absolute inset-0 w-full h-full bg-white/20 rounded-full appearance-none cursor-pointer accent-cyan-500 z-10"
-                      />
-                      <div 
-                        className="absolute inset-y-0 left-0 bg-cyan-500 rounded-full pointer-events-none" 
-                        style={{ width: `${(smoothTime / (actualDuration || 1)) * 100}%` }}
-                      />
-                    </div>
-                  </div>
+                    ) : (
+                      /* MX Player Style Fullscreen Controls */
+                      <>
+                        {/* Top Bar: Back + Title + HUD/Rotate/PiP */}
+                        <div className="flex items-center justify-between gap-3 w-full pointer-events-auto bg-gradient-to-b from-black/75 via-black/35 to-transparent -mx-3 -mt-3 sm:-mx-5 sm:-mt-5 px-4 pt-3 pb-5">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleFullscreen();
+                              }}
+                              className="p-1.5 text-white/90 hover:text-white hover:bg-white/15 rounded-full transition-all cursor-pointer shrink-0"
+                              title="Exit Fullscreen"
+                            >
+                              <ArrowLeft className="w-5 h-5" />
+                            </button>
+                            <span className="text-xs sm:text-sm font-semibold text-white truncate drop-shadow">
+                              {projects.find((p) => p.id === activeProjectId)?.name || 'AFXSUBS Player'}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setHudMode((prev) => {
+                                  if (prev === 'editor_on') return 'off';
+                                  if (prev === 'off') return 'on';
+                                  if (prev === 'on') return 'editor_off';
+                                  if (prev === 'editor_off') return 'editor_on';
+                                  return 'editor_on';
+                                });
+                              }}
+                              className={cn(
+                                "flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold text-[10px] sm:text-[11px] backdrop-blur-md border transition-all cursor-pointer active:scale-95",
+                                hudMode === 'off' && "bg-black/60 text-zinc-300 border-white/20",
+                                hudMode === 'on' && "bg-cyan-600/90 text-white border-cyan-400/40",
+                                hudMode === 'editor_off' && "bg-amber-600/90 text-white border-amber-400/40",
+                                hudMode === 'editor_on' && "bg-emerald-600/90 text-white border-emerald-400/40"
+                              )}
+                              title="Toggle HUD Mode"
+                            >
+                              <Type className="w-3.5 h-3.5 text-white" />
+                              <span className="font-mono uppercase tracking-wider">
+                                {hudMode === 'off' && 'HUD OFF'}
+                                {hudMode === 'on' && 'HUD ON'}
+                                {hudMode === 'editor_off' && 'EDITOR OFF'}
+                                {hudMode === 'editor_on' && 'HUD + EDIT'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleOrientationOrRotate();
+                              }}
+                              className="p-2 hover:bg-white/15 text-white/90 rounded-full transition-all cursor-pointer"
+                              title={`Rotate (${videoRotation}°)`}
+                            >
+                              <RefreshCw className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                togglePipPlay();
+                              }}
+                              className="p-2 hover:bg-white/15 text-white/90 rounded-full transition-all cursor-pointer"
+                              title="Pop-up Play (PiP)"
+                            >
+                              <PictureInPicture2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Bottom MX Player Bar: Seekbar + Lock / -10s / Play / +10s / Speed / Exit */}
+                        <div className="flex flex-col gap-2.5 pointer-events-auto w-full bg-gradient-to-t from-black/85 via-black/45 to-transparent -mx-3 -mb-3 sm:-mx-5 sm:-mb-5 px-4 pb-3 pt-6">
+                          {/* Seekbar Row */}
+                          <div className="flex items-center gap-3 w-full">
+                            <span className="text-[11px] font-mono font-semibold text-white/90 tabular-nums shrink-0">
+                              {formatTime(smoothTime)}
+                            </span>
+                            <div className="relative flex-1 h-1.5 group/slider">
+                              <input
+                                type="range"
+                                min={0}
+                                max={actualDuration || 100}
+                                value={smoothTime}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => seek(parseFloat(e.target.value))}
+                                className="absolute inset-0 w-full h-full bg-white/25 rounded-full appearance-none cursor-pointer accent-cyan-400 z-10"
+                              />
+                              <div
+                                className="absolute inset-y-0 left-0 bg-cyan-400 rounded-full pointer-events-none"
+                                style={{ width: `${(smoothTime / (actualDuration || 1)) * 100}%` }}
+                              />
+                            </div>
+                            <span className="text-[11px] font-mono font-semibold text-white/80 tabular-nums shrink-0">
+                              {formatTime(actualDuration)}
+                            </span>
+                          </div>
+
+                          {/* Bottom Action Controls Row */}
+                          <div className="flex items-center justify-between w-full">
+                            {/* Left: Screen Lock */}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setIsFullscreenLocked(true);
+                              }}
+                              className="p-2 text-white/85 hover:text-white hover:bg-white/15 rounded-full transition-all cursor-pointer"
+                              title="Lock Screen"
+                            >
+                              <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
+                            </button>
+
+                            {/* Center: -10s / Play-Pause / +10s */}
+                            <div className="flex items-center gap-5 sm:gap-8">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  seek(Math.max(0, smoothTime - 10));
+                                }}
+                                className="p-2 text-white/90 hover:text-white hover:bg-white/15 rounded-full transition-all active:scale-90 cursor-pointer"
+                                title="Backward 10s"
+                              >
+                                <RotateCcw className="w-5 h-5 sm:w-6 sm:h-6" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  togglePlay();
+                                }}
+                                className="w-11 h-11 sm:w-13 sm:h-13 rounded-full border-2 border-white/90 bg-black/35 hover:bg-white/15 text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer shadow-lg"
+                                title={isPlaying ? "Pause" : "Play"}
+                              >
+                                {isPlaying ? (
+                                  <Pause className="w-5 h-5 sm:w-6 sm:h-6 fill-current" />
+                                ) : (
+                                  <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-current ml-0.5" />
+                                )}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  seek(Math.min(actualDuration, smoothTime + 10));
+                                }}
+                                className="p-2 text-white/90 hover:text-white hover:bg-white/15 rounded-full transition-all active:scale-90 cursor-pointer"
+                                title="Forward 10s"
+                              >
+                                <RotateCw className="w-5 h-5 sm:w-6 sm:h-6" />
+                              </button>
+                            </div>
+
+                            {/* Right: Speed + Exit Fullscreen */}
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  changeSpeed();
+                                }}
+                                className="px-2.5 py-1 bg-white/10 hover:bg-white/20 border border-white/20 rounded-full text-[11px] font-bold text-white cursor-pointer transition-all"
+                                title="Playback Speed"
+                              >
+                                {playbackSpeed}x
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleFullscreen();
+                                }}
+                                className="p-2 text-white/85 hover:text-white hover:bg-white/15 rounded-full transition-all cursor-pointer"
+                                title="Exit Fullscreen"
+                              >
+                                <Minimize2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    )
+                  ) : (
+                    <>
+                      {/* Normal Non-Fullscreen Controls */}
+                      <div className="flex items-start justify-end w-full pointer-events-auto px-1 sm:px-2 min-h-[32px] gap-2" />
+
+                      <div className="absolute inset-0 m-auto w-fit h-fit flex items-center justify-center gap-2.5 sm:gap-8 pointer-events-auto z-20">
+                        <button 
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); togglePlay(); }} 
+                          className="w-12 h-12 sm:w-16 sm:h-16 bg-white rounded-full flex items-center justify-center text-black hover:scale-105 active:scale-95 transition-all shadow-[0_0_15px_rgba(255,255,255,0.4)] cursor-pointer"
+                        >
+                          {isPlaying ? (
+                            <Pause className="w-6 h-6 sm:w-8 sm:h-8 fill-current" />
+                          ) : (
+                            <Play className="w-6 h-6 sm:w-8 sm:h-8 fill-current ml-0.5" />
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Bottom Bar */}
+                      <div className="flex flex-col gap-2 pointer-events-auto w-full">
+                        <div className="flex items-center justify-between px-1">
+                          <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(smoothTime)}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(actualDuration)}</span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                changeSpeed();
+                              }}
+                              className="flex items-center gap-1 bg-black/30 hover:bg-cyan-950/40 backdrop-blur-sm border border-cyan-500/30 hover:border-cyan-400/60 px-2 py-0.5 rounded text-[10px] font-bold text-cyan-300/90 hover:text-cyan-300 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                              title="Change Playback Speed"
+                            >
+                              <Gauge className="w-3 h-3 text-cyan-400" />
+                              <span>{playbackSpeed}x</span>
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleOrientationOrRotate();
+                              }}
+                              className="p-1.5 hover:bg-white/20 hover:text-purple-300 text-white/80 rounded transition-all flex items-center justify-center cursor-pointer"
+                              title={`Rotate Video / Screen (${videoRotation}°)`}
+                            >
+                              <RefreshCw className="w-4 h-4 text-purple-300" />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                togglePipPlay();
+                              }}
+                              className="p-1.5 hover:bg-white/20 hover:text-cyan-400 text-white/80 rounded transition-all flex items-center justify-center cursor-pointer"
+                              title="Pop-up Play (Picture-in-Picture)"
+                            >
+                              <PictureInPicture2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleFullscreen();
+                              }}
+                              className="p-1 hover:bg-white/20 hover:text-cyan-400 text-white/80 rounded transition-all flex items-center justify-center cursor-pointer"
+                              title="Enter Fullscreen"
+                            >
+                              <Maximize2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="relative h-1.5 group/slider">
+                          <input 
+                            type="range"
+                            min={0}
+                            max={actualDuration || 100}
+                            value={smoothTime}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => seek(parseFloat(e.target.value))}
+                            className="absolute inset-0 w-full h-full bg-white/20 rounded-full appearance-none cursor-pointer accent-cyan-500 z-10"
+                          />
+                          <div 
+                            className="absolute inset-y-0 left-0 bg-cyan-500 rounded-full pointer-events-none" 
+                            style={{ width: `${(smoothTime / (actualDuration || 1)) * 100}%` }}
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             );
