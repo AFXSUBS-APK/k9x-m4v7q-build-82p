@@ -5538,6 +5538,20 @@ export default function App() {
                                       </div>
                                       <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Exit Full</span>
                                     </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setIsFullscreenMenuOpen(false);
+                                        videoInputRef.current?.click();
+                                      }}
+                                      className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                      <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                        <Video className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                      </div>
+                                      <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Load Video</span>
+                                    </button>
                                   </div>
 
                                   <div className="h-px bg-white/15" />
