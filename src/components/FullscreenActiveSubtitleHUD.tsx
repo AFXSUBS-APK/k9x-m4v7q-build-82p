@@ -68,6 +68,7 @@ const HUDInlineInput = memo(({
   });
 
   const [isDragging, setIsDragging] = useState(false);
+  const [isSymbolsMode, setIsSymbolsMode] = useState(false);
   const dragStartRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number }>({ startX: 0, startY: 0, initialX: 0, initialY: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -121,7 +122,12 @@ const HUDInlineInput = memo(({
   ];
 
   const numRow = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
-  const puncRow = ['\\N', ',', '.', '?', '!'];
+  const symbolRows = [
+    ['!', '@', '#', '$', '%', '^', '&', '*', '(', ')'],
+    ['-', '_', ':', ';', "'", '"', '/', '\\', '~'],
+    ['+', '=', '[', ']', '{', '}', '<', '>', '|']
+  ];
+  const puncRow = ['\\N', ',', '.', '?'];
 
   // Smart Cursor Insertion/Deletion & Smooth Horizontal Scroll Keeping Cursor Centered
   const updateCursorAndScroll = (pos: number) => {
@@ -258,6 +264,8 @@ const HUDInlineInput = memo(({
       }}
       className="fixed bottom-10 left-1/2 -translate-x-1/2 w-[92vw] max-w-[330px] bg-[#11151f]/90 backdrop-blur-xl p-2 rounded-2xl shadow-[0_18px_50px_rgba(0,0,0,0.7)] border border-white/[0.08] z-[99999] pointer-events-auto overflow-hidden"
       onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
     >
@@ -319,10 +327,10 @@ const HUDInlineInput = memo(({
             ))}
           </div>
 
-          {/* Letter Rows */}
-          {(isCaps ? keyRowsCaps : keyRowsLower).map((row, rIdx) => (
+          {/* Letter or Symbols Rows */}
+          {(isSymbolsMode ? symbolRows : (isCaps ? keyRowsCaps : keyRowsLower)).map((row, rIdx) => (
             <div key={rIdx} className="flex items-center justify-center gap-[4px]">
-              {rIdx === 2 && (
+              {rIdx === 2 && !isSymbolsMode && (
                 <button
                   type="button"
                   onClick={handleKeyTouch(() => setIsCaps(prev => !prev))}
@@ -362,8 +370,22 @@ const HUDInlineInput = memo(({
             </div>
           ))}
 
-          {/* Bottom Bar: \N, Punctuation, Wide Space Bar, Save Check */}
+          {/* Bottom Bar: ?123, \N, Comma, Wide Space Bar, Dot, Question, Save Check */}
           <div className="flex items-center gap-[4px] pt-[1px]">
+            <button
+              type="button"
+              onClick={handleKeyTouch(() => setIsSymbolsMode(prev => !prev))}
+              className={cn(
+                "h-6.5 px-2 rounded-md text-[10px] font-bold transition-all active:scale-95 flex items-center justify-center shrink-0",
+                isSymbolsMode
+                  ? "bg-white text-zinc-950"
+                  : "bg-white/[0.1] hover:bg-white/[0.16] text-zinc-200"
+              )}
+              title="Toggle Symbols (?123 / ABC)"
+            >
+              {isSymbolsMode ? 'ABC' : '?123'}
+            </button>
+
             {puncRow.slice(0, 2).map(p => (
               <button
                 key={p}
@@ -731,6 +753,7 @@ export const FullscreenActiveSubtitleHUD: React.FC<FullscreenActiveSubtitleHUDPr
   const [transform, setTransform] = useState(getInitialTransform);
 
   const [isDragging, setIsDragging] = useState(false);
+  const [isSymbolsMode, setIsSymbolsMode] = useState(false);
   const [resizingDir, setResizingDir] = useState<string | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
