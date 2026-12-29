@@ -1312,8 +1312,6 @@ export default function App() {
   const preLongPressSpeedRef = useRef(1);
   const lastVideoTapRef = useRef<number>(0);
   const singleTapTimerRef = useRef<number | null>(null);
-  const [doubleTapPlayFeedback, setDoubleTapPlayFeedback] = useState<'play' | 'pause' | null>(null);
-  const doubleTapFeedbackTimerRef = useRef<number | null>(null);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -5076,15 +5074,7 @@ export default function App() {
                   window.clearTimeout(singleTapTimerRef.current);
                   singleTapTimerRef.current = null;
                 }
-                const willPlay = videoRef.current ? videoRef.current.paused : !isPlaying;
                 togglePlay();
-                setDoubleTapPlayFeedback(willPlay ? 'play' : 'pause');
-                if (doubleTapFeedbackTimerRef.current !== null) {
-                  window.clearTimeout(doubleTapFeedbackTimerRef.current);
-                }
-                doubleTapFeedbackTimerRef.current = window.setTimeout(() => {
-                  setDoubleTapPlayFeedback(null);
-                }, 550);
                 return;
               }
               lastVideoTapRef.current = now;
@@ -5101,25 +5091,6 @@ export default function App() {
             setShowVideoControls(!showVideoControls);
           }}
         >
-          {/* Floating Double-Tap Play/Pause Feedback (XPlayer style) */}
-          <AnimatePresence>
-            {isFullscreen && doubleTapPlayFeedback && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.75 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 1.15 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-                className="absolute inset-0 m-auto w-14 h-14 rounded-full bg-black/45 backdrop-blur-sm border border-white/15 flex items-center justify-center text-white pointer-events-none z-[225]"
-              >
-                {doubleTapPlayFeedback === 'play' ? (
-                  <Play className="w-6 h-6 fill-current ml-0.5" />
-                ) : (
-                  <Pause className="w-6 h-6 fill-current" />
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           {/* Floating Long-Press Speed Indicator */}
           {isFullscreen && isLongPressSpeedActive && (
             <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[220] px-3 py-1 rounded-full bg-black/30 border border-white/10 backdrop-blur-sm text-white/90 text-[11px] font-medium flex items-center gap-1.5 pointer-events-none select-none">
