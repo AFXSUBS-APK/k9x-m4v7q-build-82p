@@ -327,12 +327,12 @@ const SubtitleRow = memo(({
                 onChange={val => onUpdateEnd(idx, val)} 
               />
             </div>
-            <span className="text-[10.5px] font-medium text-[#98a2b3] bg-white/[0.04] border border-white/[0.06] px-1.5 py-0.5 rounded-md truncate max-w-[110px]">
+            <span className="text-[9.5px] leading-none font-medium text-[#98a2b3] bg-white/[0.04] border border-white/[0.06] px-1.5 py-0.5 rounded-md truncate max-w-[110px]">
               {sub.style}
             </span>
             {sub.actor?.trim() && (
               <span
-                className="text-[10.5px] font-semibold text-cyan-300 truncate max-w-[90px]"
+                className="text-[9.5px] leading-none font-semibold text-cyan-300 truncate max-w-[90px]"
                 title={`Character: ${sub.actor}`}
               >
                 · {sub.actor}
@@ -4871,7 +4871,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-zinc-100 truncate">{proj.name}</div>
-                          <div className="text-[10.5px] text-zinc-500 mt-0.5">
+                          <div className="text-[9.5px] leading-none text-zinc-500 mt-0.5">
                             {proj.lineCount || 0} lines · {proj.updatedAt ? new Date(proj.updatedAt).toLocaleDateString() : 'Saved'}
                           </div>
                         </div>
@@ -5146,7 +5146,7 @@ export default function App() {
                       className={cn("w-full h-full transition-all opacity-55", finalFit)}
                     />
                     <div className="absolute inset-0 bg-black/45 pointer-events-none" />
-                    <span className="absolute top-2.5 left-2.5 z-30 text-[10.5px] font-semibold border border-white/15 bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-full text-white/90 pointer-events-none">
+                    <span className="absolute top-2.5 left-2.5 z-30 text-[9.5px] leading-none font-semibold border border-white/15 bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-full text-white/90 pointer-events-none">
                       Preview Mode
                     </span>
                     <button 
@@ -5401,7 +5401,7 @@ export default function App() {
                                       <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
                                         <PictureInPicture2 className="w-4 h-4 text-white" strokeWidth={1.6} />
                                       </div>
-                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">Pop-up Play</span>
+                                      <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Pop-up Play</span>
                                     </button>
 
                                     <button
@@ -5424,7 +5424,7 @@ export default function App() {
                                       )}>
                                         <Type className="w-4 h-4" strokeWidth={1.6} />
                                       </div>
-                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">
+                                      <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">
                                         {hudMode === 'off' && 'HUD OFF'}
                                         {hudMode === 'on' && 'HUD ON'}
                                         {hudMode === 'editor_off' && 'EDITOR OFF'}
@@ -5442,7 +5442,7 @@ export default function App() {
                                       <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
                                         <RefreshCw className="w-4 h-4 text-white" strokeWidth={1.6} />
                                       </div>
-                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">Rotate</span>
+                                      <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Rotate</span>
                                     </button>
 
                                     <button
@@ -5464,7 +5464,7 @@ export default function App() {
                                       )}>
                                         {isMuted ? <VolumeX className="w-4 h-4" strokeWidth={1.6} /> : <Volume2 className="w-4 h-4" strokeWidth={1.6} />}
                                       </div>
-                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">{isMuted ? 'Unmute' : 'Mute'}</span>
+                                      <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">{isMuted ? 'Unmute' : 'Mute'}</span>
                                     </button>
 
                                     <button
@@ -5478,7 +5478,7 @@ export default function App() {
                                       <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
                                         <Lock className="w-4 h-4 text-white" strokeWidth={1.6} />
                                       </div>
-                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">Lock</span>
+                                      <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Lock</span>
                                     </button>
 
                                     <button
@@ -5489,7 +5489,7 @@ export default function App() {
                                       <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
                                         <Crop className="w-4 h-4 text-white" strokeWidth={1.6} />
                                       </div>
-                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">Fit ({videoFitOption.toUpperCase()})</span>
+                                      <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Fit ({videoFitOption.toUpperCase()})</span>
                                     </button>
 
                                     <button
@@ -5503,7 +5503,7 @@ export default function App() {
                                       <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
                                         <Minimize2 className="w-4 h-4 text-white" strokeWidth={1.6} />
                                       </div>
-                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">Exit Full</span>
+                                      <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Exit Full</span>
                                     </button>
                                   </div>
 
@@ -5521,7 +5521,7 @@ export default function App() {
                                         <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
                                           <Gauge className="w-4 h-4 text-white" strokeWidth={1.6} />
                                         </div>
-                                        <span className="text-[10.5px] text-white/90 text-center leading-tight">Speed ({playbackSpeed}x)</span>
+                                        <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Speed ({playbackSpeed}x)</span>
                                       </button>
 
                                       <button
@@ -5532,7 +5532,7 @@ export default function App() {
                                         <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
                                           <ZoomOut className="w-4 h-4 text-white" strokeWidth={1.6} />
                                         </div>
-                                        <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub -10%</span>
+                                        <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Sub -10%</span>
                                       </button>
 
                                       <button
@@ -5543,7 +5543,7 @@ export default function App() {
                                         <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
                                           <ZoomIn className="w-4 h-4 text-white" strokeWidth={1.6} />
                                         </div>
-                                        <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub +10%</span>
+                                        <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Sub +10%</span>
                                       </button>
 
                                       <button
@@ -5554,7 +5554,7 @@ export default function App() {
                                         <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
                                           <RotateCcw className="w-4 h-4 text-white" strokeWidth={1.6} />
                                         </div>
-                                        <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub {Math.round(subScale * 100)}%</span>
+                                        <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Sub {Math.round(subScale * 100)}%</span>
                                       </button>
                                     </div>
                                   </div>
@@ -6093,28 +6093,28 @@ export default function App() {
                 <button
                   type="button"
                   onClick={addSubtitle}
-                  className="min-w-[54px] h-[40px] px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span className="text-[10.5px] font-bold whitespace-nowrap">Add Line</span>
+                  <span className="text-[9.5px] leading-none font-bold whitespace-nowrap">Add Line</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setShowTReplaceModal(true)}
-                  className="min-w-[54px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
                 >
                   <ClipboardPaste className="w-4 h-4 text-orange-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">T Replace</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">T Replace</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsBatchEditorOpen(true)}
-                  className="min-w-[54px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
                 >
                   <Wand2 className="w-4 h-4 text-cyan-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Batch Edit</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Batch Edit</span>
                 </button>
 
                 <button
@@ -6124,25 +6124,25 @@ export default function App() {
                     setDualPaneMode(!dualPaneMode);
                   }}
                   className={cn(
-                    "min-w-[54px] h-[40px] px-2 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer",
+                    "min-w-[54px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer",
                     dualPaneMode
                       ? "bg-cyan-500/20 border-cyan-400/50 text-cyan-300"
                       : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
                   )}
                 >
                   <Columns className="w-4 h-4" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Dual</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Dual</span>
                 </button>
 
                 {dualPaneMode && (
                   <button
                     type="button"
                     onClick={() => setIsDualCompareOptionsOpen(true)}
-                    className="min-w-[54px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+                    className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
                     title="Dual Compare Options & Add Files"
                   >
                     <SlidersHorizontal className="w-4 h-4 text-cyan-300" />
-                    <span className="text-[10.5px] font-semibold whitespace-nowrap">
+                    <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">
                       Dual Opts{referenceTracks.length > 0 ? ` (${referenceTracks.length})` : ''}
                     </span>
                   </button>
@@ -6152,14 +6152,14 @@ export default function App() {
                   type="button"
                   onClick={() => setShowDialogueSearchBar(prev => !prev)}
                   className={cn(
-                    "min-w-[54px] h-[40px] px-2 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer",
+                    "min-w-[54px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer",
                     showDialogueSearchBar || dialogueSearchQuery
                       ? "bg-cyan-500/20 border-cyan-400/50 text-cyan-300"
                       : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
                   )}
                 >
                   <Search className="w-4 h-4" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Find</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Find</span>
                 </button>
               </>
             )}
@@ -6169,69 +6169,69 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => seek(Math.max(0, currentTime - 10))}
-                  className="min-w-[52px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[52px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">-10s</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">-10s</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => togglePlay()}
-                  className="min-w-[52px] h-[40px] px-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/45 text-blue-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[52px] h-[44px] px-2.5 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/45 text-blue-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">{isPlaying ? 'Pause' : 'Play'}</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">{isPlaying ? 'Pause' : 'Play'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => seek(Math.min(actualDuration, currentTime + 10))}
-                  className="min-w-[52px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[52px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <RotateCw className="w-4 h-4" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">+10s</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">+10s</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={changeSpeed}
-                  className="min-w-[52px] h-[40px] px-2 rounded-lg bg-cyan-500/12 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[52px] h-[44px] px-2.5 rounded-lg bg-cyan-500/12 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <Gauge className="w-4 h-4" />
-                  <span className="text-[10.5px] font-bold whitespace-nowrap">{playbackSpeed}x</span>
+                  <span className="text-[9.5px] leading-none font-bold whitespace-nowrap">{playbackSpeed}x</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setShowTimeShiftModal(true)}
-                  className="min-w-[58px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[58px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <Clock className="w-4 h-4 text-indigo-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Shift Times</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Shift Times</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setShowAegisubWaveform((prev) => !prev)}
                   className={cn(
-                    "min-w-[58px] h-[40px] px-2 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
+                    "min-w-[58px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
                     showAegisubWaveform
                       ? "bg-cyan-500/20 border-cyan-400/50 text-cyan-300"
                       : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
                   )}
                 >
                   <Activity className="w-4 h-4" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">{showAegisubWaveform ? 'Wave ON' : 'Waveform'}</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">{showAegisubWaveform ? 'Wave ON' : 'Waveform'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsAutomationModalOpen(true)}
-                  className="min-w-[58px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[58px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <Wand2 className="w-4 h-4 text-purple-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Auto</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Auto</span>
                 </button>
               </>
             )}
@@ -6242,14 +6242,14 @@ export default function App() {
                   type="button"
                   onClick={() => setIsTextSizeModalOpen(prev => !prev)}
                   className={cn(
-                    "min-w-[54px] h-[40px] px-2 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
+                    "min-w-[54px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
                     isTextSizeModalOpen
                       ? "bg-cyan-500/20 border-cyan-400/50 text-cyan-300"
                       : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
                   )}
                 >
                   <Type className="w-4 h-4 text-cyan-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Text Size</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Text Size</span>
                 </button>
 
                 <button
@@ -6271,7 +6271,7 @@ export default function App() {
                     setIsDraggingPos(prev => !prev);
                   }}
                   className={cn(
-                    "min-w-[54px] h-[40px] px-2 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
+                    "min-w-[54px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
                     subtitles.length === 0
                       ? "opacity-45 cursor-not-allowed bg-white/[0.03] border-white/[0.06] text-zinc-500"
                       : isDraggingPos
@@ -6280,7 +6280,7 @@ export default function App() {
                   )}
                 >
                   <Move className="w-4 h-4 text-cyan-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Drag Pos</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Drag Pos</span>
                 </button>
 
                 <button
@@ -6292,10 +6292,10 @@ export default function App() {
                     }
                     setIsAssFxModalOpen(true);
                   }}
-                  className="min-w-[54px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4 text-fuchsia-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">FX Library</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">FX Library</span>
                 </button>
 
                 <button
@@ -6311,14 +6311,14 @@ export default function App() {
                     if (targetSub) handleCopySubtitleStyle(targetSub);
                   }}
                   className={cn(
-                    "min-w-[54px] h-[40px] px-2 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer disabled:opacity-40",
+                    "min-w-[54px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer disabled:opacity-40",
                     styleCopyFeedbackId !== null
                       ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
                       : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
                   )}
                 >
                   {styleCopyFeedbackId !== null ? <Check className="w-4 h-4" /> : <Paintbrush className="w-4 h-4 text-cyan-400" />}
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">{styleCopyFeedbackId !== null ? 'Copied' : 'Copy Style'}</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">{styleCopyFeedbackId !== null ? 'Copied' : 'Copy Style'}</span>
                 </button>
 
                 {copiedSubtitleStyle && (
@@ -6334,15 +6334,15 @@ export default function App() {
                         }
                         handleApplyCopiedStyleToIndex(targetIdx);
                       }}
-                      className="min-w-[54px] h-[40px] px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                      className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                     >
                       {styleApplyFeedbackId !== null ? <Check className="w-4 h-4" /> : <ClipboardPaste className="w-4 h-4" />}
-                      <span className="text-[10.5px] font-semibold whitespace-nowrap">{styleApplyFeedbackId !== null ? 'Applied' : 'Apply'}</span>
+                      <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">{styleApplyFeedbackId !== null ? 'Applied' : 'Apply'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleClearCopiedStyle}
-                      className="min-w-[40px] h-[40px] px-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-400 hover:text-white flex flex-col items-center justify-center gap-1 shrink-0 cursor-pointer"
+                      className="min-w-[40px] h-[44px] px-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-400 hover:text-white flex flex-col items-center justify-center gap-1 shrink-0 cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                       <span className="text-[10px] font-semibold">Clear</span>
@@ -6354,21 +6354,21 @@ export default function App() {
                   type="button"
                   onClick={() => setIsVideoAspectModalOpen(prev => !prev)}
                   className={cn(
-                    "min-w-[54px] h-[40px] px-2 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
+                    "min-w-[54px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
                     isVideoAspectModalOpen ? "bg-purple-500/20 border-purple-400/50 text-purple-200" : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
                   )}
                 >
                   <Crop className="w-4 h-4 text-purple-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Aspect</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Aspect</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={toggleOrientationOrRotate}
-                  className="min-w-[52px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[52px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <RefreshCw className="w-4 h-4 text-purple-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Rotate {videoRotation > 0 ? `${videoRotation}°` : ''}</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Rotate {videoRotation > 0 ? `${videoRotation}°` : ''}</span>
                 </button>
               </>
             )}
@@ -6378,37 +6378,37 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsAssCodeModalOpen(true)}
-                  className="min-w-[54px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <Code2 className="w-4 h-4 text-cyan-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">ASS Code</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">ASS Code</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => { setAegisubSuiteInitialTab('formats'); setIsAegisubSuiteOpen(true); }}
-                  className="min-w-[54px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <img src={getAegisubIcon('options_button', 24)} alt="" className="w-4 h-4 shrink-0" draggable={false} />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Suite</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Suite</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => { setAegisubSuiteInitialTab('spellcheck'); setIsAegisubSuiteOpen(true); }}
-                  className="min-w-[54px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <img src={getAegisubIcon('spellcheck_toolbutton', 24)} alt="" className="w-4 h-4 shrink-0" draggable={false} />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Spell</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Spell</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsGeometryModalOpen(true)}
-                  className="min-w-[54px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <Crosshair className="w-4 h-4 text-amber-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Geometry</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Geometry</span>
                 </button>
 
                 <button
@@ -6419,15 +6419,15 @@ export default function App() {
                     setIsAegisubGridMode(nextGrid);
                   }}
                   className={cn(
-                    "min-w-[52px] h-[40px] px-2 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
+                    "min-w-[52px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
                     !dualPaneMode && isAegisubGridMode ? "bg-purple-500/20 border-purple-400/50 text-purple-200" : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
                   )}
                 >
                   <LayoutGrid className="w-4 h-4" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Grid</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Grid</span>
                 </button>
 
-                <div className="h-[40px] px-2 rounded-lg bg-[#070a10] border border-white/[0.08] flex items-center gap-2 shrink-0">
+                <div className="h-[44px] px-2.5 rounded-lg bg-[#070a10] border border-white/[0.08] flex items-center gap-2 shrink-0">
                   <div className="flex flex-col items-center">
                     <span className="text-[8.5px] text-zinc-500 font-bold font-mono">PRX</span>
                     <input type="number" value={playResX} onChange={e => setPlayResX(Number(e.target.value) || 1280)} className="w-10 bg-transparent text-[11px] font-mono font-bold text-cyan-300 outline-none text-center tabular-nums" />
@@ -6446,38 +6446,38 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => downloadFile('ass')}
-                  className="min-w-[60px] h-[40px] px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[60px] h-[44px] px-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  <span className="text-[10.5px] font-bold whitespace-nowrap">Save .ASS</span>
+                  <span className="text-[9.5px] leading-none font-bold whitespace-nowrap">Save .ASS</span>
                 </button>
 
                 <button
                   type="button"
                   disabled={isSendingTelegram}
                   onClick={() => { void sendCurrentProjectToTelegram(); }}
-                  className="min-w-[64px] h-[40px] px-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer disabled:opacity-50"
+                  className="min-w-[64px] h-[44px] px-2.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer disabled:opacity-50"
                 >
                   {isSendingTelegram ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  <span className="text-[10.5px] font-bold whitespace-nowrap">{isSendingTelegram ? 'Sending...' : 'Telegram'}</span>
+                  <span className="text-[9.5px] leading-none font-bold whitespace-nowrap">{isSendingTelegram ? 'Sending...' : 'Telegram'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsTelegramModalOpen(true)}
-                  className="min-w-[60px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[60px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <Settings className="w-4 h-4 text-sky-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">TG Setup</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">TG Setup</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => { setFfmpegInitialTab('export'); setIsFFmpegModalOpen(true); }}
-                  className="min-w-[60px] h-[40px] px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="min-w-[60px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <Film className="w-4 h-4 text-emerald-400" />
-                  <span className="text-[10.5px] font-semibold whitespace-nowrap">FFmpeg</span>
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">FFmpeg</span>
                 </button>
               </>
             )}
