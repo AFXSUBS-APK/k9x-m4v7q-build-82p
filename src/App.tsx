@@ -1272,6 +1272,7 @@ export default function App() {
   const [isMuted, setIsMuted] = useState(false);
   const [isInPip, setIsInPip] = useState(false);
   const [isPopupPlay, setIsPopupPlay] = useState(false);
+  const [editorToolTab, setEditorToolTab] = useState<'edit' | 'timing' | 'style' | 'view' | 'pro'>('edit');
   const [popupWidth, setPopupWidth] = useState<number>(() => {
     if (typeof window === 'undefined') return 280;
     return Math.min(280, Math.max(200, window.innerWidth - 24));
@@ -4068,7 +4069,7 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <PWAInstallButton variant="header" />
+          {!Capacitor.isNativePlatform() && <PWAInstallButton variant="header" />}
           {firebaseUser ? (
             <div className="flex items-center gap-2">
               {isOwnerEmail(firebaseUser.email) && (
@@ -4500,8 +4501,8 @@ export default function App() {
             : currentView === 'words'
               ? "gap-3 sm:gap-6 p-0 sm:p-2 w-full max-w-none"
               : currentView === 'home'
-                ? "gap-3 sm:gap-6 px-3.5 sm:px-6 py-4 max-w-6xl"
-                : "gap-3 sm:gap-6 px-3 sm:px-4 py-3 sm:py-4 max-w-4xl pb-[max(2rem,env(safe-area-inset-bottom))]"
+                ? "gap-3 sm:gap-5 px-3.5 sm:px-6 pt-3 pb-24 max-w-6xl"
+                : "gap-3 sm:gap-6 px-3 sm:px-4 py-3 sm:py-4 max-w-4xl pb-[max(5.5rem,env(safe-area-inset-bottom))]"
         )}>
         {currentView === 'words' && (
           <WordDictionaryManager 
@@ -4523,9 +4524,9 @@ export default function App() {
               className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-[340px] sm:w-[620px] h-[240px] sm:h-[320px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(99,102,241,0.16)_0%,rgba(56,189,248,0.08)_42%,transparent_72%)] blur-2xl"
             />
 
-            {/* Hero Logo & Tagline */}
-            <div className="relative z-10 mb-11 sm:mb-16 flex flex-col items-center text-center max-w-2xl mx-auto px-2">
-              <div className="flex items-center justify-center gap-2.5 sm:gap-3.5 mb-4 select-none">
+            {/* Hero Logo & Tagline (Compact & App-like) */}
+            <div className="relative z-10 mb-6 sm:mb-10 flex flex-col items-center text-center max-w-2xl mx-auto px-2">
+              <div className="flex items-center justify-center gap-2.5 sm:gap-3.5 mb-2.5 select-none">
                 <motion.span
                   initial={{ opacity: 0, x: -24, filter: "blur(6px)" }}
                   animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
@@ -4534,7 +4535,7 @@ export default function App() {
                   whileTap={{ scale: 0.94 }}
                   className="inline-block cursor-pointer"
                 >
-                  <span className="inline-block home-hero-afx-live text-[36px] sm:text-[52px] md:text-[64px] font-extrabold tracking-[-0.025em] leading-none">
+                  <span className="inline-block home-hero-afx-live text-[32px] sm:text-[48px] md:text-[58px] font-extrabold tracking-[-0.025em] leading-none">
                     AFX
                   </span>
                 </motion.span>
@@ -4550,7 +4551,7 @@ export default function App() {
                   whileTap={{ scale: 0.94 }}
                   className="inline-block cursor-pointer"
                 >
-                  <span className="inline-block home-hero-subs-live text-[36px] sm:text-[52px] md:text-[64px] font-extrabold tracking-[-0.025em] leading-none">
+                  <span className="inline-block home-hero-subs-live text-[32px] sm:text-[48px] md:text-[58px] font-extrabold tracking-[-0.025em] leading-none">
                     SUBS
                   </span>
                 </motion.span>
@@ -4560,10 +4561,54 @@ export default function App() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="home-tagline-wave text-[13.5px] sm:text-[15px] font-medium max-w-[300px] sm:max-w-[430px] mx-auto leading-[1.6] [text-wrap:balance]"
+                className="home-tagline-wave text-[12.5px] sm:text-[14.5px] font-medium max-w-[310px] sm:max-w-[430px] mx-auto leading-[1.5] [text-wrap:balance]"
               >
                 Typeset, time, and animate custom karaoke and subtitle graphics with <span className="whitespace-nowrap home-accent-cyan font-semibold">real-time</span> hardware-accelerated preview.
               </motion.p>
+            </div>
+
+            {/* Quick Studio Shortcuts (App-style 4-tile row) */}
+            <div className="relative z-10 grid grid-cols-4 gap-2.5 w-full max-w-[440px] md:max-w-5xl mx-auto mb-5">
+              <button
+                type="button"
+                onClick={() => setCurrentView('fonts')}
+                className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] rounded-2xl py-2.5 px-2 flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+              >
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/12 text-cyan-300 flex items-center justify-center">
+                  <Type className="w-4 h-4" />
+                </div>
+                <span className="text-[11px] font-semibold text-zinc-200">Fonts</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentView('style-texts')}
+                className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] rounded-2xl py-2.5 px-2 flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+              >
+                <div className="w-8 h-8 rounded-xl bg-purple-500/12 text-purple-300 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <span className="text-[11px] font-semibold text-zinc-200">Styles</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentView('words')}
+                className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] rounded-2xl py-2.5 px-2 flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+              >
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/12 text-emerald-300 flex items-center justify-center">
+                  <BookOpen className="w-4 h-4" />
+                </div>
+                <span className="text-[11px] font-semibold text-zinc-200">Words</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsTelegramModalOpen(true)}
+                className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] rounded-2xl py-2.5 px-2 flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+              >
+                <div className="w-8 h-8 rounded-xl bg-sky-500/12 text-sky-300 flex items-center justify-center">
+                  <Send className="w-4 h-4" />
+                </div>
+                <span className="text-[11px] font-semibold text-zinc-200">Telegram</span>
+              </button>
             </div>
 
             {/* Action Cards */}
@@ -4805,6 +4850,44 @@ export default function App() {
                 </div>
               </motion.button>
             </div>
+
+            {/* Recent Projects Strip right on Home */}
+            {projects.length > 0 && (
+              <div className="relative z-10 w-full max-w-[440px] md:max-w-5xl mx-auto mt-6">
+                <div className="flex items-center justify-between mb-2.5 px-1">
+                  <span className="text-sm font-bold text-white">Recent Projects</span>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('dashboard')}
+                    className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                  >
+                    See all ({projects.length}) →
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {projects.slice(0, 3).map((proj) => (
+                    <div
+                      key={proj.id}
+                      onClick={() => setCurrentView('dashboard')}
+                      className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-all"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-9 rounded-xl bg-cyan-500/12 border border-cyan-500/25 text-cyan-300 text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                          ASS
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-zinc-100 truncate">{proj.name}</div>
+                          <div className="text-[10.5px] text-zinc-500 mt-0.5">
+                            {proj.lineCount || 0} lines · {proj.updatedAt ? new Date(proj.updatedAt).toLocaleDateString() : 'Saved'}
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowUpRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
         
@@ -5948,254 +6031,248 @@ export default function App() {
           onChangeZoom={(zoom) => setVideoZoom(zoom)}
         />
 
-        {/* Toolbar */}
-        <section className="relative z-10 afx-studio-header border-y border-white/[0.08] flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto touch-pan-x scrollbar-none scroll-smooth whitespace-nowrap outline-none px-2.5 sm:px-3.5 min-h-[54px] sm:min-h-[58px] w-full shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
-          
-          {/* Menu button */}
-          <button onClick={() => setIsSidebarOpen(true)} className="relative z-10 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.09] rounded-xl shrink-0 transition-all border border-white/[0.06] hover:border-white/[0.14] cursor-pointer">
-            <Menu className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover:text-white transition-colors" />
-          </button>
-          
+        {/* Toolbar (Clean 2-Tier App Layout: Playback Bar + Categorized Tools Dock) */}
+        <section className="relative z-10 afx-studio-header border-y border-white/[0.08] flex flex-col w-full shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
+          {/* Tier 1: Always-visible Playback & Quick Actions */}
+          <div className="flex items-center justify-between gap-1.5 px-2.5 sm:px-3.5 py-2 overflow-x-auto touch-pan-x scrollbar-none">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button onClick={() => setIsSidebarOpen(true)} className="w-9 h-9 flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.09] rounded-xl shrink-0 transition-all border border-white/[0.06] cursor-pointer" title="Menu">
+                <Menu className="w-4 h-4 text-gray-300" />
+              </button>
+              <button onClick={() => seek(Math.max(0, currentTime - 10))} className="w-9 h-9 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-xl shrink-0 transition-all cursor-pointer" title="Rewind 10s">
+                <RotateCcw className="w-4 h-4 text-gray-300" />
+              </button>
+              <button
+                onClick={() => togglePlay()}
+                className="w-9 h-9 flex items-center justify-center bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 rounded-xl shrink-0 transition-all shadow-[0_0_16px_rgba(59,130,246,0.3)] border border-blue-400/50 active:scale-95 cursor-pointer"
+                title="Play / Pause"
+              >
+                {isPlaying ? <Pause className="w-4 h-4 text-white" /> : <Play className="w-4 h-4 text-white ml-0.5" />}
+              </button>
+              <button onClick={() => seek(Math.min(actualDuration, currentTime + 10))} className="w-9 h-9 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-xl shrink-0 transition-all cursor-pointer" title="Forward 10s">
+                <RotateCw className="w-4 h-4 text-gray-300" />
+              </button>
+              <button
+                onClick={changeSpeed}
+                className="h-9 px-2.5 bg-cyan-500/10 hover:bg-cyan-500/20 rounded-xl shrink-0 transition-all border border-cyan-500/20 flex items-center justify-center gap-1 cursor-pointer"
+                title="Playback Speed"
+              >
+                <Gauge className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="text-[11px] font-bold text-cyan-400">{playbackSpeed}x</span>
+              </button>
+            </div>
 
-          {/* Seek Backward 10s */}
-          <button onClick={() => {
-            seek(Math.max(0, currentTime - 10));
-          }} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-xl shrink-0 transition-all hover:shadow-[0_0_15px_rgba(255,255,255,0.1)] border border-transparent hover:border-white/10">
-            <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 hover:text-white transition-colors" />
-          </button>
-
-          {/* Play/Pause */}
-          <button 
-            onClick={() => {
-              togglePlay();
-            }} 
-            className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 rounded-xl shrink-0 transition-all shadow-[0_0_20px_rgba(59,130,246,0.3)] hover:shadow-[0_0_30px_rgba(59,130,246,0.5)] border border-blue-400/50 hover:scale-105 active:scale-95"
-          >
-            {isPlaying ? <Pause className="w-4 h-4 sm:w-5 sm:h-5 font-bold text-white drop-shadow-md" /> : <Play className="w-4 h-4 sm:w-5 sm:h-5 font-bold text-white drop-shadow-md ml-0.5" />}
-          </button>
-
-          {/* Seek Forward 10s */}
-          <button onClick={() => {
-            seek(Math.min(actualDuration, currentTime + 10));
-          }} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-xl shrink-0 transition-all hover:shadow-[0_0_15px_rgba(255,255,255,0.1)] border border-transparent hover:border-white/10">
-            <RotateCw className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 hover:text-white transition-colors" />
-          </button>
-
-          {/* Speed Toggle */}
-          <button 
-            onClick={changeSpeed}
-            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 bg-cyan-500/10 hover:bg-cyan-500/20 rounded-xl shrink-0 transition-all border border-cyan-500/20 hover:border-cyan-500/40 hover:shadow-[0_0_15px_rgba(6,182,212,0.2)] flex items-center justify-center gap-1 sm:gap-2"
-          >
-            <Gauge className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-400" />
-            <span className="text-[10px] sm:text-xs font-bold text-cyan-400 tracking-wide">{playbackSpeed}x</span>
-          </button>
-
-
-          {/* Resolutions */}
-          <div className="relative z-10 flex items-center gap-1.5 h-9 sm:h-11 shrink-0">
-             <div className="flex items-center gap-1.5 h-full px-2.5 bg-[#070a10] rounded-xl border border-white/[0.08] focus-within:border-cyan-400/50 transition-all group">
-               <span className="text-[9px] text-zinc-500 font-bold font-mono tracking-wider group-focus-within:text-cyan-400 transition-colors">PRX</span>
-               <input type="number" value={playResX} onChange={e => setPlayResX(Number(e.target.value) || 1280)} className="w-10 bg-transparent text-xs font-mono font-bold text-cyan-300 focus:text-white outline-none text-center tabular-nums" />
-             </div>
-             <div className="flex items-center gap-1.5 h-full px-2.5 bg-[#070a10] rounded-xl border border-white/[0.08] focus-within:border-cyan-400/50 transition-all group">
-               <span className="text-[9px] text-zinc-500 font-bold font-mono tracking-wider group-focus-within:text-cyan-400 transition-colors">PRY</span>
-               <input type="number" value={playResY} onChange={e => setPlayResY(Number(e.target.value) || 720)} className="w-10 bg-transparent text-xs font-mono font-bold text-cyan-300 focus:text-white outline-none text-center tabular-nums" />
-             </div>
-          </div>
-
-
-          {/* Sub Size Scale - Icon Only Trigger Button */}
-          <button 
-            type="button"
-            onClick={() => setIsTextSizeModalOpen(prev => !prev)}
-            className={cn(
-              "relative z-10 flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl transition-all shrink-0 border group cursor-pointer",
-              isTextSizeModalOpen
-                ? "bg-cyan-500/25 border-cyan-400/60 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.25)]"
-                : "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 hover:text-cyan-300 border-cyan-500/20 hover:border-cyan-500/40 hover:shadow-[0_0_15px_rgba(6,182,212,0.15)]"
-            )}
-            title={`Subtitle Size (${Math.round(subScale * 100)}%)`}
-          >
-            <Type className="w-4 h-4 sm:w-5 sm:h-5 opacity-90 group-hover:opacity-100 transition-opacity text-cyan-400" />
-          </button>
-
-
-          {/* Aspect Ratio & Video Fit Modal Trigger - Icon Only */}
-          <button
-            type="button"
-            onClick={() => setIsVideoAspectModalOpen(prev => !prev)}
-            className={cn(
-              "relative z-10 flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl transition-all shrink-0 border group cursor-pointer",
-              isVideoAspectModalOpen
-                ? "bg-purple-500/25 border-purple-400/60 text-purple-200 shadow-[0_0_20px_rgba(168,85,247,0.3)]"
-                : "bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 hover:text-purple-300 border-purple-500/25 hover:border-purple-500/40 hover:shadow-[0_0_20px_rgba(168,85,247,0.2)]"
-            )}
-            title={`Video Size & Aspect Ratio (${videoAspectRatio})`}
-          >
-            <Crop className="w-4 h-4 sm:w-5 sm:h-5 text-purple-400 group-hover:scale-110 transition-transform" />
-          </button>
-
-
-          {/* Rotate Button */}
-          <button 
-            type="button"
-            onClick={toggleOrientationOrRotate}
-            className="relative z-10 flex items-center justify-center gap-1.5 h-9 sm:h-11 px-2.5 sm:px-3 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 hover:text-purple-300 rounded-xl transition-all shrink-0 border border-purple-500/20 hover:border-purple-500/40 hover:shadow-[0_0_15px_rgba(168,85,247,0.15)] group cursor-pointer"
-            title={`Rotate Video / Screen (${videoRotation}°)`}
-          >
-            <RefreshCw className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-400 group-hover:rotate-180 transition-transform duration-300" />
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest hidden sm:inline">ROTATE</span>
-            {videoRotation > 0 && (
-              <span className="text-[9px] font-mono font-black text-purple-300 bg-purple-500/20 px-1 rounded">{videoRotation}°</span>
-            )}
-          </button>
-
-
-          {/* T Replace */}
-          <button 
-            onClick={() => setShowTReplaceModal(true)}
-            className="relative z-10 flex items-center justify-center gap-1.5 h-9 sm:h-11 w-9 sm:w-auto sm:px-3 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 hover:text-orange-300 rounded-xl transition-all shrink-0 border border-orange-500/25 hover:border-orange-500/45 hover:shadow-[0_0_15px_rgba(249,115,22,0.15)] cursor-pointer"
-            title="Text Replace"
-          >
-            <ClipboardPaste className="w-4 h-4 text-orange-400" />
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider hidden sm:inline">T Replace</span>
-          </button>
-
-          {/* Find Text */}
-          <div className="relative z-10 flex items-center gap-1.5 h-9 sm:h-11 px-2.5 bg-[#070a10] border border-white/[0.08] focus-within:border-cyan-400/50 rounded-xl shrink-0 transition-all">
-            <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-            <input 
-              type="text" 
-              placeholder="Find text..." 
-              value={dialogueSearchQuery}
-              onChange={(e) => setDialogueSearchQuery(e.target.value)}
-              className="bg-transparent border-none outline-none text-xs text-zinc-100 w-20 sm:w-28 focus:w-28 sm:focus:w-36 transition-all placeholder:text-zinc-500"
-            />
-            {dialogueSearchQuery && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button onClick={addSubtitle} className="w-9 h-9 flex items-center justify-center bg-gradient-to-b from-green-400 to-green-600 hover:from-green-300 hover:to-green-500 rounded-xl shrink-0 transition-all text-white shadow-[0_0_16px_rgba(34,197,94,0.3)] border border-green-400/50 active:scale-95 cursor-pointer" title="Add Subtitle">
+                <Plus className="w-5 h-5 font-bold" />
+              </button>
+              <button onClick={undo} disabled={historyIndex <= 0} className="w-9 h-9 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-xl disabled:opacity-30 shrink-0 transition-all cursor-pointer" title="Undo">
+                <Undo2 className="w-4 h-4 text-gray-300" />
+              </button>
+              <button onClick={redo} disabled={historyIndex >= history.length - 1} className="w-9 h-9 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-xl disabled:opacity-30 shrink-0 transition-all cursor-pointer" title="Redo">
+                <Redo2 className="w-4 h-4 text-gray-300" />
+              </button>
               <button
                 type="button"
-                onClick={() => setDialogueSearchQuery('')}
-                className="text-zinc-500 hover:text-white cursor-pointer p-0.5"
-                title="Clear search"
+                disabled={isSendingTelegram}
+                onClick={() => { void sendCurrentProjectToTelegram(); }}
+                className="h-9 px-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+                title="Send current subtitle file directly to your Telegram channel"
               >
-                <X className="w-3 h-3" />
+                {isSendingTelegram ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                <span className="text-[10.5px] font-extrabold uppercase tracking-wider hidden sm:inline">
+                  {isSendingTelegram ? 'Sending...' : 'Telegram Send'}
+                </span>
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => setIsTelegramModalOpen(true)}
+                className="w-9 h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-zinc-400 hover:text-sky-300 border border-white/[0.07] transition-all flex items-center justify-center cursor-pointer shrink-0"
+                title="Telegram Channel Settings"
+              >
+                <Settings className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
-          {/* Batch Editor */}
-          <button 
-            onClick={() => setIsBatchEditorOpen(true)}
-            className="relative z-10 flex items-center justify-center gap-1.5 h-9 sm:h-11 w-9 sm:w-auto sm:px-3 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 hover:text-cyan-300 rounded-xl transition-all shrink-0 border border-cyan-500/25 hover:border-cyan-500/45 hover:shadow-[0_0_15px_rgba(6,182,212,0.15)] cursor-pointer"
-            title="Batch Editor"
-          >
-            <Wand2 className="w-4 h-4 text-cyan-400" />
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider hidden sm:inline">Batch Edit</span>
-          </button>
+          {/* Tier 2: Category Tabs */}
+          <div className="grid grid-cols-5 border-t border-white/[0.06] bg-[#080c14] px-1.5 pt-1 gap-1">
+            {([
+              { id: 'edit', label: 'Edit' },
+              { id: 'timing', label: 'Timing' },
+              { id: 'style', label: 'Style & FX' },
+              { id: 'view', label: 'View' },
+              { id: 'pro', label: 'Pro Tools' },
+            ] as const).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setEditorToolTab(tab.id)}
+                className={cn(
+                  "py-1.5 rounded-lg text-[11px] font-bold tracking-wide transition-all cursor-pointer",
+                  editorToolTab === tab.id
+                    ? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/35"
+                    : "text-zinc-500 hover:text-zinc-200 border border-transparent"
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-          <div className="flex-1" />
-
-          {/* Shift Times */}
-          <button 
-            onClick={() => setShowTimeShiftModal(true)} 
-            className="relative z-10 h-9 sm:h-11 w-9 sm:w-auto sm:px-3 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 hover:text-indigo-300 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1.5 border border-indigo-500/25 hover:border-indigo-500/45 hover:shadow-[0_0_15px_rgba(99,102,241,0.15)] cursor-pointer"
-            title="Shift Times"
-          >
-            <Clock className="w-4 h-4 text-indigo-400" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-wider">Shift Times</span>
-          </button>
-
-          {/* Drag Subtitle */}
-          <button 
-            onClick={() => {
-              let targetIdx = editingIndex;
-              if (targetIdx === null) {
-                if (subtitles.length > 0) {
-                  const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
-                  if (activeSubIdx !== -1) {
-                    targetIdx = activeSubIdx;
-                  } else {
-                    targetIdx = 0;
-                  }
-                  setEditingIndex(targetIdx);
-                  const targetSub = subtitles[targetIdx];
-                  if (targetSub) {
-                    stableSeek(targetSub.start);
-                  }
-                } else {
-                  alert("Subtitle list khali hai! Pehle kripya subtitle add karein.");
-                  return;
-                }
-              }
-              setIsDraggingPos(prev => !prev);
-            }}
-            className={cn(
-              "relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-2 border",
-              subtitles.length === 0
-                ? "opacity-50 cursor-not-allowed bg-cyan-400/5 text-cyan-400/50 border-cyan-400/10"
-                : isDraggingPos 
-                  ? "bg-cyan-500 text-white border-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.4)]" 
-                  : "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20 hover:border-cyan-500/40 hover:shadow-[0_0_15px_rgba(6,182,212,0.15)]"
-            )}
-            style={{ marginLeft: '4px' }}
-          >
-            <Move className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest">Drag Subtitle</span>
-          </button>
-
-          {/* ASS Animation & Karaoke FX Library */}
-          <button
-            type="button"
-            onClick={() => {
-              if (editingIndex === null && subtitles.length > 0) {
-                const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
-                setEditingIndex(activeSubIdx !== -1 ? activeSubIdx : 0);
-              }
-              setIsAssFxModalOpen(true);
-            }}
-            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-300 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-2 border border-fuchsia-500/25 hover:border-fuchsia-400/45 cursor-pointer"
-            title="ASS Animation & Karaoke FX Library"
-          >
-            <Wand2 className="w-4 h-4 sm:w-5 sm:h-5 text-fuchsia-300" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">FX Library</span>
-          </button>
-
-          {/* Copy / Apply Visual Style */}
-          <div className="relative z-10 flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              disabled={subtitles.length === 0}
-              onClick={() => {
-                let targetIdx = editingIndex;
-                if (targetIdx === null || !subtitles[targetIdx]) {
-                  const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
-                  targetIdx = activeSubIdx !== -1 ? activeSubIdx : 0;
-                }
-                const targetSub = subtitles[targetIdx];
-                if (targetSub) {
-                  handleCopySubtitleStyle(targetSub);
-                }
-              }}
-              className={cn(
-                "h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-2 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
-                styleCopyFeedbackId !== null
-                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/45"
-                  : "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/25 hover:border-cyan-400/45"
-              )}
-              title="Copy visual styling (font, color, shadow) from selected or active subtitle"
-            >
-              {styleCopyFeedbackId !== null ? (
-                <Check className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-              ) : (
-                <Paintbrush className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-              )}
-              <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
-                {styleCopyFeedbackId !== null ? 'Copied' : 'Copy Style'}
-              </span>
-            </button>
-
-            {copiedSubtitleStyle && (
+          {/* Tier 2 Active Tray */}
+          <div className="flex items-center gap-2 px-2.5 sm:px-3.5 py-2 overflow-x-auto touch-pan-x scrollbar-none bg-[#090d16]">
+            {editorToolTab === 'edit' && (
               <>
+                <div className="flex items-center gap-1.5 h-9 px-2.5 bg-[#070a10] border border-white/[0.08] focus-within:border-cyan-400/50 rounded-xl shrink-0">
+                  <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  <input
+                    type="text"
+                    placeholder="Find text..."
+                    value={dialogueSearchQuery}
+                    onChange={(e) => setDialogueSearchQuery(e.target.value)}
+                    className="bg-transparent border-none outline-none text-xs text-zinc-100 w-24 sm:w-32 placeholder:text-zinc-500"
+                  />
+                  {dialogueSearchQuery && (
+                    <button type="button" onClick={() => setDialogueSearchQuery('')} className="text-zinc-500 hover:text-white cursor-pointer p-0.5" title="Clear search">
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => setShowTReplaceModal(true)}
+                  className="flex items-center gap-1.5 h-9 px-3 bg-orange-500/10 hover:bg-orange-500/20 text-orange-300 rounded-xl shrink-0 border border-orange-500/25 cursor-pointer"
+                  title="Text Replace"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5 text-orange-400" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">T Replace</span>
+                </button>
+
+                <button
+                  onClick={() => setIsBatchEditorOpen(true)}
+                  className="flex items-center gap-1.5 h-9 px-3 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 rounded-xl shrink-0 border border-cyan-500/25 cursor-pointer"
+                  title="Batch Editor"
+                >
+                  <Wand2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Batch Edit</span>
+                </button>
+
+                <button
+                  onClick={() => setDualPaneMode(!dualPaneMode)}
+                  className={cn(
+                    "h-9 px-3 rounded-xl shrink-0 transition-all flex items-center gap-1.5 border cursor-pointer",
+                    dualPaneMode ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/45' : 'bg-white/5 text-gray-300 hover:bg-white/10 border-white/10'
+                  )}
+                  title="Dual-Language Side-by-Side Comparison View"
+                >
+                  <Columns className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Dual</span>
+                </button>
+              </>
+            )}
+
+            {editorToolTab === 'timing' && (
+              <>
+                <button
+                  onClick={() => setShowTimeShiftModal(true)}
+                  className="h-9 px-3 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 rounded-xl shrink-0 flex items-center gap-1.5 border border-indigo-500/25 cursor-pointer"
+                  title="Shift Times"
+                >
+                  <Clock className="w-3.5 h-3.5 text-indigo-400" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Shift Times</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowAegisubWaveform((prev) => !prev)}
+                  className={cn(
+                    "h-9 px-3 rounded-xl shrink-0 transition-all flex items-center gap-1.5 border cursor-pointer",
+                    showAegisubWaveform
+                      ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/45"
+                      : "bg-white/5 text-gray-300 hover:bg-white/10 border-white/10"
+                  )}
+                  title={showAegisubWaveform ? 'Waveform: ON (click to hide)' : 'Waveform: OFF (click to show)'}
+                >
+                  <Activity className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">{showAegisubWaveform ? 'Wave ON' : 'Waveform'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsAutomationModalOpen(true)}
+                  className="h-9 px-3 rounded-xl shrink-0 flex items-center gap-1.5 border cursor-pointer bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border-purple-500/30"
+                  title="Aegisub Automation Studio (Timing, Karaoke, CPS, Custom Macros)"
+                >
+                  <Wand2 className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Auto Macros</span>
+                </button>
+              </>
+            )}
+
+            {editorToolTab === 'style' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsTextSizeModalOpen(prev => !prev)}
+                  className={cn(
+                    "flex items-center gap-1.5 h-9 px-3 rounded-xl shrink-0 border cursor-pointer",
+                    isTextSizeModalOpen
+                      ? "bg-cyan-500/25 border-cyan-400/60 text-cyan-200"
+                      : "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/20"
+                  )}
+                  title={`Subtitle Size (${Math.round(subScale * 100)}%)`}
+                >
+                  <Type className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Text Size</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    let targetIdx = editingIndex;
+                    if (targetIdx === null) {
+                      if (subtitles.length > 0) {
+                        const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
+                        targetIdx = activeSubIdx !== -1 ? activeSubIdx : 0;
+                        setEditingIndex(targetIdx);
+                        const targetSub = subtitles[targetIdx];
+                        if (targetSub) stableSeek(targetSub.start);
+                      } else {
+                        alert("Subtitle list khali hai! Pehle kripya subtitle add karein.");
+                        return;
+                      }
+                    }
+                    setIsDraggingPos(prev => !prev);
+                  }}
+                  className={cn(
+                    "h-9 px-3 rounded-xl shrink-0 flex items-center gap-1.5 border cursor-pointer",
+                    subtitles.length === 0
+                      ? "opacity-50 cursor-not-allowed bg-cyan-400/5 text-cyan-400/50 border-cyan-400/10"
+                      : isDraggingPos
+                        ? "bg-cyan-500 text-white border-cyan-500"
+                        : "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/20"
+                  )}
+                >
+                  <Move className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Drag Pos</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (editingIndex === null && subtitles.length > 0) {
+                      const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
+                      setEditingIndex(activeSubIdx !== -1 ? activeSubIdx : 0);
+                    }
+                    setIsAssFxModalOpen(true);
+                  }}
+                  className="h-9 px-3 bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-300 rounded-xl shrink-0 flex items-center gap-1.5 border border-fuchsia-500/25 cursor-pointer"
+                  title="ASS Animation & Karaoke FX Library"
+                >
+                  <Wand2 className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">FX Library</span>
+                </button>
+
                 <button
                   type="button"
                   disabled={subtitles.length === 0}
@@ -6205,230 +6282,170 @@ export default function App() {
                       const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
                       targetIdx = activeSubIdx !== -1 ? activeSubIdx : 0;
                     }
-                    handleApplyCopiedStyleToIndex(targetIdx);
+                    const targetSub = subtitles[targetIdx];
+                    if (targetSub) handleCopySubtitleStyle(targetSub);
                   }}
                   className={cn(
-                    "h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer",
-                    styleApplyFeedbackId !== null
-                      ? "bg-emerald-500/25 text-emerald-200 border-emerald-400/50"
-                      : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-400/35"
+                    "h-9 px-3 rounded-xl shrink-0 flex items-center gap-1.5 border cursor-pointer disabled:opacity-40",
+                    styleCopyFeedbackId !== null
+                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/45"
+                      : "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/25"
                   )}
-                  title={`Apply copied style (${copiedSubtitleStyle.fontName}) to selected line`}
+                  title="Copy visual styling (font, color, shadow) from selected or active subtitle"
                 >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/40"
-                    style={{
-                      backgroundColor: copiedSubtitleStyle.primaryColor,
-                      boxShadow: `0 0 0 1px ${copiedSubtitleStyle.outlineColor}`,
-                    }}
-                  />
-                  {styleApplyFeedbackId !== null ? (
-                    <Check className="w-3.5 h-3.5 shrink-0" />
-                  ) : (
-                    <ClipboardPaste className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                  <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
-                    {styleApplyFeedbackId !== null ? 'Applied' : 'Apply'}
-                  </span>
+                  {styleCopyFeedbackId !== null ? <Check className="w-3.5 h-3.5" /> : <Paintbrush className="w-3.5 h-3.5" />}
+                  <span className="text-[11px] font-bold whitespace-nowrap">{styleCopyFeedbackId !== null ? 'Copied' : 'Copy Style'}</span>
                 </button>
+
+                {copiedSubtitleStyle && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={subtitles.length === 0}
+                      onClick={() => {
+                        let targetIdx = editingIndex;
+                        if (targetIdx === null || !subtitles[targetIdx]) {
+                          const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
+                          targetIdx = activeSubIdx !== -1 ? activeSubIdx : 0;
+                        }
+                        handleApplyCopiedStyleToIndex(targetIdx);
+                      }}
+                      className={cn(
+                        "h-9 px-3 rounded-xl shrink-0 flex items-center gap-1.5 border cursor-pointer",
+                        styleApplyFeedbackId !== null
+                          ? "bg-emerald-500/25 text-emerald-200 border-emerald-400/50"
+                          : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-400/35"
+                      )}
+                      title={`Apply copied style (${copiedSubtitleStyle.fontName}) to selected line`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/40"
+                        style={{ backgroundColor: copiedSubtitleStyle.primaryColor, boxShadow: `0 0 0 1px ${copiedSubtitleStyle.outlineColor}` }}
+                      />
+                      {styleApplyFeedbackId !== null ? <Check className="w-3.5 h-3.5" /> : <ClipboardPaste className="w-3.5 h-3.5" />}
+                      <span className="text-[11px] font-bold whitespace-nowrap">{styleApplyFeedbackId !== null ? 'Applied' : 'Apply'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearCopiedStyle}
+                      className="h-9 w-8 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white border border-white/10 cursor-pointer shrink-0"
+                      title="Clear copied style"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+
+            {editorToolTab === 'view' && (
+              <>
+                <div className="flex items-center gap-1.5 h-9 shrink-0">
+                  <div className="flex items-center gap-1 h-full px-2 bg-[#070a10] rounded-xl border border-white/[0.08]">
+                    <span className="text-[9px] text-zinc-500 font-bold font-mono">PRX</span>
+                    <input type="number" value={playResX} onChange={e => setPlayResX(Number(e.target.value) || 1280)} className="w-10 bg-transparent text-xs font-mono font-bold text-cyan-300 outline-none text-center tabular-nums" />
+                  </div>
+                  <div className="flex items-center gap-1 h-full px-2 bg-[#070a10] rounded-xl border border-white/[0.08]">
+                    <span className="text-[9px] text-zinc-500 font-bold font-mono">PRY</span>
+                    <input type="number" value={playResY} onChange={e => setPlayResY(Number(e.target.value) || 720)} className="w-10 bg-transparent text-xs font-mono font-bold text-cyan-300 outline-none text-center tabular-nums" />
+                  </div>
+                </div>
+
                 <button
                   type="button"
-                  onClick={handleClearCopiedStyle}
-                  className="h-9 sm:h-11 w-8 sm:w-9 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white border border-white/10 transition-colors cursor-pointer shrink-0"
-                  title="Clear copied style"
-                  aria-label="Clear copied style"
+                  onClick={() => setIsVideoAspectModalOpen(prev => !prev)}
+                  className={cn(
+                    "flex items-center gap-1.5 h-9 px-3 rounded-xl shrink-0 border cursor-pointer",
+                    isVideoAspectModalOpen ? "bg-purple-500/25 border-purple-400/60 text-purple-200" : "bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border-purple-500/25"
+                  )}
+                  title={`Video Size & Aspect Ratio (${videoAspectRatio})`}
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <Crop className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Aspect Ratio</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleOrientationOrRotate}
+                  className="flex items-center gap-1.5 h-9 px-3 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 rounded-xl shrink-0 border border-purple-500/20 cursor-pointer"
+                  title={`Rotate Video / Screen (${videoRotation}°)`}
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Rotate {videoRotation > 0 ? `${videoRotation}°` : ''}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextGrid = !(!dualPaneMode && isAegisubGridMode);
+                    setDualPaneMode(false);
+                    setIsAegisubGridMode(nextGrid);
+                  }}
+                  className={cn(
+                    "h-9 px-3 rounded-xl shrink-0 flex items-center gap-1.5 border cursor-pointer",
+                    !dualPaneMode && isAegisubGridMode ? "bg-purple-500/20 text-purple-300 border-purple-500/45" : "bg-white/5 text-gray-300 hover:bg-white/10 border-white/10"
+                  )}
+                  title="Toggle Grid View"
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Grid</span>
                 </button>
               </>
             )}
-          </div>
 
-          {/* Grid View Toggle */}
-          <button
-            type="button"
-            onClick={() => {
-              const nextGrid = !(!dualPaneMode && isAegisubGridMode);
-              setDualPaneMode(false);
-              setIsAegisubGridMode(nextGrid);
-            }}
-            className={cn(
-              "relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer",
-              !dualPaneMode && isAegisubGridMode
-                ? "bg-purple-500/20 text-purple-300 border-purple-500/45 shadow-[0_0_15px_rgba(168,85,247,0.2)]"
-                : "bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border-transparent hover:border-white/10"
+            {editorToolTab === 'pro' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => { setFfmpegInitialTab('export'); setIsFFmpegModalOpen(true); }}
+                  className="h-9 px-3 rounded-xl shrink-0 flex items-center gap-1.5 border cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                  title="FFmpeg & libass Hardsub Burn-in Export + Frame Check"
+                >
+                  <Film className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">FFmpeg</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsAssCodeModalOpen(true)}
+                  className="h-9 px-3 rounded-xl shrink-0 flex items-center gap-1.5 border cursor-pointer bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/30"
+                  title="ASS Code Studio (Syntax-highlighted script editor & validator)"
+                >
+                  <Code2 className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">ASS Code</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setAegisubSuiteInitialTab('formats'); setIsAegisubSuiteOpen(true); }}
+                  className="h-9 px-3 rounded-xl shrink-0 flex items-center gap-1.5 border cursor-pointer bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 border-white/15"
+                  title="Aegisub Studio Suite (Formats, Resample, Spell Checker, Fix Styles, Framerate, Hotkeys & Icons)"
+                >
+                  <img src={getAegisubIcon('options_button', 24)} alt="" className="w-3.5 h-3.5 shrink-0" draggable={false} />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Suite</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setAegisubSuiteInitialTab('spellcheck'); setIsAegisubSuiteOpen(true); }}
+                  className="h-9 px-3 rounded-xl shrink-0 flex items-center gap-1.5 border cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                  title="Aegisub Spell Checker (Hunspell · en_US + Hinglish & Custom Dictionary)"
+                >
+                  <img src={getAegisubIcon('spellcheck_toolbutton', 24)} alt="" className="w-3.5 h-3.5 shrink-0" draggable={false} />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Spell</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsGeometryModalOpen(true)}
+                  className="h-9 px-3 rounded-xl shrink-0 flex items-center gap-1.5 border cursor-pointer bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30"
+                  title="2D Visual Geometry, Clip, Motion & Vector Draw + PNG Export"
+                >
+                  <Crosshair className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-bold whitespace-nowrap">Geometry</span>
+                </button>
+              </>
             )}
-            title="Toggle Grid View"
-            aria-label="Toggle Grid View"
-          >
-            <LayoutGrid className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
-              Grid
-            </span>
-          </button>
-
-          {/* Waveform ON/OFF Toggle */}
-          <button
-            type="button"
-            onClick={() => setShowAegisubWaveform((prev) => !prev)}
-            className={cn(
-              "relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer",
-              showAegisubWaveform
-                ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/45 shadow-[0_0_15px_rgba(6,182,212,0.2)]"
-                : "bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border-transparent hover:border-white/10"
-            )}
-            title={showAegisubWaveform ? 'Waveform: ON (click to hide)' : 'Waveform: OFF (click to show)'}
-            aria-label="Toggle Waveform"
-          >
-            <Activity className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
-              {showAegisubWaveform ? 'Wave ON' : 'Wave'}
-            </span>
-          </button>
-
-          {/* FFmpeg & libass Studio */}
-          <button
-            type="button"
-            onClick={() => {
-              setFfmpegInitialTab('export');
-              setIsFFmpegModalOpen(true);
-            }}
-            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30 hover:border-emerald-400/50"
-            title="FFmpeg & libass Hardsub Burn-in Export + Frame Check"
-            aria-label="FFmpeg Studio"
-          >
-            <Film className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
-              FFmpeg
-            </span>
-          </button>
-
-
-          {/* Aegisub Automation Macros */}
-          <button
-            type="button"
-            onClick={() => setIsAutomationModalOpen(true)}
-            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border-purple-500/30 hover:border-purple-400/50"
-            title="Aegisub Automation Studio (Timing, Karaoke, CPS, Custom Macros)"
-            aria-label="Automation Studio"
-          >
-            <Wand2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
-              Auto
-            </span>
-          </button>
-
-          {/* ASS Code Studio (STC) */}
-          <button
-            type="button"
-            onClick={() => setIsAssCodeModalOpen(true)}
-            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/30 hover:border-cyan-400/50"
-            title="ASS Code Studio (Syntax-highlighted script editor & validator)"
-            aria-label="ASS Code Studio"
-          >
-            <Code2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
-              ASS
-            </span>
-          </button>
-
-          {/* Aegisub Suite (Formats, Resample, Export Filters, Spellchecker, Hotkeys & Menus, Icon Pack) */}
-          <button
-            type="button"
-            onClick={() => {
-              setAegisubSuiteInitialTab('formats');
-              setIsAegisubSuiteOpen(true);
-            }}
-            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 border-white/15 hover:border-white/30"
-            title="Aegisub Studio Suite (Formats, Resample, Spell Checker, Fix Styles, Framerate, Hotkeys & Icons)"
-            aria-label="Aegisub Studio Suite"
-          >
-            <img src={getAegisubIcon('options_button', 24)} alt="" className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" draggable={false} />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
-              Suite
-            </span>
-          </button>
-
-          {/* Aegisub Spell Checker (Hunspell / spellchecker.h) */}
-          <button
-            type="button"
-            onClick={() => {
-              setAegisubSuiteInitialTab('spellcheck');
-              setIsAegisubSuiteOpen(true);
-            }}
-            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30 hover:border-emerald-400/50"
-            title="Aegisub Spell Checker (Hunspell · en_US + Hinglish & Custom Dictionary)"
-            aria-label="Spell Checker"
-          >
-            <img src={getAegisubIcon('spellcheck_toolbutton', 24)} alt="" className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" draggable={false} />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
-              Spell
-            </span>
-          </button>
-
-          {/* Visual Geometry & Vector Studio */}
-          <button
-            type="button"
-            onClick={() => setIsGeometryModalOpen(true)}
-            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-1.5 border cursor-pointer bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30 hover:border-amber-400/50"
-            title="2D Visual Geometry, Clip, Motion & Vector Draw + PNG Export"
-            aria-label="Geometry Studio"
-          >
-            <Crosshair className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">
-              Geo
-            </span>
-          </button>
-
-          {/* Add Subtitle + */}
-          <button onClick={addSubtitle} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-gradient-to-b from-green-400 to-green-600 hover:from-green-300 hover:to-green-500 rounded-xl shrink-0 transition-all text-white shadow-[0_0_20px_rgba(34,197,94,0.3)] hover:shadow-[0_0_30px_rgba(34,197,94,0.5)] border border-green-400/50 hover:scale-105 active:scale-95 ml-1">
-            <Plus className="w-5 h-5 sm:w-6 sm:h-6 font-bold drop-shadow-md" />
-          </button>
-          
-
-          <button 
-            onClick={() => setDualPaneMode(!dualPaneMode)} 
-            className={cn("relative z-10 h-9 sm:h-11 px-2 sm:px-3 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-2 border cursor-pointer", dualPaneMode ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/45 shadow-[0_0_15px_rgba(6,182,212,0.2)]' : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border-transparent hover:border-white/10 ')}
-            title="Dual-Language Side-by-Side Comparison View"
-          >
-            <Columns className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">Dual</span>
-          </button>
-
-
-          {/* Undo/Redo */}
-          <button onClick={undo} disabled={historyIndex <= 0} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-white/5 hover:bg-white/10 disabled:hover:bg-white/5 rounded-xl disabled:opacity-30 shrink-0 transition-all border border-transparent hover:border-white/10 hover:shadow-[0_0_15px_rgba(255,255,255,0.05)] disabled:hover:border-transparent disabled:shadow-none"><Undo2 className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 hover:text-white transition-colors" /></button>
-          <button onClick={redo} disabled={historyIndex >= history.length - 1} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-white/5 hover:bg-white/10 disabled:hover:bg-white/5 rounded-xl disabled:opacity-30 shrink-0 transition-all border border-transparent hover:border-white/10 hover:shadow-[0_0_15px_rgba(255,255,255,0.05)] disabled:hover:border-transparent disabled:shadow-none"><Redo2 className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 hover:text-white transition-colors" /></button>
-
-
-          {/* 1-Click Telegram Channel Send */}
-          <div className="relative z-10 flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              disabled={isSendingTelegram}
-              onClick={() => {
-                void sendCurrentProjectToTelegram();
-              }}
-              className="h-9 sm:h-11 px-2.5 sm:px-3.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 hover:text-sky-200 border border-sky-500/30 hover:border-sky-400/50 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-              title="Send current subtitle file directly to your Telegram channel"
-            >
-              {isSendingTelegram ? (
-                <RefreshCw className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
-              ) : (
-                <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              )}
-              <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider">
-                {isSendingTelegram ? 'Sending...' : 'Telegram Send'}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsTelegramModalOpen(true)}
-              className="w-9 h-9 sm:w-10 sm:h-11 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-zinc-400 hover:text-sky-300 border border-white/[0.07] transition-all flex items-center justify-center cursor-pointer"
-              title="Telegram Channel Settings"
-            >
-              <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </button>
           </div>
         </section>
 
@@ -8352,6 +8369,71 @@ export default function App() {
         }}
         onGoogleSignIn={Capacitor.isNativePlatform() ? undefined : handleGoogleSignIn}
       />
+      {/* Native App Bottom Navigation Bar (hidden inside Editor & Fullscreen) */}
+      {currentView !== 'editor' && !isFullscreen && !isInPip && (
+        <nav className="fixed bottom-0 inset-x-0 z-40 bg-[#090d14]/95 backdrop-blur-md border-t border-white/[0.08] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1">
+          <button
+            type="button"
+            onClick={() => setCurrentView('home')}
+            className={cn(
+              "flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer",
+              currentView === 'home' ? "text-cyan-400" : "text-zinc-500 hover:text-zinc-300"
+            )}
+          >
+            <Home className="w-5 h-5" />
+            <span className="text-[10px] font-bold">Home</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCurrentView('dashboard')}
+            className={cn(
+              "flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer",
+              currentView === 'dashboard' ? "text-cyan-400" : "text-zinc-500 hover:text-zinc-300"
+            )}
+          >
+            <Folder className="w-5 h-5" />
+            <span className="text-[10px] font-bold">Projects</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCurrentView('editor')}
+            className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-zinc-500 hover:text-cyan-300 transition-colors cursor-pointer"
+          >
+            <Edit2 className="w-5 h-5" />
+            <span className="text-[10px] font-bold">Editor</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCurrentView('fonts')}
+            className={cn(
+              "flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer",
+              currentView === 'fonts' ? "text-cyan-400" : "text-zinc-500 hover:text-zinc-300"
+            )}
+          >
+            <Type className="w-5 h-5" />
+            <span className="text-[10px] font-bold">Fonts</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (firebaseUser || customUser) {
+                setIsProfileOpen(true);
+              } else {
+                setIsUserAuthOpen(true);
+              }
+            }}
+            className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+          >
+            <UserIcon className="w-5 h-5" />
+            <span className="text-[10px] font-bold">Profile</span>
+          </button>
+        </nav>
+      )}
+
       <OfflineIndicator />
     </div>
   );
