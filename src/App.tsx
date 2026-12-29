@@ -3160,6 +3160,7 @@ export default function App() {
     const target = e.target as HTMLElement | null;
     if (target && target.closest('button, input, select, textarea, a')) return;
 
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
     if (longPressTimerRef.current !== null) {
       window.clearTimeout(longPressTimerRef.current);
     }
@@ -4967,7 +4968,7 @@ export default function App() {
             "relative bg-black overflow-hidden shadow-2xl group mx-auto w-full flex items-center justify-center", 
             !Capacitor.isNativePlatform() && !isPopupPlay && "transition-all duration-300",
             (isFullscreen || isInPip)
-              ? "fixed inset-0 z-[200] h-[100dvh] w-[100dvw] max-w-none m-0 p-0 bg-black"
+              ? "fixed inset-0 z-[200] h-[100dvh] w-[100dvw] max-w-none m-0 p-0 bg-black touch-none select-none"
               : isPopupPlay
                 ? "fixed z-[210] m-0 p-0 rounded-xl border border-white/15 shadow-[0_14px_40px_rgba(0,0,0,0.85)] touch-none"
                 : "w-full max-w-full aspect-video"
@@ -5023,14 +5024,15 @@ export default function App() {
               }
               return;
             }
+            try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
             stopLongPressSpeed();
           }}
           onPointerCancel={(e) => {
             popupResizeRef.current = null;
             popupDragRef.current = null;
+            try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
             stopLongPressSpeed();
           }}
-          onPointerLeave={stopLongPressSpeed}
           onClick={() => {
             if (suppressNextTapRef.current) {
               suppressNextTapRef.current = false;
