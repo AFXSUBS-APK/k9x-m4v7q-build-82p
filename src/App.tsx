@@ -4629,6 +4629,44 @@ export default function App() {
               </button>
             </div>
 
+            {/* Recent Projects Strip right on Home (above Editor cards) */}
+            {projects.length > 0 && (
+              <div className="relative z-10 w-full max-w-[440px] md:max-w-5xl mx-auto mb-5">
+                <div className="flex items-center justify-between mb-2.5 px-1">
+                  <span className="text-sm font-bold text-white">Recent Projects</span>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('dashboard')}
+                    className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                  >
+                    See all ({projects.length}) →
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {projects.slice(0, 3).map((proj) => (
+                    <div
+                      key={proj.id}
+                      onClick={() => setCurrentView('dashboard')}
+                      className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-all"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-9 rounded-xl bg-cyan-500/12 border border-cyan-500/25 text-cyan-300 text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                          ASS
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-zinc-100 truncate">{proj.name}</div>
+                          <div className="text-[9.5px] leading-none text-zinc-500 mt-0.5">
+                            {proj.lineCount || 0} lines · {proj.updatedAt ? new Date(proj.updatedAt).toLocaleDateString() : 'Saved'}
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowUpRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Action Cards */}
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-[440px] md:max-w-5xl mx-auto">
               {/* Open Editor */}
@@ -4868,44 +4906,6 @@ export default function App() {
                 </div>
               </motion.button>
             </div>
-
-            {/* Recent Projects Strip right on Home */}
-            {projects.length > 0 && (
-              <div className="relative z-10 w-full max-w-[440px] md:max-w-5xl mx-auto mt-6">
-                <div className="flex items-center justify-between mb-2.5 px-1">
-                  <span className="text-sm font-bold text-white">Recent Projects</span>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentView('dashboard')}
-                    className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 cursor-pointer"
-                  >
-                    See all ({projects.length}) →
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {projects.slice(0, 3).map((proj) => (
-                    <div
-                      key={proj.id}
-                      onClick={() => setCurrentView('dashboard')}
-                      className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-all"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-9 rounded-xl bg-cyan-500/12 border border-cyan-500/25 text-cyan-300 text-[10px] font-extrabold flex items-center justify-center shrink-0">
-                          ASS
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-zinc-100 truncate">{proj.name}</div>
-                          <div className="text-[9.5px] leading-none text-zinc-500 mt-0.5">
-                            {proj.lineCount || 0} lines · {proj.updatedAt ? new Date(proj.updatedAt).toLocaleDateString() : 'Saved'}
-                          </div>
-                        </div>
-                      </div>
-                      <ArrowUpRight className="w-4 h-4 text-zinc-500 shrink-0" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
         
