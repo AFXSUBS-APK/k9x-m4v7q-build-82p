@@ -5281,7 +5281,7 @@ export default function App() {
                 <div className={cn(
                   "absolute inset-0 transition-opacity flex flex-col justify-between pointer-events-none z-30",
                   isFullscreen ? "p-0 bg-transparent" : isPopupPlay ? "p-2 bg-black/35" : "p-4 bg-black/40",
-                  (!isInPip && showVideoControls) ? "opacity-100" : "opacity-0 pointer-events-none"
+                  (!isInPip && showVideoControls) ? "opacity-100" : "opacity-0 pointer-events-none [&_*]:!pointer-events-none"
                 )}>
                   {isPopupPlay && !isFullscreen ? (
                     /* XPlayer Pop-up Play Controls */
