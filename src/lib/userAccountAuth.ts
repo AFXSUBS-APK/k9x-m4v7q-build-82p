@@ -1,15 +1,37 @@
 import { doc, getDoc, setDoc, updateDoc, collection, getDocs, deleteDoc } from 'firebase/firestore';
-import { db, OperationType, handleFirestoreError, withTimeout, isWriteQuotaExceeded } from './firebase';
+import { db, OperationType, handleFirestoreError, withTimeout, isWriteQuotaExceeded, isOwnerEmail } from './firebase';
 import { Project, Subtitle, ASSStyle } from './subtitleUtils';
 import { get, set as idbSet, del } from 'idb-keyval';
 
 export interface UserAccount {
   username: string; // e.g. "rahul123"
   displayName: string;
+  contact?: string; // Gmail or Mobile Number
   passwordHash: string;
   plan: 'FREE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'ULTRA';
   createdAt: string;
   lastLoginAt: string;
+}
+
+const LOCAL_ACCOUNTS_KEY = 'afx_local_sub_accounts_v1';
+
+function getLocalAccountsMap(): Record<string, UserAccount> {
+  try {
+    const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveLocalAccount(user: UserAccount): void {
+  try {
+    const map = getLocalAccountsMap();
+    map[user.username] = user;
+    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 const PASSWORD_SALT = 'SEROX_SUB_AFX_2026_SALT_';
@@ -52,7 +74,7 @@ export function setStoredUser(user: UserAccount | null): void {
 export async function registerAccount(
   rawUsername: string,
   rawPassword: string,
-  displayName?: string
+  rawContact?: string
 ): Promise<{ success: boolean; message: string; user?: UserAccount }> {
   const username = sanitizeUsername(rawUsername);
   if (!username || username.length < 3) {
@@ -61,6 +83,20 @@ export async function registerAccount(
   if (!rawPassword || rawPassword.length < 4) {
     return { success: false, message: 'Password kam se kam 4 characters ka hona chahiye!' };
   }
+
+  const contact = (rawContact || '').trim();
+  const passwordHash = await hashPassword(rawPassword);
+  const nowIso = new Date().toISOString();
+  const resolvedPlan = isOwnerEmail(contact) ? 'ULTRA' : 'FREE';
+  const newUser: UserAccount = {
+    username,
+    displayName: username,
+    contact,
+    passwordHash,
+    plan: resolvedPlan,
+    createdAt: nowIso,
+    lastLoginAt: nowIso
+  };
 
   try {
     const userRef = doc(db, 'sub_accounts', username);
@@ -72,33 +108,42 @@ export async function registerAccount(
       };
     }
 
-    const passwordHash = await hashPassword(rawPassword);
-    const nowIso = new Date().toISOString();
-    const newUser: UserAccount = {
-      username,
-      displayName: displayName?.trim() || username,
-      passwordHash,
-      plan: 'FREE',
-      createdAt: nowIso,
-      lastLoginAt: nowIso
-    };
-
-    if (isWriteQuotaExceeded()) {
-      return {
-        success: false,
-        message: 'Aaj ka server write quota full ho gaya hai. Kripya kal dobara try karein.'
-      };
+    if (!isWriteQuotaExceeded()) {
+      await withTimeout(setDoc(userRef, newUser), 4500);
     }
 
-    await withTimeout(setDoc(userRef, newUser), 4500);
+    saveLocalAccount(newUser);
     setStoredUser(newUser);
 
     return { 
       success: true, 
-      message: `Account successfully ban gaya! Welcome ${newUser.displayName}`, 
+      message: `Account successfully ban gaya! Welcome ${newUser.username}`, 
       user: newUser 
     };
   } catch (err: any) {
+    const msg = String(err?.message || '').toLowerCase();
+    const code = String(err?.code || '').toLowerCase();
+    if (
+      code.includes('permission-denied') ||
+      msg.includes('permission') ||
+      msg.includes('timed out') ||
+      msg.includes('offline')
+    ) {
+      const localMap = getLocalAccountsMap();
+      if (localMap[username]) {
+        return {
+          success: false,
+          message: `Username "${username}" pehle se is device par maujood hai! Login karein.`
+        };
+      }
+      saveLocalAccount(newUser);
+      setStoredUser(newUser);
+      return {
+        success: true,
+        message: `Account ban gaya! Welcome ${newUser.username}`,
+        user: newUser
+      };
+    }
     handleFirestoreError(err, OperationType.CREATE, `sub_accounts/${username}`);
     return { 
       success: false, 
@@ -126,14 +171,18 @@ export async function loginAccount(
     const userRef = doc(db, 'sub_accounts', username);
     const snap = await withTimeout(getDoc(userRef), 4000);
 
-    if (!snap.exists()) {
+    let data: UserAccount | undefined = snap.exists() ? (snap.data() as UserAccount) : undefined;
+    if (!data) {
+      data = getLocalAccountsMap()[username];
+    }
+
+    if (!data) {
       return { 
         success: false, 
-        message: `Username "${username}" nahi mila! Kripya spelling check karein ya "Naya Account Banayein" par click karein.` 
+        message: `Username "${username}" nahi mila! Kripya spelling check karein ya "Naya Account / Register" par click karein.` 
       };
     }
 
-    const data = snap.data() as UserAccount;
     const incomingHash = await hashPassword(rawPassword);
 
     if (data.passwordHash !== incomingHash) {
@@ -150,12 +199,13 @@ export async function loginAccount(
     };
 
     // Update lastLoginAt in background (skip when quota exceeded)
-    if (!isWriteQuotaExceeded()) {
+    if (snap.exists() && !isWriteQuotaExceeded()) {
       withTimeout(updateDoc(userRef, { lastLoginAt: nowIso }), 3500).catch((err) => {
         handleFirestoreError(err, OperationType.UPDATE, `sub_accounts/${username}`);
       });
     }
 
+    saveLocalAccount(updatedUser);
     setStoredUser(updatedUser);
 
     return { 
@@ -164,6 +214,24 @@ export async function loginAccount(
       user: updatedUser 
     };
   } catch (err: any) {
+    const localUser = getLocalAccountsMap()[username];
+    if (localUser) {
+      const incomingHash = await hashPassword(rawPassword);
+      if (localUser.passwordHash !== incomingHash) {
+        return {
+          success: false,
+          message: 'Galat Password! Kripya apna sahi password enter karein.'
+        };
+      }
+      const updatedUser: UserAccount = { ...localUser, lastLoginAt: new Date().toISOString() };
+      saveLocalAccount(updatedUser);
+      setStoredUser(updatedUser);
+      return {
+        success: true,
+        message: `Login successful! Welcome back, ${updatedUser.displayName || updatedUser.username}`,
+        user: updatedUser
+      };
+    }
     console.error('Login failed:', err);
     return { 
       success: false, 

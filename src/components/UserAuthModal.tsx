@@ -28,7 +28,7 @@ interface UserAuthModalProps {
 export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canClose = false }: UserAuthModalProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [contact, setContact] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -55,6 +55,11 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
     }
 
     if (mode === 'register') {
+      const cleanContact = contact.trim();
+      if (!cleanContact || cleanContact.length < 5) {
+        setErrorMessage("Kripya apna Gmail ya Mobile Number enter karein!");
+        return;
+      }
       if (password !== confirmPassword) {
         setErrorMessage("Dono Password match nahi kar rahe hain! Kripya check karein.");
         return;
@@ -62,7 +67,7 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
 
       setLoading(true);
       try {
-        const res = await registerAccount(cleanUser, password, displayName);
+        const res = await registerAccount(cleanUser, password, cleanContact);
         if (res.success && res.user) {
           setSuccessMessage(res.message);
           setTimeout(() => {
@@ -235,18 +240,20 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
             <p className="text-[10px] text-zinc-500 mt-1">Sirf letters, numbers aur _ allow hain</p>
           </div>
 
-          {/* Display Name (Only in Register mode) */}
+          {/* Gmail / Mobile Number (Only in Register mode) */}
           {mode === 'register' && (
             <div>
               <label className="block text-[11px] font-bold text-zinc-300 uppercase tracking-wider mb-1.5">
-                Aapka Naam / Display Name (Optional)
+                Gmail / Mobile Number
               </label>
               <input
                 type="text"
-                value={displayName}
-                onChange={e => setDisplayName(e.target.value)}
-                placeholder="Jaise: Rahul Sharma"
+                value={contact}
+                onChange={e => setContact(e.target.value)}
+                placeholder="name@gmail.com ya 9876543210"
                 className="w-full bg-[#121624] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 transition-colors"
+                autoCapitalize="none"
+                required
               />
             </div>
           )}

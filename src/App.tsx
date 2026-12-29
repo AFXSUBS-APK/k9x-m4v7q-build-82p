@@ -1209,8 +1209,8 @@ export default function App() {
   };
 
   const checkDailyProjectLimit = (): boolean => {
-    if (isOwnerEmail(firebaseUser?.email)) return true;
-    const activePlan = (userProfile?.plan || 'FREE').toUpperCase();
+    if (isOwnerEmail(firebaseUser?.email) || isOwnerEmail(customUser?.contact)) return true;
+    const activePlan = (userProfile?.plan || customUser?.plan || 'FREE').toUpperCase();
     let limit = 1;
     if (activePlan === 'SILVER') limit = 3;
     else if (activePlan === 'GOLD') limit = 12;
