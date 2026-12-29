@@ -94,17 +94,18 @@ const HUDInlineInput = memo(({
   }, [dragPos.y]);
 
   // Save scale to memory & localStorage
-  const handleScaleChange = (delta: number) => {
-    setKbScale(prev => {
-      const next = Math.min(1.6, Math.max(0.7, parseFloat((prev + delta).toFixed(1))));
-      globalSavedKeyboardScale = next;
-      try {
-        localStorage.setItem('hud_mini_kb_scale', next.toString());
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+  const [isResizingKb, setIsResizingKb] = useState(false);
+  const kbResizeRef = useRef<{ startX: number; origScale: number } | null>(null);
+
+  const applyKbScale = (nextRaw: number) => {
+    const next = Math.min(1.6, Math.max(0.7, parseFloat(nextRaw.toFixed(2))));
+    setKbScale(next);
+    globalSavedKeyboardScale = next;
+    try {
+      localStorage.setItem('hud_mini_kb_scale', next.toString());
+    } catch {
+      // ignore
+    }
   };
 
   const keyRowsCaps = [
@@ -290,31 +291,6 @@ const HUDInlineInput = memo(({
           className="bg-transparent text-white text-xs font-medium outline-none flex-1 px-1 py-0.5 min-w-0 placeholder:text-zinc-500"
         />
 
-        {/* Keyboard Size Controls (- / +) */}
-        {showEditorControls && (
-          <div className="flex items-center gap-0.5 bg-white/[0.05] border border-white/[0.08] rounded-lg px-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleScaleChange(-0.1)}
-              className="text-[11px] font-bold text-zinc-300 hover:text-white px-1 py-0.5 active:scale-90 cursor-pointer"
-              title="Decrease Keyboard Size"
-            >
-              −
-            </button>
-            <span className="text-[9px] font-mono font-semibold text-zinc-400 select-none tabular-nums">
-              {Math.round(kbScale * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => handleScaleChange(0.1)}
-              className="text-[11px] font-bold text-zinc-300 hover:text-white px-1 py-0.5 active:scale-90 cursor-pointer"
-              title="Increase Keyboard Size"
-            >
-              +
-            </button>
-          </div>
-        )}
-
         {/* Save & Cancel Actions */}
         <button
           type="button"
@@ -426,6 +402,48 @@ const HUDInlineInput = memo(({
             </button>
           </div>
         </div>
+      )}
+
+      {/* Corner Touch-Drag Resize Handle */}
+      {showEditorControls && (
+        <>
+          {isResizingKb && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-black/75 border border-white/15 text-[10px] font-mono font-bold text-cyan-300 pointer-events-none z-20">
+              {Math.round(kbScale * 100)}%
+            </div>
+          )}
+          <div
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              kbResizeRef.current = { startX: e.clientX, origScale: kbScale };
+              setIsResizingKb(true);
+              try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
+            }}
+            onPointerMove={(e) => {
+              if (!kbResizeRef.current) return;
+              e.stopPropagation();
+              const dx = e.clientX - kbResizeRef.current.startX;
+              applyKbScale(kbResizeRef.current.origScale + dx / 220);
+            }}
+            onPointerUp={(e) => {
+              if (!kbResizeRef.current) return;
+              e.stopPropagation();
+              kbResizeRef.current = null;
+              setIsResizingKb(false);
+              try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
+            }}
+            onPointerCancel={() => {
+              kbResizeRef.current = null;
+              setIsResizingKb(false);
+            }}
+            className="absolute bottom-0.5 right-0.5 w-5 h-5 flex items-end justify-end p-1 text-white/45 hover:text-cyan-300 cursor-nwse-resize touch-none z-20"
+            title="Drag corner to resize keyboard"
+          >
+            <svg viewBox="0 0 12 12" className="w-2.5 h-2.5 fill-none stroke-current" strokeWidth="1.7">
+              <path d="M11 5L5 11M11 9L9 11" strokeLinecap="round" />
+            </svg>
+          </div>
+        </>
       )}
     </div>
   );
