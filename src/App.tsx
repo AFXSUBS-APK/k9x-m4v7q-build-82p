@@ -4786,10 +4786,10 @@ export default function App() {
         >
           {/* Floating Long-Press Speed Indicator */}
           {isFullscreen && isLongPressSpeedActive && (
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[220] px-3.5 py-1.5 rounded-full bg-black/75 border border-white/20 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1.5 shadow-lg pointer-events-none select-none">
-              <Zap className="w-3.5 h-3.5 text-emerald-400 fill-current" />
-              <span className="font-mono">{longPressSpeedValue}x Speed</span>
-              <span className="text-white/70">&gt;&gt;</span>
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[220] px-3 py-1 rounded-full bg-black/30 border border-white/10 backdrop-blur-sm text-white/90 text-[11px] font-medium flex items-center gap-1.5 pointer-events-none select-none">
+              <Zap className="w-3 h-3 text-emerald-400/90 fill-current" />
+              <span className="tabular-nums">{longPressSpeedValue}x</span>
+              <span className="text-white/55 text-[10px] tracking-tighter">&gt;&gt;</span>
             </div>
           )}
           {/* Scalable Video Content & Controls Wrapper */}
