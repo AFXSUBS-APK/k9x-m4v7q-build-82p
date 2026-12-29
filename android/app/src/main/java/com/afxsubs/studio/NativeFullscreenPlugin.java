@@ -4,11 +4,16 @@ import android.app.Activity;
 import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
 import android.app.RemoteAction;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.drawable.Icon;
+import android.media.AudioManager;
 import android.os.Build;
+import android.provider.Settings;
 import android.util.Rational;
+import android.view.WindowManager;
+import com.getcapacitor.JSObject;
 import java.util.ArrayList;
 import java.util.List;
 import com.getcapacitor.Plugin;
@@ -120,5 +125,75 @@ public class NativeFullscreenPlugin extends Plugin {
                 call.reject("Failed to enter PiP: " + e.getMessage());
             }
         });
+    }
+
+    @PluginMethod
+    public void getDeviceControls(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve(new JSObject());
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            JSObject ret = new JSObject();
+            try {
+                WindowManager.LayoutParams lp = activity.getWindow().getAttributes();
+                int brightnessPct;
+                if (lp.screenBrightness >= 0f) {
+                    brightnessPct = Math.round(lp.screenBrightness * 100f);
+                } else {
+                    int sys = Settings.System.getInt(activity.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128);
+                    brightnessPct = Math.round((sys / 255f) * 100f);
+                }
+                ret.put("brightness", Math.max(0, Math.min(100, brightnessPct)));
+
+                AudioManager am = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+                if (am != null) {
+                    int curVol = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+                    int maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                    ret.put("volume", curVol);
+                    ret.put("maxVolume", maxVol > 0 ? maxVol : 15);
+                }
+            } catch (Exception ignored) {}
+            call.resolve(ret);
+        });
+    }
+
+    @PluginMethod
+    public void setScreenBrightness(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve();
+            return;
+        }
+        int value = call.getInt("value", 50);
+        final float normalized = Math.max(0.01f, Math.min(1.0f, value / 100.0f));
+        activity.runOnUiThread(() -> {
+            try {
+                WindowManager.LayoutParams lp = activity.getWindow().getAttributes();
+                lp.screenBrightness = normalized;
+                activity.getWindow().setAttributes(lp);
+            } catch (Exception ignored) {}
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void setMediaVolume(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve();
+            return;
+        }
+        int value = call.getInt("value", 5);
+        try {
+            AudioManager am = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                int maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                int clamped = Math.max(0, Math.min(maxVol, value));
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, clamped, 0);
+            }
+        } catch (Exception ignored) {}
+        call.resolve();
     }
 }

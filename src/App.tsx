@@ -104,6 +104,9 @@ const NativeFullscreen = registerPlugin<{
   enter: () => Promise<void>;
   exit: () => Promise<void>;
   enterPip: (options?: { width?: number; height?: number }) => Promise<void>;
+  getDeviceControls: () => Promise<{ brightness?: number; volume?: number; maxVolume?: number }>;
+  setScreenBrightness: (options: { value: number }) => Promise<void>;
+  setMediaVolume: (options: { value: number }) => Promise<void>;
 }>('NativeFullscreen');
 import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
 import { auth, db, googleProvider, OperationType, handleFirestoreError, withTimeout, isOwnerEmail, normalizeEmail, normalizePlan, isWriteQuotaExceeded, onQuotaStatusChange, resetWriteQuotaStatus, safeFirestoreWrite, isQuotaError, FIRESTORE_UPGRADE_URL } from './lib/firebase';
@@ -1281,6 +1284,7 @@ export default function App() {
   const [repeatMode, setRepeatMode] = useState<'order' | 'loop_one' | 'shuffle' | 'loop_all' | 'off'>('order');
   const [videoBrightness, setVideoBrightness] = useState<number>(50);
   const [videoVolume, setVideoVolume] = useState<number>(100);
+  const [maxMediaVolume, setMaxMediaVolume] = useState<number>(() => (Capacitor.isNativePlatform() ? 15 : 100));
   const [popupWidth, setPopupWidth] = useState<number>(() => {
     if (typeof window === 'undefined') return 280;
     return Math.min(280, Math.max(200, window.innerWidth - 24));
@@ -5140,7 +5144,6 @@ export default function App() {
                     ref={videoRef}
                     src={videoUrl}
                     loop={repeatMode === 'loop_one' || repeatMode === 'loop_all'}
-                    style={videoBrightness !== 50 ? { filter: `brightness(${(0.3 + (videoBrightness / 100) * 1.4).toFixed(2)})` } : undefined}
                     className={cn(
                       "w-full h-full transition-all",
                       finalFit
@@ -5406,7 +5409,22 @@ export default function App() {
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setFullscreenMenuView('main');
-                                setIsFullscreenMenuOpen((prev) => !prev);
+                                setIsFullscreenMenuOpen((prev) => {
+                                  const next = !prev;
+                                  if (next && Capacitor.isNativePlatform()) {
+                                    NativeFullscreen.getDeviceControls()
+                                      .then((res) => {
+                                        if (typeof res?.brightness === 'number') setVideoBrightness(res.brightness);
+                                        if (typeof res?.maxVolume === 'number' && res.maxVolume > 0) setMaxMediaVolume(res.maxVolume);
+                                        if (typeof res?.volume === 'number') {
+                                          setVideoVolume(res.volume);
+                                          setIsMuted(res.volume === 0);
+                                        }
+                                      })
+                                      .catch(() => {});
+                                  }
+                                  return next;
+                                });
                               }}
                               className="w-10 h-10 flex items-center justify-center hover:bg-white/15 active:scale-90 text-white/95 rounded-full transition-all cursor-pointer"
                               title="More Options"
@@ -5707,17 +5725,23 @@ export default function App() {
 
                                   <div className="h-px bg-white/15" />
 
-                                  {/* Brightness Slider (XPlayer style) */}
+                                  {/* Brightness Slider (Device Screen Brightness like XPlayer) */}
                                   <div className="space-y-1.5">
                                     <span className="text-xs text-white/80 block">Brightness</span>
                                     <div className="flex items-center gap-3">
                                       <Sun className="w-4 h-4 text-white/85 shrink-0" />
                                       <input
                                         type="range"
-                                        min={0}
+                                        min={1}
                                         max={100}
                                         value={videoBrightness}
-                                        onChange={(e) => setVideoBrightness(Number(e.target.value))}
+                                        onChange={(e) => {
+                                          const val = Number(e.target.value);
+                                          setVideoBrightness(val);
+                                          if (Capacitor.isNativePlatform()) {
+                                            NativeFullscreen.setScreenBrightness({ value: val }).catch(() => {});
+                                          }
+                                        }}
                                         className="flex-1 h-1.5 accent-[#16a34a] bg-white/25 rounded-full cursor-pointer"
                                       />
                                       <span className="text-xs font-mono text-white/90 w-7 text-right tabular-nums">
@@ -5726,7 +5750,7 @@ export default function App() {
                                     </div>
                                   </div>
 
-                                  {/* Volume Slider (XPlayer style) */}
+                                  {/* Volume Slider (Device Media Volume like XPlayer) */}
                                   <div className="space-y-1.5">
                                     <span className="text-xs text-white/80 block">Volume</span>
                                     <div className="flex items-center gap-3">
@@ -5738,21 +5762,24 @@ export default function App() {
                                       <input
                                         type="range"
                                         min={0}
-                                        max={100}
-                                        value={isMuted ? 0 : videoVolume}
+                                        max={maxMediaVolume}
+                                        value={isMuted ? 0 : Math.min(maxMediaVolume, videoVolume)}
                                         onChange={(e) => {
                                           const val = Number(e.target.value);
                                           setVideoVolume(val);
                                           setIsMuted(val === 0);
-                                          if (videoRef.current) {
-                                            videoRef.current.volume = val / 100;
+                                          if (Capacitor.isNativePlatform()) {
+                                            NativeFullscreen.setMediaVolume({ value: val }).catch(() => {});
+                                            if (videoRef.current) videoRef.current.muted = val === 0;
+                                          } else if (videoRef.current) {
+                                            videoRef.current.volume = val / (maxMediaVolume || 100);
                                             videoRef.current.muted = val === 0;
                                           }
                                         }}
                                         className="flex-1 h-1.5 accent-[#16a34a] bg-white/25 rounded-full cursor-pointer"
                                       />
                                       <span className="text-xs font-mono text-white/90 w-7 text-right tabular-nums">
-                                        {isMuted ? 0 : videoVolume}
+                                        {isMuted ? 0 : Math.min(maxMediaVolume, videoVolume)}
                                       </span>
                                     </div>
                                   </div>
