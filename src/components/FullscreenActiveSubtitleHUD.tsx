@@ -174,26 +174,60 @@ const HUDInlineInput = memo(({
     updateCursorAndScroll(newPos);
   };
 
-  const handleBackspace = () => {
+  const handleBackspace = useCallback(() => {
+    const curVal = valRef.current;
     const input = inputRef.current;
-    let start = val.length;
-    let end = val.length;
+    let start = curVal.length;
+    let end = curVal.length;
 
     if (input) {
-      start = input.selectionStart ?? val.length;
-      end = input.selectionEnd ?? val.length;
+      start = input.selectionStart ?? curVal.length;
+      end = input.selectionEnd ?? curVal.length;
     }
 
     if (start !== end) {
-      const newVal = val.slice(0, start) + val.slice(end);
+      const newVal = curVal.slice(0, start) + curVal.slice(end);
+      valRef.current = newVal;
       setVal(newVal);
       updateCursorAndScroll(start);
     } else if (start > 0) {
-      const newVal = val.slice(0, start - 1) + val.slice(start);
+      const newVal = curVal.slice(0, start - 1) + curVal.slice(start);
+      valRef.current = newVal;
       setVal(newVal);
       updateCursorAndScroll(start - 1);
     }
-  };
+  }, []);
+
+  const valRef = useRef(val);
+  useEffect(() => {
+    valRef.current = val;
+  }, [val]);
+
+  const backspaceDelayRef = useRef<number | null>(null);
+  const backspaceIntervalRef = useRef<number | null>(null);
+
+  const stopBackspaceRepeat = useCallback(() => {
+    if (backspaceDelayRef.current !== null) {
+      window.clearTimeout(backspaceDelayRef.current);
+      backspaceDelayRef.current = null;
+    }
+    if (backspaceIntervalRef.current !== null) {
+      window.clearInterval(backspaceIntervalRef.current);
+      backspaceIntervalRef.current = null;
+    }
+  }, []);
+
+  const startBackspaceRepeat = useCallback(() => {
+    stopBackspaceRepeat();
+    handleBackspace();
+    backspaceDelayRef.current = window.setTimeout(() => {
+      backspaceIntervalRef.current = window.setInterval(() => {
+        handleBackspace();
+      }, 55);
+    }, 320);
+  }, [handleBackspace, stopBackspaceRepeat]);
+
+  useEffect(() => stopBackspaceRepeat, [stopBackspaceRepeat]);
 
   const handleKeyTouch = (action: () => void) => (e: React.SyntheticEvent) => {
     e.stopPropagation();
@@ -391,9 +425,19 @@ const HUDInlineInput = memo(({
               {rIdx === 2 && (
                 <button
                   type="button"
-                  onClick={handleKeyTouch(handleBackspace)}
-                  className="h-6.5 px-2 bg-white/[0.1] hover:bg-rose-500/25 active:bg-rose-500/40 text-zinc-200 hover:text-rose-200 rounded-md text-[11px] font-semibold transition-all shrink-0 active:scale-95 flex items-center justify-center"
-                  title="Backspace"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    if (e.cancelable) e.preventDefault();
+                    startBackspaceRepeat();
+                  }}
+                  onPointerUp={(e) => {
+                    e.stopPropagation();
+                    stopBackspaceRepeat();
+                  }}
+                  onPointerCancel={stopBackspaceRepeat}
+                  onPointerLeave={stopBackspaceRepeat}
+                  className="h-6.5 px-2 bg-white/[0.1] hover:bg-rose-500/25 active:bg-rose-500/40 text-zinc-200 hover:text-rose-200 rounded-md text-[11px] font-semibold transition-all shrink-0 active:scale-95 flex items-center justify-center touch-none"
+                  title="Backspace (Hold to delete continuously)"
                 >
                   ⌫
                 </button>
