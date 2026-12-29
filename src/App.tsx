@@ -4833,7 +4833,7 @@ export default function App() {
 
                 {/* Active Subtitle HUD Overlay (Auto-hides with Video Controls) */}
                 {isFullscreen && hudMode !== 'off' && showVideoControls && (
-                  <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden transition-opacity duration-300">
+                  <div className="absolute inset-0 pointer-events-none z-20 overflow-hidden transition-opacity duration-300">
                     <FullscreenActiveSubtitleHUD
                       subtitles={subtitles}
                       currentTime={smoothTime}
@@ -4849,7 +4849,7 @@ export default function App() {
 
                 {/* Video Controls Overlay (Rotates WITH Video) */}
                 <div className={cn(
-                  "absolute inset-0 bg-black/40 transition-opacity flex flex-col justify-between p-4 pointer-events-none z-10",
+                  "absolute inset-0 bg-black/40 transition-opacity flex flex-col justify-between p-4 pointer-events-none z-30",
                   (!isInPip && showVideoControls) ? "opacity-100" : "opacity-0 pointer-events-none"
                 )}>
                   {/* Top Bar with Controls */}
