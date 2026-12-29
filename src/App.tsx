@@ -2582,6 +2582,60 @@ export default function App() {
     await processFontFile(file);
   };
 
+  const openProjectById = async (id: string) => {
+    try {
+      let data = await get(`afx_project_${id}`);
+      if (!data && customUser) {
+        const { projectDetails } = await fetchUserProjectsFromCloud(customUser.username);
+        if (projectDetails[id]) {
+          data = projectDetails[id];
+          await idbSet(`afx_project_${id}`, data);
+        }
+      }
+      if (!data && firebaseUser) {
+        const cloudSnap = await getDoc(doc(db, 'users', firebaseUser.uid, 'projects', id));
+        if (cloudSnap.exists()) {
+          data = cloudSnap.data();
+          await idbSet(`afx_project_${id}`, data);
+        }
+      }
+
+      if (data) {
+        const openedPlayResX = data.playResX || 1280;
+        const openedPlayResY = data.playResY || 720;
+        const openedHeader = data.assHeader || '';
+        const openedStyles = data.assStyles || '';
+        const openedSubs = data.subtitles || [];
+        lastCloudSyncSigRef.current = buildCloudSyncSig(
+          id,
+          openedSubs,
+          openedStyles,
+          openedHeader,
+          openedPlayResX,
+          openedPlayResY
+        );
+        setActiveProjectId(id);
+        setAssHeader(openedHeader);
+        setAssStyles(openedStyles);
+        setAssStylesList(data.assStylesList || []);
+        setPlayResX(openedPlayResX);
+        setPlayResY(openedPlayResY);
+        setLayoutResX(data.layoutResX || openedPlayResX);
+        setLayoutResY(data.layoutResY || openedPlayResY);
+        setWrapStyle(data.wrapStyle || 0);
+        setSubtitles(openedSubs);
+        setHistory([openedSubs]);
+        setHistoryIndex(0);
+        setCurrentView('editor');
+      } else {
+        alert('Project data not found.');
+      }
+    } catch (err) {
+      console.error("Error opening project:", err);
+      alert("Failed to load project from database.");
+    }
+  };
+
   const saveTextFileToDevice = async (fullFileName: string, content: string) => {
     if (Capacitor.isNativePlatform()) {
       const res = await NativeFullscreen.saveFile({ fileName: fullFileName, content });
@@ -4270,59 +4324,7 @@ export default function App() {
           onSendToTelegram={sendDashboardProjectToTelegram}
           onOpenTelegramSettings={() => setIsTelegramModalOpen(true)}
           sendingTelegramProjectId={sendingTelegramProjectId}
-          onOpenProject={async (id) => {
-             try {
-               let data = await get(`afx_project_${id}`);
-               if (!data && customUser) {
-                 const { projectDetails } = await fetchUserProjectsFromCloud(customUser.username);
-                 if (projectDetails[id]) {
-                   data = projectDetails[id];
-                   await idbSet(`afx_project_${id}`, data);
-                 }
-               }
-               if (!data && firebaseUser) {
-                 const cloudSnap = await getDoc(doc(db, 'users', firebaseUser.uid, 'projects', id));
-                 if (cloudSnap.exists()) {
-                   data = cloudSnap.data();
-                   await idbSet(`afx_project_${id}`, data);
-                 }
-               }
-
-               if (data) {
-                 const openedPlayResX = data.playResX || 1280;
-                 const openedPlayResY = data.playResY || 720;
-                 const openedHeader = data.assHeader || '';
-                 const openedStyles = data.assStyles || '';
-                 const openedSubs = data.subtitles || [];
-                 lastCloudSyncSigRef.current = buildCloudSyncSig(
-                   id,
-                   openedSubs,
-                   openedStyles,
-                   openedHeader,
-                   openedPlayResX,
-                   openedPlayResY
-                 );
-                 setActiveProjectId(id);
-                 setAssHeader(openedHeader);
-                 setAssStyles(openedStyles);
-                 setAssStylesList(data.assStylesList || []);
-                 setPlayResX(openedPlayResX);
-                 setPlayResY(openedPlayResY);
-                 setLayoutResX(data.layoutResX || openedPlayResX);
-                 setLayoutResY(data.layoutResY || openedPlayResY);
-                 setWrapStyle(data.wrapStyle || 0);
-                 setSubtitles(openedSubs);
-                 setHistory([openedSubs]);
-                 setHistoryIndex(0);
-                 setCurrentView('editor');
-               } else {
-                 alert('Project data not found.');
-               }
-             } catch (err) {
-               console.error("Error opening project:", err);
-               alert("Failed to load project from database.");
-             }
-          }}
+          onOpenProject={openProjectById}
           onOpenRawEditor={async (id) => {
              try {
                let data = await get(`afx_project_${id}`);
@@ -4648,7 +4650,7 @@ export default function App() {
                   {projects.slice(0, 3).map((proj) => (
                     <div
                       key={proj.id}
-                      onClick={() => setCurrentView('dashboard')}
+                      onClick={() => openProjectById(proj.id)}
                       className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-all"
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -4658,7 +4660,7 @@ export default function App() {
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-zinc-100 truncate">{proj.name}</div>
                           <div className="text-[9.5px] leading-none text-zinc-500 mt-0.5">
-                            {proj.lineCount || 0} lines · {proj.updatedAt ? new Date(proj.updatedAt).toLocaleDateString() : 'Saved'}
+                            {proj.subtitleCount ?? 0} lines · {proj.lastModified ? new Date(proj.lastModified).toLocaleDateString() : 'Saved'}
                           </div>
                         </div>
                       </div>
