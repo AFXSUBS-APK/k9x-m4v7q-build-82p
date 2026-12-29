@@ -4857,19 +4857,6 @@ export default function App() {
                               {hudMode === 'editor_on' && 'HUD + EDIT ON'}
                             </span>
                           </button>
-
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleFullscreen();
-                            }}
-                            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-red-600/90 hover:bg-red-500 text-white rounded-full font-bold text-xs shadow-[0_0_20px_rgba(239,68,68,0.6)] backdrop-blur-md border border-red-400/40 hover:scale-105 active:scale-95 transition-all cursor-pointer z-30"
-                            title="Exit Fullscreen Mode"
-                          >
-                            <Minimize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
-                            <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider">EXIT FULLSCREEN</span>
-                          </button>
                         </div>
                       )}
                     </div>
