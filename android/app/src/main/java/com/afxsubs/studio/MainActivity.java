@@ -3,6 +3,7 @@ package com.afxsubs.studio;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.core.graphics.Insets;
@@ -17,33 +18,41 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NativeFullscreenPlugin.class);
+        super.onCreate(savedInstanceState);
+
         int darkBg = Color.parseColor("#070a10");
         EdgeToEdge.enable(
             this,
             SystemBarStyle.dark(darkBg),
             SystemBarStyle.dark(darkBg)
         );
-        registerPlugin(NativeFullscreenPlugin.class);
-        super.onCreate(savedInstanceState);
 
-        View rootView = findViewById(android.R.id.content);
-        if (rootView != null) {
-            rootView.setBackgroundColor(darkBg);
-            ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
-                if (isImmersiveFullscreen) {
-                    v.setPadding(0, 0, 0, 0);
-                } else {
-                    Insets bars = windowInsets.getInsets(
-                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
-                    );
-                    v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+        View decorView = getWindow().getDecorView();
+        decorView.setBackgroundColor(darkBg);
+
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            View webView = getBridge().getWebView();
+            ViewCompat.setOnApplyWindowInsetsListener(webView, (v, windowInsets) -> {
+                ViewGroup.LayoutParams rawParams = v.getLayoutParams();
+                if (rawParams instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) rawParams;
+                    if (isImmersiveFullscreen) {
+                        lp.setMargins(0, 0, 0, 0);
+                    } else {
+                        Insets bars = windowInsets.getInsets(
+                            WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                        );
+                        lp.setMargins(bars.left, bars.top, bars.right, bars.bottom);
+                    }
+                    v.setLayoutParams(lp);
                 }
-                return WindowInsetsCompat.CONSUMED;
+                return windowInsets;
             });
         }
 
         WindowInsetsControllerCompat controller =
-            new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+            new WindowInsetsControllerCompat(getWindow(), decorView);
         controller.setAppearanceLightStatusBars(false);
         controller.setAppearanceLightNavigationBars(false);
     }
@@ -65,9 +74,8 @@ public class MainActivity extends BridgeActivity {
             controller.setAppearanceLightNavigationBars(false);
         }
 
-        View rootView = findViewById(android.R.id.content);
-        if (rootView != null) {
-            ViewCompat.requestApplyInsets(rootView);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            ViewCompat.requestApplyInsets(getBridge().getWebView());
         }
     }
 }
