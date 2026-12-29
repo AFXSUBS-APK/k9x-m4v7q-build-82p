@@ -90,7 +90,11 @@ import {
   Unlock,
   MoreVertical,
   Volume2,
-  VolumeX
+  VolumeX,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  Sun
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -1267,6 +1271,9 @@ export default function App() {
   const [isPopupPlay, setIsPopupPlay] = useState(false);
   const [editorToolTab, setEditorToolTab] = useState<'edit' | 'timing' | 'style' | 'pro' | 'export'>('edit');
   const [showDialogueSearchBar, setShowDialogueSearchBar] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<'order' | 'loop_one' | 'shuffle' | 'loop_all' | 'off'>('order');
+  const [videoBrightness, setVideoBrightness] = useState<number>(50);
+  const [videoVolume, setVideoVolume] = useState<number>(100);
   const [popupWidth, setPopupWidth] = useState<number>(() => {
     if (typeof window === 'undefined') return 280;
     return Math.min(280, Math.max(200, window.innerWidth - 24));
@@ -5125,6 +5132,8 @@ export default function App() {
                   <video 
                     ref={videoRef}
                     src={videoUrl}
+                    loop={repeatMode === 'loop_one' || repeatMode === 'loop_all'}
+                    style={videoBrightness !== 50 ? { filter: `brightness(${(0.3 + (videoBrightness / 100) * 1.4).toFixed(2)})` } : undefined}
                     className={cn(
                       "w-full h-full transition-all",
                       finalFit
@@ -5580,6 +5589,98 @@ export default function App() {
                                         </div>
                                         <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Sub {Math.round(subScale * 100)}%</span>
                                       </button>
+                                    </div>
+                                  </div>
+
+                                  <div className="h-px bg-white/15" />
+
+                                  {/* Repeat Mode Section (XPlayer style) */}
+                                  <div className="space-y-2.5">
+                                    <div className="flex items-center justify-between text-xs">
+                                      <span className="text-white/80">Repeat Mode</span>
+                                      <span className="text-white/90 font-medium">
+                                        {repeatMode === 'order' && 'Order'}
+                                        {repeatMode === 'loop_one' && 'Loop One'}
+                                        {repeatMode === 'shuffle' && 'Shuffle'}
+                                        {repeatMode === 'loop_all' && 'Loop All'}
+                                        {repeatMode === 'off' && 'Off'}
+                                      </span>
+                                    </div>
+                                    <div className="grid grid-cols-5 bg-white/10 rounded-full p-1 gap-1">
+                                      {([
+                                        { id: 'order', label: 'Order', icon: <Repeat className="w-4 h-4" /> },
+                                        { id: 'loop_one', label: 'Loop One', icon: <Repeat1 className="w-4 h-4" /> },
+                                        { id: 'shuffle', label: 'Shuffle', icon: <Shuffle className="w-4 h-4" /> },
+                                        { id: 'loop_all', label: 'Loop All', icon: <RotateCw className="w-4 h-4" /> },
+                                        { id: 'off', label: 'Off', icon: <X className="w-4 h-4" /> },
+                                      ] as const).map((m) => (
+                                        <button
+                                          key={m.id}
+                                          type="button"
+                                          onClick={() => setRepeatMode(m.id)}
+                                          className={cn(
+                                            "h-8 rounded-full flex items-center justify-center transition-all cursor-pointer",
+                                            repeatMode === m.id
+                                              ? "bg-[#16a34a] text-white shadow-sm"
+                                              : "text-white/75 hover:text-white"
+                                          )}
+                                          title={m.label}
+                                        >
+                                          {m.icon}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  <div className="h-px bg-white/15" />
+
+                                  {/* Brightness Slider (XPlayer style) */}
+                                  <div className="space-y-1.5">
+                                    <span className="text-xs text-white/80 block">Brightness</span>
+                                    <div className="flex items-center gap-3">
+                                      <Sun className="w-4 h-4 text-white/85 shrink-0" />
+                                      <input
+                                        type="range"
+                                        min={0}
+                                        max={100}
+                                        value={videoBrightness}
+                                        onChange={(e) => setVideoBrightness(Number(e.target.value))}
+                                        className="flex-1 h-1.5 accent-[#16a34a] bg-white/25 rounded-full cursor-pointer"
+                                      />
+                                      <span className="text-xs font-mono text-white/90 w-7 text-right tabular-nums">
+                                        {videoBrightness}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* Volume Slider (XPlayer style) */}
+                                  <div className="space-y-1.5">
+                                    <span className="text-xs text-white/80 block">Volume</span>
+                                    <div className="flex items-center gap-3">
+                                      {isMuted || videoVolume === 0 ? (
+                                        <VolumeX className="w-4 h-4 text-white/85 shrink-0" />
+                                      ) : (
+                                        <Volume2 className="w-4 h-4 text-white/85 shrink-0" />
+                                      )}
+                                      <input
+                                        type="range"
+                                        min={0}
+                                        max={100}
+                                        value={isMuted ? 0 : videoVolume}
+                                        onChange={(e) => {
+                                          const val = Number(e.target.value);
+                                          setVideoVolume(val);
+                                          setIsMuted(val === 0);
+                                          if (videoRef.current) {
+                                            videoRef.current.volume = val / 100;
+                                            videoRef.current.muted = val === 0;
+                                          }
+                                        }}
+                                        className="flex-1 h-1.5 accent-[#16a34a] bg-white/25 rounded-full cursor-pointer"
+                                      />
+                                      <span className="text-xs font-mono text-white/90 w-7 text-right tabular-nums">
+                                        {isMuted ? 0 : videoVolume}
+                                      </span>
                                     </div>
                                   </div>
                                 </>
