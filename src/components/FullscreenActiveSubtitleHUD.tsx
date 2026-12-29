@@ -121,7 +121,7 @@ const HUDInlineInput = memo(({
   ];
 
   const numRow = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
-  const puncRow = ['\\N', '!', '?', '.', ',', ':', '-', "'", '"'];
+  const puncRow = ['\\N', ',', '.', '?', '!'];
 
   // Smart Cursor Insertion/Deletion & Smooth Horizontal Scroll Keeping Cursor Centered
   const updateCursorAndScroll = (pos: number) => {
@@ -256,22 +256,22 @@ const HUDInlineInput = memo(({
         transformOrigin: 'bottom center',
         transition: isDragging ? 'none' : 'transform 0.1s ease-out'
       }}
-      className="fixed bottom-12 left-1/2 -translate-x-1/2 w-[92vw] max-w-[340px] bg-[#0d111a]/92 backdrop-blur-xl p-2 rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.75)] border border-white/[0.12] z-[99999] pointer-events-auto overflow-hidden"
+      className="fixed bottom-10 left-1/2 -translate-x-1/2 w-[92vw] max-w-[330px] bg-[#11151f]/90 backdrop-blur-xl p-2 rounded-2xl shadow-[0_18px_50px_rgba(0,0,0,0.7)] border border-white/[0.08] z-[99999] pointer-events-auto overflow-hidden"
       onClick={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
     >
-      {/* Top Input Bar & Controls */}
-      <div className="flex items-center gap-1.5 bg-white/[0.06] px-2 py-1 rounded-xl border border-white/[0.07]">
+      {/* Top Input Bar (Clean single-surface, no nested box) */}
+      <div className="flex items-center gap-1.5 px-1 pb-2 mb-1.5 border-b border-white/[0.07]">
         {/* Drag Grip Handle */}
         {showEditorControls && (
           <div 
             onMouseDown={handleDragStart}
             onTouchStart={handleDragStart}
-            className="p-1 text-zinc-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] rounded-lg cursor-grab active:cursor-grabbing shrink-0 flex items-center justify-center touch-none"
+            className="p-1 text-zinc-400 hover:text-white rounded-lg cursor-grab active:cursor-grabbing shrink-0 flex items-center justify-center touch-none"
             title="Drag Keyboard anywhere"
           >
-            <GripHorizontal className="w-3.5 h-3.5" />
+            <GripHorizontal className="w-4 h-4" />
           </div>
         )}
 
@@ -287,40 +287,32 @@ const HUDInlineInput = memo(({
             if (e.key === 'Enter') onSave(val);
             if (e.key === 'Escape') onCancel();
           }}
-          placeholder="Tap to edit subtitle..."
-          className="bg-transparent text-white text-xs font-medium outline-none flex-1 px-1 py-0.5 min-w-0 placeholder:text-zinc-500"
+          placeholder="Edit subtitle..."
+          className="bg-transparent text-white text-[13px] font-medium outline-none flex-1 px-1 py-0.5 min-w-0 placeholder:text-zinc-500"
         />
 
-        {/* Save & Cancel Actions */}
-        <button
-          type="button"
-          onClick={handleKeyTouch(() => onSave(val))}
-          className="p-1.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 rounded-lg cursor-pointer transition-all shrink-0 active:scale-95"
-          title="Save Changes"
-        >
-          <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-        </button>
+        {/* Cancel Action */}
         <button
           type="button"
           onClick={handleKeyTouch(onCancel)}
-          className="p-1.5 bg-white/[0.08] hover:bg-white/[0.15] text-zinc-300 rounded-lg cursor-pointer transition-all shrink-0 active:scale-95"
+          className="w-7 h-7 rounded-full hover:bg-white/[0.1] text-zinc-400 hover:text-white cursor-pointer transition-all shrink-0 active:scale-90 flex items-center justify-center"
           title="Close Keyboard (Cancel)"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Mini Virtual Touch Keyboard (Gboard-style clean keycaps) */}
+      {/* Mini Virtual Touch Keyboard (Flat Material You Gboard style) */}
       {showVirtualKb && (
-        <div className="flex flex-col gap-[4px] p-1.5 bg-[#080b12]/90 rounded-xl border border-white/[0.06] select-none w-full mx-auto overflow-hidden mt-1.5">
+        <div className="flex flex-col gap-[5px] px-0.5 pb-1 select-none w-full mx-auto overflow-hidden">
           {/* Numbers Row */}
-          <div className="flex items-center justify-center gap-[3px]">
+          <div className="flex items-center justify-center gap-[4px]">
             {numRow.map(num => (
               <button
                 key={num}
                 type="button"
                 onClick={handleKeyTouch(() => handleKeyPress(num))}
-                className="h-5.5 flex-1 bg-[#1b202c] hover:bg-[#252c3b] active:bg-white/25 text-zinc-200 rounded-md text-[10px] font-medium transition-all border-b border-black/50 active:scale-95 flex items-center justify-center"
+                className="h-5.5 flex-1 bg-white/[0.06] hover:bg-white/[0.12] active:bg-white/25 text-zinc-300 rounded-md text-[10.5px] font-medium transition-all active:scale-95 flex items-center justify-center"
               >
                 {num}
               </button>
@@ -329,16 +321,16 @@ const HUDInlineInput = memo(({
 
           {/* Letter Rows */}
           {(isCaps ? keyRowsCaps : keyRowsLower).map((row, rIdx) => (
-            <div key={rIdx} className="flex items-center justify-center gap-[3px]">
+            <div key={rIdx} className="flex items-center justify-center gap-[4px]">
               {rIdx === 2 && (
                 <button
                   type="button"
                   onClick={handleKeyTouch(() => setIsCaps(prev => !prev))}
                   className={cn(
-                    "h-6 px-1.5 flex items-center justify-center rounded-md text-[10px] font-semibold transition-all border-b border-black/50 shrink-0 active:scale-95",
+                    "h-6.5 px-2 flex items-center justify-center rounded-md text-[11px] font-semibold transition-all shrink-0 active:scale-95",
                     isCaps 
-                      ? "bg-cyan-500 text-zinc-950" 
-                      : "bg-[#1b202c] text-zinc-300"
+                      ? "bg-white text-zinc-950" 
+                      : "bg-white/[0.1] text-zinc-300"
                   )}
                   title="Toggle Shift / Case"
                 >
@@ -351,7 +343,7 @@ const HUDInlineInput = memo(({
                   key={char}
                   type="button"
                   onClick={handleKeyTouch(() => handleKeyPress(char))}
-                  className="h-6 flex-1 bg-[#222836] hover:bg-[#2c3446] active:bg-white/25 text-white rounded-md text-[11px] font-medium transition-all border-b border-black/50 active:scale-90 flex items-center justify-center"
+                  className="h-6.5 flex-1 bg-white/[0.09] hover:bg-white/[0.15] active:bg-white/30 text-white rounded-md text-[11.5px] font-medium transition-all active:scale-90 flex items-center justify-center"
                 >
                   {char}
                 </button>
@@ -361,7 +353,7 @@ const HUDInlineInput = memo(({
                 <button
                   type="button"
                   onClick={handleKeyTouch(handleBackspace)}
-                  className="h-6 px-2 bg-[#2d1f24] hover:bg-[#3c272e] active:bg-rose-500/40 text-rose-300 rounded-md text-[10px] font-semibold transition-all border-b border-black/50 shrink-0 active:scale-95 flex items-center justify-center"
+                  className="h-6.5 px-2 bg-white/[0.1] hover:bg-rose-500/25 active:bg-rose-500/40 text-zinc-200 hover:text-rose-200 rounded-md text-[11px] font-semibold transition-all shrink-0 active:scale-95 flex items-center justify-center"
                   title="Backspace"
                 >
                   ⌫
@@ -370,35 +362,45 @@ const HUDInlineInput = memo(({
             </div>
           ))}
 
-          {/* Bottom Bar: Punctuation, Space & Done */}
-          <div className="flex items-center gap-[3px] pt-[2px]">
-            <div className="flex items-center gap-[3px] flex-1 overflow-x-auto no-scrollbar">
-              {puncRow.map(p => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={handleKeyTouch(() => handleKeyPress(p))}
-                  className="h-6 px-1.5 bg-[#1b202c] hover:bg-[#252c3b] active:bg-white/25 text-zinc-300 rounded-md text-[10px] font-medium transition-all border-b border-black/50 active:scale-95 flex items-center justify-center"
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
+          {/* Bottom Bar: \N, Punctuation, Wide Space Bar, Save Check */}
+          <div className="flex items-center gap-[4px] pt-[1px]">
+            {puncRow.slice(0, 2).map(p => (
+              <button
+                key={p}
+                type="button"
+                onClick={handleKeyTouch(() => handleKeyPress(p))}
+                className="h-6.5 px-2 bg-white/[0.07] hover:bg-white/[0.14] active:bg-white/25 text-zinc-300 rounded-md text-[10.5px] font-medium transition-all active:scale-95 flex items-center justify-center shrink-0"
+              >
+                {p}
+              </button>
+            ))}
 
             <button
               type="button"
               onClick={handleKeyTouch(handleSpace)}
-              className="h-6 px-3 bg-[#222836] hover:bg-[#2c3446] active:bg-white/25 text-zinc-300 rounded-md text-[9.5px] font-semibold transition-all border-b border-black/50 shrink-0 active:scale-95 flex items-center justify-center"
+              className="h-6.5 flex-1 bg-white/[0.09] hover:bg-white/[0.15] active:bg-white/25 text-zinc-300 rounded-md text-[10px] font-medium transition-all active:scale-95 flex items-center justify-center"
             >
               Space
             </button>
 
+            {puncRow.slice(2, 4).map(p => (
+              <button
+                key={p}
+                type="button"
+                onClick={handleKeyTouch(() => handleKeyPress(p))}
+                className="h-6.5 px-2 bg-white/[0.07] hover:bg-white/[0.14] active:bg-white/25 text-zinc-300 rounded-md text-[10.5px] font-medium transition-all active:scale-95 flex items-center justify-center shrink-0"
+              >
+                {p}
+              </button>
+            ))}
+
             <button
               type="button"
               onClick={handleKeyTouch(() => onSave(val))}
-              className="h-6 px-2.5 bg-cyan-500 hover:bg-cyan-400 text-zinc-950 rounded-md text-[10px] font-bold transition-all shrink-0 active:scale-95 flex items-center justify-center"
+              className="h-6.5 px-3 bg-cyan-500 hover:bg-cyan-400 text-zinc-950 rounded-md text-[11px] font-bold transition-all shrink-0 active:scale-95 flex items-center justify-center gap-1"
+              title="Save Changes"
             >
-              Done
+              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
             </button>
           </div>
         </div>
