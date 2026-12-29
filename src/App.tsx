@@ -6935,6 +6935,7 @@ export default function App() {
               onTogglePlay={() => togglePlay()}
               onSeek={stableSeek}
               onSelect={stableSelect}
+              onEdit={stableEdit}
               onAddSubtitle={addSubtitle}
               onUpdateText={stableUpdateText}
               onUpdateStart={stableUpdateStart}

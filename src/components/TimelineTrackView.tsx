@@ -20,6 +20,7 @@ interface TimelineTrackViewProps {
   onTogglePlay: () => void;
   onSeek: (time: number) => void;
   onSelect: (index: number) => void;
+  onEdit: (index: number) => void;
   onAddSubtitle: () => void;
   onUpdateText: (index: number, text: string) => void;
   onUpdateStart: (index: number, start: number) => void;
@@ -52,6 +53,7 @@ export const TimelineTrackView: React.FC<TimelineTrackViewProps> = ({
   onTogglePlay,
   onSeek,
   onSelect,
+  onEdit,
   onAddSubtitle,
   onUpdateText,
   onUpdateStart,
@@ -64,6 +66,7 @@ export const TimelineTrackView: React.FC<TimelineTrackViewProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const isUserScrollingRef = useRef(false);
   const scrollTimeoutRef = useRef<number | null>(null);
+  const lastTapRef = useRef<{ idx: number; time: number }>({ idx: -1, time: 0 });
 
   const totalDuration = useMemo(() => {
     const maxSub = subtitles.reduce((m, s) => Math.max(m, s.end || 0), 0);
@@ -318,6 +321,14 @@ export const TimelineTrackView: React.FC<TimelineTrackViewProps> = ({
                     key={sub.id ?? idx}
                     type="button"
                     onClick={() => {
+                      const now = Date.now();
+                      if (lastTapRef.current.idx === idx && now - lastTapRef.current.time < 350) {
+                        lastTapRef.current = { idx: -1, time: 0 };
+                        onSelect(idx);
+                        onEdit(idx);
+                        return;
+                      }
+                      lastTapRef.current = { idx, time: now };
                       onSelect(idx);
                       onSeek(sub.start);
                     }}
