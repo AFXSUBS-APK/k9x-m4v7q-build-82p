@@ -1268,8 +1268,20 @@ export default function App() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFullscreenLocked, setIsFullscreenLocked] = useState(false);
   const [isFullscreenMenuOpen, setIsFullscreenMenuOpen] = useState(false);
+  const [fullscreenMenuView, setFullscreenMenuView] = useState<'main' | 'speed' | 'speed-advanced'>('main');
   const [isMuted, setIsMuted] = useState(false);
   const [isInPip, setIsInPip] = useState(false);
+  const [rememberSpeed, setRememberSpeed] = useState<boolean>(() => localStorage.getItem('afx_remember_speed') === 'true');
+  const [longPressSpeedEnabled, setLongPressSpeedEnabled] = useState<boolean>(() => localStorage.getItem('afx_lp_speed_enabled') !== 'false');
+  const [longPressSpeedValue, setLongPressSpeedValue] = useState<number>(() => {
+    const v = Number(localStorage.getItem('afx_lp_speed_value') || '2');
+    return v >= 1.25 && v <= 8 ? v : 2;
+  });
+  const [longPressVibration, setLongPressVibration] = useState<boolean>(() => localStorage.getItem('afx_lp_vibration') !== 'false');
+  const [isLongPressSpeedActive, setIsLongPressSpeedActive] = useState(false);
+  const longPressTimerRef = useRef<number | null>(null);
+  const suppressNextTapRef = useRef(false);
+  const preLongPressSpeedRef = useRef(1);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -1278,7 +1290,13 @@ export default function App() {
   const [duration, setDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [smoothTime, setSmoothTime] = useState(0);
-  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(() => {
+    if (localStorage.getItem('afx_remember_speed') === 'true') {
+      const saved = Number(localStorage.getItem('afx_saved_playback_speed') || '1');
+      if (saved >= 0.25 && saved <= 8) return saved;
+    }
+    return 1;
+  });
   const [posStep, setPosStep] = useState(10);
   const [showVideoControls, setShowVideoControls] = useState(true);
   const [showHudOverlay, setShowHudOverlay] = useState(true);
@@ -3077,13 +3095,60 @@ export default function App() {
     }
   };
 
+  const applyPlaybackSpeed = (nextSpeed: number) => {
+    const clamped = Math.min(8, Math.max(0.25, Number(nextSpeed.toFixed(2))));
+    setPlaybackSpeed(clamped);
+    playbackSpeedRef.current = clamped;
+    if (videoRef.current) {
+      videoRef.current.playbackRate = clamped;
+    }
+    if (rememberSpeed) {
+      localStorage.setItem('afx_saved_playback_speed', String(clamped));
+    }
+  };
+
   const changeSpeed = () => {
     const speeds = [0.5, 1, 1.25, 1.5, 2, 5];
     const currentIndex = speeds.indexOf(playbackSpeed);
     const nextSpeed = speeds[(currentIndex + 1) % speeds.length];
-    setPlaybackSpeed(nextSpeed);
-    if (videoRef.current) {
-      videoRef.current.playbackRate = nextSpeed;
+    applyPlaybackSpeed(nextSpeed);
+  };
+
+  const handleVideoPointerDown = (e: React.PointerEvent) => {
+    if (!isFullscreen || isFullscreenLocked || isFullscreenMenuOpen || !longPressSpeedEnabled) return;
+    const target = e.target as HTMLElement | null;
+    if (target && target.closest('button, input, select, textarea, a')) return;
+
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+    }
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      preLongPressSpeedRef.current = playbackSpeedRef.current;
+      playbackSpeedRef.current = longPressSpeedValue;
+      if (videoRef.current) {
+        videoRef.current.playbackRate = longPressSpeedValue;
+      }
+      setIsLongPressSpeedActive(true);
+      suppressNextTapRef.current = true;
+      if (longPressVibration && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try { navigator.vibrate(25); } catch {}
+      }
+    }, 260);
+  };
+
+  const stopLongPressSpeed = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    if (isLongPressSpeedActive) {
+      const restore = preLongPressSpeedRef.current || playbackSpeed;
+      playbackSpeedRef.current = restore;
+      if (videoRef.current) {
+        videoRef.current.playbackRate = restore;
+      }
+      setIsLongPressSpeedActive(false);
     }
   };
 
@@ -4707,8 +4772,26 @@ export default function App() {
             !Capacitor.isNativePlatform() && "transition-all duration-300",
             (isFullscreen || isInPip) ? "fixed inset-0 z-[200] h-[100dvh] w-[100dvw] max-w-none m-0 p-0 bg-black" : "w-full max-w-full aspect-video"
           )}
-          onClick={() => setShowVideoControls(!showVideoControls)}
+          onPointerDown={handleVideoPointerDown}
+          onPointerUp={stopLongPressSpeed}
+          onPointerCancel={stopLongPressSpeed}
+          onPointerLeave={stopLongPressSpeed}
+          onClick={() => {
+            if (suppressNextTapRef.current) {
+              suppressNextTapRef.current = false;
+              return;
+            }
+            setShowVideoControls(!showVideoControls);
+          }}
         >
+          {/* Floating Long-Press Speed Indicator */}
+          {isFullscreen && isLongPressSpeedActive && (
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[220] px-3.5 py-1.5 rounded-full bg-black/75 border border-white/20 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1.5 shadow-lg pointer-events-none select-none">
+              <Zap className="w-3.5 h-3.5 text-emerald-400 fill-current" />
+              <span className="font-mono">{longPressSpeedValue}x Speed</span>
+              <span className="text-white/70">&gt;&gt;</span>
+            </div>
+          )}
           {/* Scalable Video Content & Controls Wrapper */}
           {(() => {
             const isRotated = videoRotation === 90 || videoRotation === 270;
@@ -4907,6 +4990,7 @@ export default function App() {
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
+                                setFullscreenMenuView('main');
                                 setIsFullscreenMenuOpen((prev) => !prev);
                               }}
                               className="p-2 hover:bg-white/15 text-white/90 rounded-full transition-all cursor-pointer"
@@ -4917,189 +5001,363 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* MX Player Style Right-Side Soft-Fade Options Drawer */}
+                        {/* MX/XPlayer Style Right-Side Soft-Fade Options Drawer */}
                         {isFullscreenMenuOpen && (
                           <div
                             onClick={(e) => {
                               e.stopPropagation();
                               setIsFullscreenMenuOpen(false);
+                              setFullscreenMenuView('main');
                             }}
                             className="fixed inset-0 z-40 flex justify-end pointer-events-auto"
                           >
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className="w-[340px] sm:w-[390px] h-full bg-gradient-to-l from-black/95 via-black/75 to-transparent pl-10 pr-5 py-5 overflow-y-auto flex flex-col gap-5 text-white"
+                              className="w-[340px] sm:w-[400px] h-full bg-gradient-to-l from-black/95 via-black/75 to-transparent pl-10 pr-5 py-5 overflow-y-auto flex flex-col gap-5 text-white"
                             >
-                              {/* Top Grid (2 rows x 4 columns, thin white circular outlines like MX Player) */}
-                              <div className="grid grid-cols-4 gap-y-4 gap-x-2 pt-1">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setIsFullscreenMenuOpen(false);
-                                    togglePipPlay();
-                                  }}
-                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
-                                >
-                                  <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
-                                    <PictureInPicture2 className="w-4 h-4 text-white" strokeWidth={1.6} />
+                              {fullscreenMenuView === 'main' && (
+                                <>
+                                  {/* Top Grid (2 rows x 4 columns, thin white circular outlines like XPlayer) */}
+                                  <div className="grid grid-cols-4 gap-y-4 gap-x-2 pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setIsFullscreenMenuOpen(false);
+                                        togglePipPlay();
+                                      }}
+                                      className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                      <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                        <PictureInPicture2 className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                      </div>
+                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">Pop-up Play</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setHudMode((prev) => {
+                                          if (prev === 'editor_on') return 'off';
+                                          if (prev === 'off') return 'on';
+                                          if (prev === 'on') return 'editor_off';
+                                          return 'editor_on';
+                                        });
+                                      }}
+                                      className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                      <div className={cn(
+                                        "w-11 h-11 rounded-full border flex items-center justify-center transition-all",
+                                        hudMode !== 'off'
+                                          ? "border-cyan-400 bg-cyan-500/20 text-cyan-300"
+                                          : "border-white/45 bg-transparent text-white"
+                                      )}>
+                                        <Type className="w-4 h-4" strokeWidth={1.6} />
+                                      </div>
+                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">
+                                        {hudMode === 'off' && 'HUD OFF'}
+                                        {hudMode === 'on' && 'HUD ON'}
+                                        {hudMode === 'editor_off' && 'EDITOR OFF'}
+                                        {hudMode === 'editor_on' && 'HUD + EDIT'}
+                                      </span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        toggleOrientationOrRotate();
+                                      }}
+                                      className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                      <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                        <RefreshCw className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                      </div>
+                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">Rotate</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const nextMuted = !isMuted;
+                                        setIsMuted(nextMuted);
+                                        if (videoRef.current) {
+                                          videoRef.current.muted = nextMuted;
+                                        }
+                                      }}
+                                      className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                      <div className={cn(
+                                        "w-11 h-11 rounded-full border flex items-center justify-center transition-all",
+                                        isMuted
+                                          ? "border-rose-400 bg-rose-500/20 text-rose-300"
+                                          : "border-white/45 bg-transparent text-white"
+                                      )}>
+                                        {isMuted ? <VolumeX className="w-4 h-4" strokeWidth={1.6} /> : <Volume2 className="w-4 h-4" strokeWidth={1.6} />}
+                                      </div>
+                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">{isMuted ? 'Unmute' : 'Mute'}</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setIsFullscreenMenuOpen(false);
+                                        setIsFullscreenLocked(true);
+                                      }}
+                                      className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                      <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                        <Lock className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                      </div>
+                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">Lock</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleVideoFitMode()}
+                                      className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                      <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                        <Crop className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                      </div>
+                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">Fit ({videoFitOption.toUpperCase()})</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setIsFullscreenMenuOpen(false);
+                                        toggleFullscreen();
+                                      }}
+                                      className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                      <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                        <Minimize2 className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                      </div>
+                                      <span className="text-[10.5px] text-white/90 text-center leading-tight">Exit Full</span>
+                                    </button>
                                   </div>
-                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">Pop-up Play</span>
-                                </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setHudMode((prev) => {
-                                      if (prev === 'editor_on') return 'off';
-                                      if (prev === 'off') return 'on';
-                                      if (prev === 'on') return 'editor_off';
-                                      return 'editor_on';
-                                    });
-                                  }}
-                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
-                                >
-                                  <div className={cn(
-                                    "w-11 h-11 rounded-full border flex items-center justify-center transition-all",
-                                    hudMode !== 'off'
-                                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-300"
-                                      : "border-white/45 bg-transparent text-white"
-                                  )}>
-                                    <Type className="w-4 h-4" strokeWidth={1.6} />
+                                  <div className="h-px bg-white/15" />
+
+                                  {/* Play Option Section (matching XPlayer) */}
+                                  <div className="space-y-3">
+                                    <span className="text-xs font-normal text-white/75 block">Play option</span>
+                                    <div className="grid grid-cols-4 gap-y-4 gap-x-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setFullscreenMenuView('speed')}
+                                        className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                      >
+                                        <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                          <Gauge className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                        </div>
+                                        <span className="text-[10.5px] text-white/90 text-center leading-tight">Speed ({playbackSpeed}x)</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setSubScale((s) => Math.max(0.25, Number((s - 0.1).toFixed(2))))}
+                                        className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                      >
+                                        <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                          <ZoomOut className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                        </div>
+                                        <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub -10%</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setSubScale((s) => Math.min(3.0, Number((s + 0.1).toFixed(2))))}
+                                        className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                      >
+                                        <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                          <ZoomIn className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                        </div>
+                                        <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub +10%</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setSubScale(1.0)}
+                                        className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                      >
+                                        <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                          <RotateCcw className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                        </div>
+                                        <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub {Math.round(subScale * 100)}%</span>
+                                      </button>
+                                    </div>
                                   </div>
-                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">
-                                    {hudMode === 'off' && 'HUD OFF'}
-                                    {hudMode === 'on' && 'HUD ON'}
-                                    {hudMode === 'editor_off' && 'EDITOR OFF'}
-                                    {hudMode === 'editor_on' && 'HUD + EDIT'}
-                                  </span>
-                                </button>
+                                </>
+                              )}
 
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    toggleOrientationOrRotate();
-                                  }}
-                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
-                                >
-                                  <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
-                                    <RefreshCw className="w-4 h-4 text-white" strokeWidth={1.6} />
-                                  </div>
-                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">Rotate</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const nextMuted = !isMuted;
-                                    setIsMuted(nextMuted);
-                                    if (videoRef.current) {
-                                      videoRef.current.muted = nextMuted;
-                                    }
-                                  }}
-                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
-                                >
-                                  <div className={cn(
-                                    "w-11 h-11 rounded-full border flex items-center justify-center transition-all",
-                                    isMuted
-                                      ? "border-rose-400 bg-rose-500/20 text-rose-300"
-                                      : "border-white/45 bg-transparent text-white"
-                                  )}>
-                                    {isMuted ? <VolumeX className="w-4 h-4" strokeWidth={1.6} /> : <Volume2 className="w-4 h-4" strokeWidth={1.6} />}
-                                  </div>
-                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">{isMuted ? 'Unmute' : 'Mute'}</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setIsFullscreenMenuOpen(false);
-                                    setIsFullscreenLocked(true);
-                                  }}
-                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
-                                >
-                                  <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
-                                    <Lock className="w-4 h-4 text-white" strokeWidth={1.6} />
-                                  </div>
-                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">Lock</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => toggleVideoFitMode()}
-                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
-                                >
-                                  <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
-                                    <Crop className="w-4 h-4 text-white" strokeWidth={1.6} />
-                                  </div>
-                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">Fit ({videoFitOption.toUpperCase()})</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setIsFullscreenMenuOpen(false);
-                                    toggleFullscreen();
-                                  }}
-                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
-                                >
-                                  <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
-                                    <Minimize2 className="w-4 h-4 text-white" strokeWidth={1.6} />
-                                  </div>
-                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">Exit Full</span>
-                                </button>
-                              </div>
-
-                              <div className="h-px bg-white/15" />
-
-                              {/* Play Option Section (matching MX Player) */}
-                              <div className="space-y-3">
-                                <span className="text-xs font-normal text-white/75 block">Play option</span>
-                                <div className="grid grid-cols-4 gap-y-4 gap-x-2">
+                              {fullscreenMenuView === 'speed' && (
+                                <div className="flex flex-col gap-5 pt-1">
                                   <button
                                     type="button"
-                                    onClick={() => changeSpeed()}
-                                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    onClick={() => setFullscreenMenuView('main')}
+                                    className="flex items-center gap-2.5 text-sm font-medium text-white hover:text-white/80 cursor-pointer w-fit"
                                   >
-                                    <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
-                                      <Gauge className="w-4 h-4 text-white" strokeWidth={1.6} />
-                                    </div>
-                                    <span className="text-[10.5px] text-white/90 text-center leading-tight">Speed ({playbackSpeed}x)</span>
+                                    <ArrowLeft className="w-4 h-4" />
+                                    <span>Speed</span>
                                   </button>
 
-                                  <button
-                                    type="button"
-                                    onClick={() => setSubScale((s) => Math.max(0.25, Number((s - 0.1).toFixed(2))))}
-                                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
-                                  >
-                                    <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
-                                      <ZoomOut className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                  <div className="text-center text-xl font-bold font-mono text-white tabular-nums">
+                                    {playbackSpeed.toFixed(2)}x
+                                  </div>
+
+                                  <div className="space-y-1.5">
+                                    <input
+                                      type="range"
+                                      min={0.25}
+                                      max={8.0}
+                                      step={0.05}
+                                      value={playbackSpeed}
+                                      onChange={(e) => applyPlaybackSpeed(parseFloat(e.target.value))}
+                                      className="w-full h-1.5 accent-[#16a34a] bg-white/25 rounded-full cursor-pointer"
+                                    />
+                                    <div className="flex justify-between text-[10px] font-mono text-white/60">
+                                      <span>0.25</span>
+                                      <span>8.0</span>
                                     </div>
-                                    <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub -10%</span>
-                                  </button>
+                                  </div>
+
+                                  <div className="grid grid-cols-4 gap-2">
+                                    {[0.25, 0.5, 1, 1.25, 1.5, 2, 4, 8].map((spd) => {
+                                      const active = Math.abs(playbackSpeed - spd) < 0.01;
+                                      return (
+                                        <button
+                                          key={spd}
+                                          type="button"
+                                          onClick={() => applyPlaybackSpeed(spd)}
+                                          className={cn(
+                                            "py-2 rounded-full text-xs font-semibold transition-all cursor-pointer",
+                                            active
+                                              ? "bg-[#16a34a] text-white shadow-[0_0_12px_rgba(22,163,74,0.45)]"
+                                              : "bg-white/15 hover:bg-white/25 text-white/90"
+                                          )}
+                                        >
+                                          {spd}x
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
 
                                   <button
                                     type="button"
-                                    onClick={() => setSubScale((s) => Math.min(3.0, Number((s + 0.1).toFixed(2))))}
-                                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    onClick={() => setFullscreenMenuView('speed-advanced')}
+                                    className="flex items-center justify-between py-2.5 text-xs sm:text-sm text-white/90 hover:text-white cursor-pointer border-t border-white/10 mt-1 pt-3"
                                   >
-                                    <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
-                                      <ZoomIn className="w-4 h-4 text-white" strokeWidth={1.6} />
-                                    </div>
-                                    <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub +10%</span>
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => setSubScale(1.0)}
-                                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
-                                  >
-                                    <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
-                                      <RotateCcw className="w-4 h-4 text-white" strokeWidth={1.6} />
-                                    </div>
-                                    <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub {Math.round(subScale * 100)}%</span>
+                                    <span>Advanced settings</span>
+                                    <ChevronRight className="w-4 h-4 text-white/70" />
                                   </button>
                                 </div>
-                              </div>
+                              )}
+
+                              {fullscreenMenuView === 'speed-advanced' && (
+                                <div className="flex flex-col gap-4 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setFullscreenMenuView('speed')}
+                                    className="flex items-center gap-2.5 text-sm font-medium text-white hover:text-white/80 cursor-pointer w-fit"
+                                  >
+                                    <ArrowLeft className="w-4 h-4" />
+                                    <span>Advanced settings</span>
+                                  </button>
+
+                                  {/* Remember speed */}
+                                  <div className="flex items-center justify-between gap-3 py-1">
+                                    <div>
+                                      <span className="text-xs font-medium text-white block">Remember speed</span>
+                                      <span className="text-[10px] text-white/55 block">Remember speed for all videos.</span>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = !rememberSpeed;
+                                        setRememberSpeed(next);
+                                        localStorage.setItem('afx_remember_speed', String(next));
+                                        if (next) {
+                                          localStorage.setItem('afx_saved_playback_speed', String(playbackSpeed));
+                                        }
+                                      }}
+                                      className={cn(
+                                        "w-10 h-5 rounded-full transition-colors relative cursor-pointer shrink-0",
+                                        rememberSpeed ? "bg-[#16a34a]" : "bg-white/25"
+                                      )}
+                                    >
+                                      <span className={cn("absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all", rememberSpeed ? "left-5.5" : "left-0.5")} />
+                                    </button>
+                                  </div>
+
+                                  <div className="h-px bg-white/10" />
+
+                                  {/* Long press to speed up */}
+                                  <div className="flex items-center justify-between gap-3 py-1">
+                                    <span className="text-xs font-medium text-white">Long press to speed up</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = !longPressSpeedEnabled;
+                                        setLongPressSpeedEnabled(next);
+                                        localStorage.setItem('afx_lp_speed_enabled', String(next));
+                                      }}
+                                      className={cn(
+                                        "w-10 h-5 rounded-full transition-colors relative cursor-pointer shrink-0",
+                                        longPressSpeedEnabled ? "bg-[#16a34a]" : "bg-white/25"
+                                      )}
+                                    >
+                                      <span className={cn("absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all", longPressSpeedEnabled ? "left-5.5" : "left-0.5")} />
+                                    </button>
+                                  </div>
+
+                                  {/* Long-press speed selector */}
+                                  <div className="flex flex-col gap-2 py-1">
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-xs font-medium text-white">Long-press speed</span>
+                                      <span className="text-xs font-mono text-emerald-400 font-bold">{longPressSpeedValue}x</span>
+                                    </div>
+                                    <div className="grid grid-cols-4 gap-1.5">
+                                      {[1.5, 2, 3, 4].map((val) => (
+                                        <button
+                                          key={val}
+                                          type="button"
+                                          onClick={() => {
+                                            setLongPressSpeedValue(val);
+                                            localStorage.setItem('afx_lp_speed_value', String(val));
+                                          }}
+                                          className={cn(
+                                            "py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer",
+                                            longPressSpeedValue === val
+                                              ? "bg-[#16a34a] text-white"
+                                              : "bg-white/15 hover:bg-white/25 text-white/80"
+                                          )}
+                                        >
+                                          {val}x
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  {/* Long press vibration */}
+                                  <div className="flex items-center justify-between gap-3 py-1">
+                                    <span className="text-xs font-medium text-white">Long press vibration</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = !longPressVibration;
+                                        setLongPressVibration(next);
+                                        localStorage.setItem('afx_lp_vibration', String(next));
+                                      }}
+                                      className={cn(
+                                        "w-10 h-5 rounded-full transition-colors relative cursor-pointer shrink-0",
+                                        longPressVibration ? "bg-[#16a34a]" : "bg-white/25"
+                                      )}
+                                    >
+                                      <span className={cn("absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all", longPressVibration ? "left-5.5" : "left-0.5")} />
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           </div>
                         )}
@@ -5195,7 +5453,8 @@ export default function App() {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  changeSpeed();
+                                  setFullscreenMenuView('speed');
+                                  setIsFullscreenMenuOpen(true);
                                 }}
                                 className="px-2.5 py-1 bg-white/10 hover:bg-white/20 border border-white/20 rounded-full text-[11px] font-bold text-white cursor-pointer transition-all"
                                 title="Playback Speed"
