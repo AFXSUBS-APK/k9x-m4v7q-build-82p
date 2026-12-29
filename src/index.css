@@ -22,6 +22,20 @@
   font-style: normal;
 }
 
+@font-face {
+  font-family: 'Afxhells';
+  src: url('/fonts/Afxhells.ttf') format('truetype');
+  font-weight: bold;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Afxhellsmax';
+  src: url('/fonts/Afxhellsmax.otf') format('opentype');
+  font-weight: bold;
+  font-style: normal;
+}
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;

@@ -21,6 +21,8 @@ interface JassubWasmOverlayProps {
 
 const STUDIO_AVAILABLE_FONTS: Record<string, string> = {
   'liberation sans': '/jassub/default.woff2',
+  'afxhells': '/fonts/Afxhells.ttf',
+  'afxhellsmax': '/fonts/Afxhellsmax.otf',
   'helveticarounded lt std bdcn': '/fonts/HelveticaRoundedLTStd-BdCn.ttf',
   'helvetica rounded': '/fonts/HelveticaRoundedLTStd-BdCn.ttf',
   'helveticarounded': '/fonts/HelveticaRoundedLTStd-BdCn.ttf',

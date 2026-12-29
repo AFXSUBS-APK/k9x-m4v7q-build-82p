@@ -26,6 +26,8 @@ interface FontManagerProps {
 }
 
 const DEFAULT_SYSTEM_FONTS = [
+  'Afxhells',
+  'Afxhellsmax',
   'HelveticaRounded LT Std BdCn',
   'vtks mint',
   'Gakuran-Demo',
