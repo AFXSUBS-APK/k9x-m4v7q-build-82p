@@ -165,165 +165,164 @@ export function ProfileModal({
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
           className="fixed inset-0 z-[100] bg-[#070a10] text-white flex flex-col select-none"
         >
-          {/* Sticky App Header */}
-          <header className="px-4 py-3 border-b border-white/[0.07] bg-[#0a0f1a]/95 backdrop-blur-xl flex items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-zinc-300 hover:text-white transition-all cursor-pointer active:scale-95 shrink-0"
-                aria-label="Back"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300 font-bold text-sm shrink-0">
-                  {(editDisplayName || customUser?.username || firebaseUser?.email || 'A')[0].toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <h2 className="text-sm font-black text-white tracking-wider uppercase truncate">
-                    PROFILE
-                  </h2>
-                  <p className="text-[10.5px] text-zinc-400 truncate font-mono">
-                    {customUser ? `@${customUser.username}` : (firebaseUser?.email || 'Guest')}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[10px] font-mono font-bold text-cyan-300 bg-cyan-500/15 border border-cyan-400/30 px-2.5 py-1 rounded-lg uppercase tracking-wider">
-                {activePlan}
-              </span>
-              {isOwner && (
-                <span className="text-[10px] font-mono font-bold text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-1 rounded-lg uppercase tracking-wider">
-                  OWNER
-                </span>
+          {/* Clean App Top Bar */}
+          <header className="px-4 py-3 flex items-center justify-between gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center text-zinc-200 transition-all cursor-pointer active:scale-95 shrink-0"
+              aria-label="Back"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <span className="text-sm font-bold text-white">Profile</span>
+            <button
+              type="button"
+              onClick={handleSaveProfile}
+              disabled={isSavingProfile}
+              className="h-8 px-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
+            >
+              {isSavingProfile ? 'Saving...' : (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Save</span>
+                </>
               )}
-            </div>
+            </button>
           </header>
 
-          {/* Scrollable Full-Page Body */}
+          {/* Scrollable App Profile Body */}
           <div className="flex-1 overflow-y-auto custom-scrollbar">
-            <div className="max-w-xl w-full mx-auto px-4 py-4 flex flex-col gap-3.5">
-              {/* Stats Row */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="bg-[#0c111d] border border-white/[0.08] p-3 rounded-2xl flex flex-col gap-1">
-                  <div className="flex items-center gap-1.5 text-pink-400">
-                    <Activity className="w-3.5 h-3.5" />
-                    <span className="text-[9.5px] font-bold text-zinc-400 uppercase tracking-wider">Projects</span>
+            <div className="max-w-lg w-full mx-auto px-4 pt-2 pb-10 flex flex-col gap-5">
+              {/* Centered App Avatar & Identity Hero */}
+              <div className="flex flex-col items-center text-center gap-2.5 py-2">
+                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 p-[2px] shadow-[0_8px_28px_rgba(6,182,212,0.28)]">
+                  <div className="w-full h-full rounded-full bg-[#0b101b] flex items-center justify-center text-2xl font-extrabold text-cyan-300">
+                    {(editDisplayName || customUser?.username || firebaseUser?.email || 'A')[0].toUpperCase()}
                   </div>
-                  <span className="text-base font-black text-white font-mono tabular-nums">{projectsCount}</span>
                 </div>
-
-                <div className="bg-[#0c111d] border border-white/[0.08] p-3 rounded-2xl flex flex-col gap-1">
-                  <div className="flex items-center gap-1.5 text-cyan-400">
-                    <Shield className="w-3.5 h-3.5" />
-                    <span className="text-[9.5px] font-bold text-zinc-400 uppercase tracking-wider">Plan</span>
-                  </div>
-                  <span className="text-sm font-black text-cyan-300 font-mono uppercase">{activePlan}</span>
+                <div>
+                  <h2 className="text-lg font-bold text-white leading-tight">
+                    {editDisplayName || customUser?.username || 'AFX User'}
+                  </h2>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    {customUser ? `@${customUser.username}` : ''}
+                    {customUser && contactOrEmail ? ' · ' : ''}
+                    {contactOrEmail || (!customUser ? 'Guest Account' : '')}
+                  </p>
                 </div>
-
-                <div className="bg-[#0c111d] border border-white/[0.08] p-3 rounded-2xl flex flex-col gap-1">
-                  <div className="flex items-center gap-1.5 text-amber-400">
-                    <FileText className="w-3.5 h-3.5" />
-                    <span className="text-[9.5px] font-bold text-zinc-400 uppercase tracking-wider">Exports</span>
-                  </div>
-                  <span className="text-base font-black text-amber-300 font-mono tabular-nums">{localExportsCount}</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10.5px] font-bold text-cyan-300 bg-cyan-500/12 border border-cyan-400/25 px-2.5 py-0.5 rounded-full uppercase">
+                    {activePlan}
+                  </span>
+                  {isOwner && (
+                    <span className="text-[10.5px] font-bold text-amber-300 bg-amber-500/12 border border-amber-400/25 px-2.5 py-0.5 rounded-full uppercase">
+                      Owner
+                    </span>
+                  )}
                 </div>
               </div>
 
-              {/* Account Details Card */}
-              <div className="bg-[#0c111d] border border-white/[0.08] rounded-2xl p-4 flex flex-col gap-3.5 shadow-lg">
-                <div className="flex flex-col gap-1.5 text-left">
-                  <label className="text-[10.5px] font-bold text-cyan-300 tracking-wider uppercase flex items-center gap-1.5">
-                    <UserIcon className="w-3.5 h-3.5" /> Display Name
-                  </label>
-                  <input
-                    type="text"
-                    value={editDisplayName}
-                    onChange={(e) => setEditDisplayName(e.target.value)}
-                    placeholder="Apna naam likhein"
-                    className="w-full bg-[#070a10] border border-white/[0.09] focus:border-cyan-400/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white placeholder-zinc-600 outline-none transition-all"
-                  />
+              {/* Clean Stats Pill Bar */}
+              <div className="bg-[#0c111d] border border-white/[0.08] rounded-2xl grid grid-cols-3 divide-x divide-white/[0.06] py-3">
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-base font-bold text-white tabular-nums">{projectsCount}</span>
+                  <span className="text-[11px] text-zinc-400">Projects</span>
                 </div>
-
-                <div className="flex flex-col gap-1.5 text-left">
-                  <label className="text-[10.5px] font-bold text-cyan-300 tracking-wider uppercase flex items-center justify-between">
-                    <span className="flex items-center gap-1.5">
-                      <Crown className="w-3.5 h-3.5 text-amber-400" /> AFX User ID
-                    </span>
-                    <span className="text-[9.5px] text-zinc-500 font-mono uppercase">Optional</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={editCustomUserId}
-                    onChange={(e) => setEditCustomUserId(e.target.value)}
-                    placeholder="E.g. @RJN12"
-                    className="w-full bg-[#070a10] border border-white/[0.09] focus:border-amber-400/60 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-amber-300 placeholder-zinc-600 outline-none transition-all"
-                  />
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-sm font-bold text-cyan-300 uppercase leading-6">{activePlan}</span>
+                  <span className="text-[11px] text-zinc-400">Plan</span>
                 </div>
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-base font-bold text-amber-300 tabular-nums">{localExportsCount}</span>
+                  <span className="text-[11px] text-zinc-400">Exports</span>
+                </div>
+              </div>
 
-                {/* Gmail / Mobile Number Row */}
-                <div className="bg-[#070a10] border border-white/[0.07] rounded-xl px-3.5 py-2.5 flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.07] flex items-center justify-center text-cyan-400 shrink-0">
-                    <Mail className="w-4 h-4" />
+              {/* Account Details Group */}
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold text-zinc-400 px-1">Account Details</span>
+                <div className="bg-[#0c111d] border border-white/[0.08] rounded-2xl divide-y divide-white/[0.06] overflow-hidden">
+                  <div className="px-4 py-3 flex flex-col gap-1">
+                    <label className="text-[11px] font-medium text-zinc-400 flex items-center gap-1.5">
+                      <UserIcon className="w-3.5 h-3.5 text-cyan-400" /> Display Name
+                    </label>
+                    <input
+                      type="text"
+                      value={editDisplayName}
+                      onChange={(e) => setEditDisplayName(e.target.value)}
+                      placeholder="Apna naam likhein"
+                      className="w-full bg-transparent text-sm font-semibold text-white placeholder-zinc-600 outline-none"
+                    />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <span className="text-[10px] font-bold text-zinc-400 tracking-wider block uppercase">
-                      Gmail / Mobile
-                    </span>
-                    <span className="text-xs font-semibold text-zinc-100 truncate block mt-0.5 font-mono">
-                      {contactOrEmail || (customUser ? `@${customUser.username}` : 'Not Signed In')}
-                    </span>
+
+                  <div className="px-4 py-3 flex flex-col gap-1">
+                    <label className="text-[11px] font-medium text-zinc-400 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <Crown className="w-3.5 h-3.5 text-amber-400" /> AFX User ID
+                      </span>
+                      <span className="text-[10px] text-zinc-500">Optional</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={editCustomUserId}
+                      onChange={(e) => setEditCustomUserId(e.target.value)}
+                      placeholder="E.g. @RJN12"
+                      className="w-full bg-transparent text-sm font-mono font-semibold text-amber-300 placeholder-zinc-600 outline-none"
+                    />
+                  </div>
+
+                  <div className="px-4 py-3 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-white/[0.05] flex items-center justify-center text-cyan-400 shrink-0">
+                      <Mail className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[11px] text-zinc-400 block">Gmail / Mobile</span>
+                      <span className="text-xs font-medium text-zinc-100 truncate block mt-0.5">
+                        {contactOrEmail || (customUser ? `@${customUser.username}` : 'Not Signed In')}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* OWNER-ONLY ADMIN CONSOLE TRIGGER */}
-              {isOwner && onOpenAdminConsole && (
+              {/* Actions List Group */}
+              <div className="bg-[#0c111d] border border-white/[0.08] rounded-2xl divide-y divide-white/[0.06] overflow-hidden">
+                {isOwner && onOpenAdminConsole && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenAdminConsole();
+                    }}
+                    className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/[0.04] active:bg-white/[0.06] transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-purple-500/15 text-purple-300 flex items-center justify-center shrink-0">
+                        <Settings2 className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-semibold text-white">Owner Admin Console</div>
+                        <div className="text-[11px] text-zinc-400">Manage users &amp; plans</div>
+                      </div>
+                    </div>
+                    <span className="text-zinc-500 text-sm">›</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenAdminConsole();
-                  }}
-                  className="w-full py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs uppercase tracking-wider transition-all border border-white/10 flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                  onClick={handleSignOut}
+                  className="w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-rose-500/10 active:bg-rose-500/15 transition-colors cursor-pointer"
                 >
-                  <Settings2 className="w-4 h-4" />
-                  <span>Open Owner Admin Console</span>
+                  <div className="w-8 h-8 rounded-full bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+                    <LogOut className="w-4 h-4" />
+                  </div>
+                  <span className="text-sm font-semibold text-rose-400">Log Out</span>
                 </button>
-              )}
+              </div>
             </div>
           </div>
-
-          {/* Sticky Bottom Action Bar */}
-          <footer className="px-4 py-3 border-t border-white/[0.07] bg-[#0a0f1a]/95 backdrop-blur-xl shrink-0">
-            <div className="max-w-xl w-full mx-auto flex items-center justify-between gap-2.5">
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="px-4 py-2.5 flex items-center justify-center gap-1.5 border border-rose-500/25 hover:border-rose-500/45 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-bold text-xs rounded-xl transition-all cursor-pointer uppercase tracking-wider"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Logout</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleSaveProfile}
-                disabled={isSavingProfile}
-                className="flex-1 sm:flex-none px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-black text-xs uppercase tracking-wider rounded-xl transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.25)]"
-              >
-                {isSavingProfile ? 'Saving...' : (
-                  <>
-                    <Check className="w-4 h-4" />
-                    <span>Save Profile</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </footer>
         </motion.div>
       )}
     </AnimatePresence>
