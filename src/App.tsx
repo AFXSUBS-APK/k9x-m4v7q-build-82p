@@ -5363,33 +5363,45 @@ export default function App() {
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
+                              onPointerDown={(e) => e.stopPropagation()}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setFullscreenMenuView('main');
                                 setIsFullscreenMenuOpen((prev) => !prev);
                               }}
-                              className="p-2 hover:bg-white/15 text-white/90 rounded-full transition-all cursor-pointer"
+                              className="w-10 h-10 flex items-center justify-center hover:bg-white/15 active:scale-90 text-white/95 rounded-full transition-all cursor-pointer"
                               title="More Options"
                             >
-                              <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
+                              <MoreVertical className="w-5 h-5" />
                             </button>
                           </div>
                         </div>
 
                         {/* MX/XPlayer Style Right-Side Soft-Fade Options Drawer */}
-                        {isFullscreenMenuOpen && (
-                          <div
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setIsFullscreenMenuOpen(false);
-                              setFullscreenMenuView('main');
-                            }}
-                            className="fixed inset-0 z-40 flex justify-end pointer-events-auto"
-                          >
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              className="w-[340px] sm:w-[400px] h-full bg-gradient-to-l from-black/95 via-black/75 to-transparent pl-10 pr-5 py-5 overflow-y-auto flex flex-col gap-5 text-white"
+                        <AnimatePresence>
+                          {isFullscreenMenuOpen && (
+                            <motion.div
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.18, ease: 'easeOut' }}
+                              onPointerDown={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setIsFullscreenMenuOpen(false);
+                                setFullscreenMenuView('main');
+                              }}
+                              className="fixed inset-0 z-40 flex justify-end pointer-events-auto bg-black/25"
                             >
+                              <motion.div
+                                initial={{ x: 72, opacity: 0 }}
+                                animate={{ x: 0, opacity: 1 }}
+                                exit={{ x: 72, opacity: 0 }}
+                                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-[330px] sm:w-[390px] h-full bg-gradient-to-l from-black/95 via-black/80 to-transparent pl-10 pr-5 py-5 overflow-y-auto touch-pan-y flex flex-col gap-5 text-white will-change-transform"
+                              >
                               {fullscreenMenuView === 'main' && (
                                 <>
                                   {/* Top Grid (2 rows x 4 columns, thin white circular outlines like XPlayer) */}
@@ -5733,9 +5745,10 @@ export default function App() {
                                   </div>
                                 </div>
                               )}
-                            </div>
-                          </div>
-                        )}
+                              </motion.div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
 
                         {/* Bottom MX Player Bar: Seekbar + Lock / -10s / Play / +10s / Speed / Exit */}
                         <div className="flex flex-col gap-2.5 pointer-events-auto w-full bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 sm:px-6 pb-3 pt-6">
