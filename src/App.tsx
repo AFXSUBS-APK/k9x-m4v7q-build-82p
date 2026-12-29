@@ -5853,7 +5853,18 @@ export default function App() {
                       {/* Normal Non-Fullscreen Controls */}
                       <div className="flex items-start justify-end w-full pointer-events-auto px-1 sm:px-2 min-h-[32px] gap-2" />
 
-                      <div className="absolute inset-0 m-auto w-fit h-fit flex items-center justify-center gap-2.5 sm:gap-8 pointer-events-auto z-20">
+                      <div className="absolute inset-0 m-auto w-fit h-fit flex items-center justify-center gap-4 sm:gap-8 pointer-events-auto z-20">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            seek(Math.max(0, smoothTime - 10));
+                          }}
+                          className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/50 hover:bg-black/75 border border-white/20 flex items-center justify-center text-white hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                          title="Rewind 10s"
+                        >
+                          <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5" />
+                        </button>
                         <button 
                           type="button"
                           onClick={(e) => { e.stopPropagation(); togglePlay(); }} 
@@ -5865,6 +5876,17 @@ export default function App() {
                             <Play className="w-6 h-6 sm:w-8 sm:h-8 fill-current ml-0.5" />
                           )}
                         </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            seek(Math.min(actualDuration, smoothTime + 10));
+                          }}
+                          className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/50 hover:bg-black/75 border border-white/20 flex items-center justify-center text-white hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                          title="Forward 10s"
+                        >
+                          <RotateCw className="w-4 h-4 sm:w-5 sm:h-5" />
+                        </button>
                       </div>
 
                       {/* Bottom Bar */}
@@ -5873,27 +5895,6 @@ export default function App() {
                           <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(smoothTime)}</span>
                           <div className="flex items-center gap-1.5">
                             <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(actualDuration)}</span>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                changeSpeed();
-                              }}
-                              className="flex items-center gap-1 bg-black/30 hover:bg-cyan-950/40 backdrop-blur-sm border border-cyan-500/30 hover:border-cyan-400/60 px-2 py-0.5 rounded text-[10px] font-bold text-cyan-300/90 hover:text-cyan-300 transition-all hover:scale-105 active:scale-95 cursor-pointer"
-                              title="Change Playback Speed"
-                            >
-                              <Gauge className="w-3 h-3 text-cyan-400" />
-                              <span>{playbackSpeed}x</span>
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleOrientationOrRotate();
-                              }}
-                              className="p-1.5 hover:bg-white/20 hover:text-purple-300 text-white/80 rounded transition-all flex items-center justify-center cursor-pointer"
-                              title={`Rotate Video / Screen (${videoRotation}°)`}
-                            >
-                              <RefreshCw className="w-4 h-4 text-purple-300" />
-                            </button>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
