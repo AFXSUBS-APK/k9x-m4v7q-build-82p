@@ -58,6 +58,8 @@ export function FontManager({
   const [newTagInput, setNewTagInput] = useState('');
   const [activeTagFont, setActiveTagFont] = useState<string | null>(null);
   const [selectedFontState, setSelectedFontState] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<'fonts' | 'showcase'>('fonts');
+  const [showHardsubTip, setShowHardsubTip] = useState(false);
   const selectedFont = selectedFontState || globalFontOverride || customFonts[0] || 'Inter';
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -128,39 +130,106 @@ export function FontManager({
   });
 
   return (
-    <div className="relative z-10 flex flex-col gap-5 w-full mx-auto pb-16">
-      {/* Title block */}
-      <div className="afx-studio-card afx-studio-card-violet p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-[14px] bg-[#241020] border border-pink-500/40 shadow-[0_0_22px_rgba(236,72,153,0.16)] flex items-center justify-center shrink-0">
+    <div className="relative z-10 flex flex-col gap-3.5 sm:gap-5 w-full mx-auto pb-8">
+      {/* Hidden File Input (Accessible from header + upload zone) */}
+      <input 
+        type="file" 
+        ref={fileInputRef} 
+        accept={Capacitor.isNativePlatform() ? "*/*" : ".ttf,.otf,.woff,.woff2"} 
+        onChange={handleFileChange} 
+        className="hidden" 
+      />
+
+      {/* Compact App Header */}
+      <div className="bg-[#0b0f17] border border-white/[0.08] rounded-2xl p-3.5 sm:p-5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#241020] border border-pink-500/35 flex items-center justify-center shrink-0">
             <Languages className="w-5 h-5 text-pink-300" strokeWidth={2.1} />
           </div>
-          <div className="flex flex-col">
-            <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em]">
-              <span className="home-title-shimmer-violet">Font Manager</span>
-            </h2>
-            <span className="text-xs sm:text-sm text-[#8b95a7] mt-0.5">Upload, preview, tag, and override subtitle typography.</span>
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base sm:text-xl font-bold tracking-tight text-white truncate">
+                Font Manager
+              </h2>
+              <span className="text-[10px] font-mono font-bold text-cyan-300 bg-cyan-500/12 border border-cyan-500/25 px-2 py-0.5 rounded-full shrink-0">
+                {customFonts.length}
+              </span>
+            </div>
+            <span className="text-[11px] sm:text-xs text-[#8b95a7] truncate">
+              {globalFontOverride ? `Active: ${globalFontOverride}` : 'Tap any font to preview or override'}
+            </span>
           </div>
         </div>
-        <span className="text-xs font-mono tabular-nums text-[#8b95a7] shrink-0">
-          {customFonts.length} fonts loaded
-        </span>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowHardsubTip(prev => !prev)}
+            className={cn(
+              "w-9 h-9 rounded-xl border flex items-center justify-center text-xs font-bold transition-colors cursor-pointer",
+              showHardsubTip
+                ? "bg-amber-500/20 border-amber-400/50 text-amber-300"
+                : "bg-white/[0.04] border-white/[0.08] text-zinc-400 hover:text-amber-300"
+            )}
+            title="Hardsub Font Compatibility Note"
+          >
+            i
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="h-9 px-3 sm:px-4 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-600 hover:from-violet-400 hover:to-fuchsia-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-violet-500/20 active:scale-95 transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Font</span>
+          </button>
+        </div>
       </div>
 
-      {/* Hardsub Custom Font Tip */}
-      <div className="afx-studio-card afx-studio-card-amber p-4 sm:p-5 text-left select-none">
-        <h4 className="text-xs font-semibold text-amber-300 mb-1.5">
-          Hardsub Font Compatibility Note
-        </h4>
-        <p className="text-xs text-[#b6c0cf] leading-relaxed">
-          Browser me uploaded fonts web player preview ke liye use hote hain. Final hardsub export ke liye same <strong className="text-white">.ttf / .otf</strong> file apne system par install karein aur <strong className="text-white">Internal Family Name</strong> match rakhein.
-        </p>
+      {/* Collapsible Hardsub Compatibility Tip */}
+      {showHardsubTip && (
+        <div className="bg-amber-500/10 border border-amber-500/25 rounded-2xl p-3.5 text-left select-none">
+          <h4 className="text-xs font-semibold text-amber-300 mb-1">
+            Hardsub Font Compatibility Note
+          </h4>
+          <p className="text-[11.5px] text-[#c7d0dd] leading-relaxed">
+            Browser me uploaded fonts web player preview ke liye use hote hain. Final hardsub export ke liye same <strong className="text-white">.ttf / .otf</strong> file apne system par install karein aur <strong className="text-white">Internal Family Name</strong> match rakhein.
+          </p>
+        </div>
+      )}
+
+      {/* Mobile Segmented Tab Bar */}
+      <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#0b0f17] border border-white/[0.08] rounded-xl md:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileTab('fonts')}
+          className={cn(
+            "py-2 rounded-lg text-xs font-bold transition-all cursor-pointer",
+            mobileTab === 'fonts'
+              ? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/35"
+              : "text-zinc-400 hover:text-white border border-transparent"
+          )}
+        >
+          My Fonts ({filteredFonts.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab('showcase')}
+          className={cn(
+            "py-2 rounded-lg text-xs font-bold transition-all cursor-pointer",
+            mobileTab === 'showcase'
+              ? "bg-violet-500/15 text-violet-300 border border-violet-500/35"
+              : "text-zinc-400 hover:text-white border border-transparent"
+          )}
+        >
+          Live Showcase
+        </button>
       </div>
 
-      {/* Grid Layout: Playgrounds & Drag Zone */}
+      {/* Grid Layout: Playgrounds & Font List */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
         {/* Playgrounds Configuration Column */}
-        <div className="md:col-span-5 flex flex-col gap-5">
+        <div className={cn("md:col-span-5 flex-col gap-4", mobileTab === 'showcase' ? "flex" : "hidden md:flex")}>
           
           {/* Active Font Showcase Card */}
           <div className="afx-studio-card afx-studio-card-violet p-4 sm:p-6 flex flex-col gap-3.5 sm:gap-4 select-none">
@@ -322,14 +391,6 @@ export function FontManager({
                 : "border-white/[0.12] bg-[#0b0e14] hover:border-violet-400/50 hover:bg-[#0e121b]"
             )}
           >
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              accept={Capacitor.isNativePlatform() ? "*/*" : ".ttf,.otf,.woff,.woff2"} 
-              onChange={handleFileChange} 
-              className="hidden" 
-            />
-            
             <div className="w-12 h-12 rounded-[14px] bg-[#17112e] border border-[#4c328a]/70 flex items-center justify-center mb-3 transition-transform duration-200 group-hover:scale-105">
               <Upload className="w-5 h-5 text-[#a78bfa]" />
             </div>
@@ -344,23 +405,23 @@ export function FontManager({
         </div>
 
         {/* Available Font List Column */}
-        <div className="md:col-span-7 flex flex-col gap-4">
+        <div className={cn("md:col-span-7 flex-col gap-3.5", mobileTab === 'fonts' ? "flex" : "hidden md:flex")}>
           {/* List Search Header */}
-          <div className="afx-studio-panel p-3.5 sm:p-4">
+          <div className="bg-[#0b0f17] border border-white/[0.08] rounded-2xl p-2.5 sm:p-3.5">
             <div className="relative w-full">
               <Search className="w-4 h-4 text-[#647084] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input 
                 type="text"
-                placeholder="Search matching fonts or tags..."
+                placeholder="Search fonts or tags..."
                 value={fontSearchQuery}
                 onChange={(e) => setFontSearchQuery(e.target.value)}
-                className="w-full h-10 afx-studio-input pl-10 pr-4 text-xs sm:text-sm"
+                className="w-full h-10 bg-[#070a10] border border-white/[0.07] focus:border-cyan-500/40 rounded-xl pl-10 pr-4 text-xs sm:text-sm text-white outline-none"
               />
             </div>
           </div>
 
           {/* Cards list */}
-          <div className="flex flex-col gap-3 max-h-[540px] overflow-y-auto custom-scrollbar pb-4 px-0.5">
+          <div className="flex flex-col gap-3 md:max-h-[620px] md:overflow-y-auto custom-scrollbar pb-4 px-0.5">
             {filteredFonts.map((font) => {
               const isActiveOverride = font === globalFontOverride;
               const tags = fontTags[font] || [];
