@@ -5113,6 +5113,7 @@ export default function App() {
               : "object-contain";
 
             return (
+              <>
               <div 
                 data-dragging={isDraggingPos ? 'true' : undefined}
                 className="subtitle-preview-canvas relative z-10 flex items-center justify-center transition-transform duration-300 origin-center overflow-hidden shrink-0"
@@ -5188,8 +5189,9 @@ export default function App() {
                     )}
                   </div>
                 </div>
+              </div>
 
-                {/* Active Subtitle HUD Overlay (Auto-hides with Video Controls) */}
+                {/* Active Subtitle HUD Overlay (Spans full container) */}
                 {isFullscreen && hudMode !== 'off' && showVideoControls && (
                   <div className="absolute inset-0 pointer-events-none z-20 overflow-hidden transition-opacity duration-300">
                     <FullscreenActiveSubtitleHUD
@@ -5936,7 +5938,7 @@ export default function App() {
                     </>
                   )}
                 </div>
-              </div>
+              </>
             );
           })()}
         </section>
