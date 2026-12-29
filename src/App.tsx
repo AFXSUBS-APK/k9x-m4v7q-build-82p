@@ -4910,6 +4910,9 @@ export default function App() {
               <span className="text-xs sm:text-sm font-bold text-white truncate">
                 {projects.find(p => p.id === activeProjectId)?.name || videoFileName || 'AFXSUBS Studio'}
               </span>
+              <span className="text-[10px] font-mono font-bold text-cyan-300 bg-cyan-500/12 border border-cyan-500/25 px-1.5 py-0.5 rounded-md shrink-0 tabular-nums">
+                {subtitles.length}
+              </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
@@ -6116,7 +6119,10 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={() => setDualPaneMode(!dualPaneMode)}
+                  onClick={() => {
+                    setIsAegisubGridMode(false);
+                    setDualPaneMode(!dualPaneMode);
+                  }}
                   className={cn(
                     "min-w-[66px] h-[54px] px-2 rounded-xl border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer",
                     dualPaneMode
@@ -6127,6 +6133,20 @@ export default function App() {
                   <Columns className="w-4 h-4" />
                   <span className="text-[10.5px] font-semibold whitespace-nowrap">Dual</span>
                 </button>
+
+                {dualPaneMode && (
+                  <button
+                    type="button"
+                    onClick={() => setIsDualCompareOptionsOpen(true)}
+                    className="min-w-[66px] h-[54px] px-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+                    title="Dual Compare Options & Add Files"
+                  >
+                    <SlidersHorizontal className="w-4 h-4 text-cyan-300" />
+                    <span className="text-[10.5px] font-semibold whitespace-nowrap">
+                      Dual Opts{referenceTracks.length > 0 ? ` (${referenceTracks.length})` : ''}
+                    </span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -6493,87 +6513,6 @@ export default function App() {
 
         {/* Subtitle List */}
         <section className="flex flex-col gap-0 w-full pb-36">
-          <div className="flex items-stretch justify-between w-full h-9 sm:h-10 bg-[#0b0f17] border-b border-white/[0.08] px-1.5 sm:px-3 gap-1 overflow-x-auto scrollbar-none select-none">
-            <div className="flex items-stretch gap-0.5 sm:gap-1 shrink-0">
-              {/* LAYOUT VIEWS SELECTOR - Studio Underline Tabs */}
-              <button
-                type="button"
-                onClick={() => {
-                  setDualPaneMode(false);
-                  setIsAegisubGridMode(false);
-                }}
-                className={cn(
-                  "relative px-2 sm:px-3.5 h-full flex items-center gap-1 sm:gap-1.5 text-[10.5px] sm:text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap shrink-0",
-                  !dualPaneMode && !isAegisubGridMode
-                    ? "text-white bg-gradient-to-t from-cyan-500/[0.12] to-transparent"
-                    : "text-[#7d889b] hover:text-zinc-200 hover:bg-white/[0.03]"
-                )}
-              >
-                <LayoutGrid
-                  className={cn(
-                    "w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-colors",
-                    !dualPaneMode && !isAegisubGridMode ? "text-cyan-400" : "text-[#5f6a7d]"
-                  )}
-                />
-                <span>Cards</span>
-                {!dualPaneMode && !isAegisubGridMode && (
-                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-cyan-400 to-blue-500 shadow-[0_-1px_8px_rgba(34,211,238,0.6)]" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDualPaneMode(true)}
-                className={cn(
-                  "relative px-2 sm:px-3.5 h-full flex items-center gap-1 sm:gap-1.5 text-[10.5px] sm:text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap shrink-0",
-                  dualPaneMode
-                    ? "text-emerald-300 bg-gradient-to-t from-emerald-500/[0.14] to-transparent"
-                    : "text-[#7d889b] hover:text-zinc-200 hover:bg-white/[0.03]"
-                )}
-              >
-                <Columns
-                  className={cn(
-                    "w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-colors",
-                    dualPaneMode ? "text-emerald-400" : "text-[#5f6a7d]"
-                  )}
-                />
-                <span className="sm:hidden">Dual</span>
-                <span className="hidden sm:inline">Dual</span>
-                {dualPaneMode && (
-                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-emerald-400 to-teal-400 shadow-[0_-1px_8px_rgba(52,211,153,0.6)]" />
-                )}
-              </button>
-
-              {dualPaneMode && (
-                <div className="flex items-center pl-1.5 ml-0.5 sm:ml-1 border-l border-white/[0.07] shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setIsDualCompareOptionsOpen(true)}
-                    className="h-6 sm:h-7 px-2 sm:px-2.5 rounded-md border border-white/[0.1] bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 font-semibold text-[10px] sm:text-[11px] tracking-wide transition-colors cursor-pointer shrink-0 whitespace-nowrap flex items-center gap-1"
-                    title="Dual Compare Options & Add Files"
-                    aria-label="Dual Compare Options"
-                  >
-                    <SlidersHorizontal className="w-3 h-3 text-cyan-300 shrink-0" />
-                    <span className="hidden sm:inline">Options</span>
-                    {referenceTracks.length > 0 && (
-                      <span className="text-[9px] font-mono font-bold text-cyan-300 bg-cyan-500/20 px-1 rounded leading-tight">
-                        {referenceTracks.length}
-                      </span>
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5 pl-2 sm:pl-3 border-l border-white/[0.07] shrink-0 ml-auto">
-              <HistoryIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400/90 shrink-0" />
-              <div className="flex items-baseline gap-1 font-mono tabular-nums whitespace-nowrap">
-                <span className="text-[10.5px] sm:text-xs font-bold text-white">{subtitles.length}</span>
-                <span className="text-[8.5px] sm:text-[10px] font-medium uppercase tracking-wider text-[#7d889b]">Lines</span>
-              </div>
-            </div>
-          </div>
-
           {(showDialogueSearchBar || dialogueSearchQuery) && (
             <div className="px-2.5 py-2 bg-[#090d16] border-b border-white/[0.07] flex items-center gap-2">
               <Search className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
