@@ -1386,7 +1386,7 @@ export default function App() {
       // Ignore if orientation lock fails on browser
     }
   };
-  const [customFonts, setCustomFonts] = useState<string[]>(['HelveticaRounded LT Std BdCn', 'vtks mint', 'Gakuran-Demo', 'Inter', 'Poppins', 'Varela Round', 'JetBrains Mono']);
+  const [customFonts, setCustomFonts] = useState<string[]>(['Afxhells', 'Afxhellsmax', 'HelveticaRounded LT Std BdCn', 'vtks mint', 'Gakuran-Demo', 'Inter', 'Poppins', 'Varela Round', 'JetBrains Mono']);
   const [containerHeight, setContainerHeight] = useState(0);
   const [containerWidth, setContainerWidth] = useState(0);
   const [editHistory, setEditHistory] = useState<string[]>([]); // For the 20 history items
