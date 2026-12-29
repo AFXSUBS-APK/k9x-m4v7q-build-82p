@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
   X,
+  ArrowLeft,
   Send,
   CheckCircle2,
   AlertCircle,
@@ -13,7 +14,8 @@ import {
   Terminal,
   KeyRound,
   Eye,
-  EyeOff
+  EyeOff,
+  HelpCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
@@ -347,251 +349,233 @@ export function TelegramSendModal({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-4">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 bg-black/85 backdrop-blur-md"
-          />
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 12 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-            className="bg-[#0b0e14] border border-sky-500/20 w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl relative z-10 flex flex-col max-h-[92dvh]"
-          >
-            {/* Header */}
-            <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between bg-[#0f1322] shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
-                  <Send className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-white tracking-tight uppercase">
-                    Telegram Channel Send
-                  </h2>
-                  <p className="text-[10.5px] text-zinc-400">
-                    Apna Bot Token aur Channel set karein — hamesha saved rahega
-                  </p>
-                </div>
-              </div>
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 16 }}
+          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed inset-0 z-[130] bg-[#070a10] text-white flex flex-col"
+        >
+          {/* Sticky Full-Page Header */}
+          <header className="px-4 py-3 border-b border-white/[0.07] bg-[#0a0f1a]/95 backdrop-blur-xl flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-white/[0.05] transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-zinc-300 hover:text-white transition-all cursor-pointer active:scale-95 shrink-0"
+                aria-label="Back"
               >
-                <X className="w-5 h-5" />
+                <ArrowLeft className="w-4 h-4" />
               </button>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500/25 to-blue-600/20 border border-sky-400/30 flex items-center justify-center text-sky-400 shadow-[0_0_16px_rgba(56,189,248,0.18)] shrink-0">
+                  <Send className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-black text-white tracking-wider uppercase truncate">
+                    TELEGRAM SEND
+                  </h2>
+                  <p className="text-[10.5px] text-zinc-400 truncate">
+                    1-Click Subtitle Export &amp; Channel Sync
+                  </p>
+                </div>
+              </div>
             </div>
 
-            {/* Body */}
-            <div className="p-4 overflow-y-auto custom-scrollbar flex flex-col gap-3 min-h-0">
-              {/* Status Strip */}
-              <div className="bg-[#101424] border border-white/[0.06] rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div
-                    className={cn(
-                      'w-8 h-8 rounded-lg flex items-center justify-center border shrink-0',
-                      hasReadyBot && hasReadyChannel
-                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
-                        : 'bg-sky-500/10 border-sky-500/25 text-sky-400'
-                    )}
-                  >
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-xs font-bold text-white block truncate">
-                      {loadingStatus
-                        ? 'Checking status...'
-                        : botToken.trim()
-                        ? 'Custom Bot Token Saved'
-                        : status?.isOwnerServerBot && status?.botConfigured
-                        ? `@${status.botUsername || 'ServerBot'} (Owner Default Ready)`
-                        : 'Apna Telegram Bot Connect Karein'}
-                    </span>
-                    <span className="text-[10.5px] text-zinc-400 block truncate">
-                      {channelId.trim()
-                        ? `Target Channel: ${channelId.trim()}`
-                        : status?.isOwnerServerBot && status?.defaultChannel
-                        ? `Server Default: ${status.defaultChannel}`
-                        : 'Bot Token + Channel ID neeche fill karein'}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowGuide((prev) => !prev)}
-                  className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[10.5px] font-bold text-sky-300 border border-white/[0.07] cursor-pointer shrink-0"
-                >
-                  {showGuide ? 'Hide Guide' : 'How to Setup?'}
-                </button>
-              </div>
+            <button
+              type="button"
+              onClick={() => setShowGuide((prev) => !prev)}
+              className={cn(
+                'px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer shrink-0 flex items-center gap-1.5',
+                showGuide
+                  ? 'bg-sky-500/20 text-sky-300 border-sky-400/40'
+                  : 'bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 border-white/[0.08]'
+              )}
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-sky-400" />
+              <span>{showGuide ? 'Hide Guide' : 'Setup Guide'}</span>
+            </button>
+          </header>
 
+          {/* Scrollable Full-Page Content */}
+          <div className="flex-1 overflow-y-auto custom-scrollbar">
+            <div className="max-w-xl w-full mx-auto px-4 py-4 flex flex-col gap-3.5">
               {/* Optional Setup Guide */}
               {showGuide && (
-                <div className="bg-sky-500/10 border border-sky-500/25 rounded-xl p-3 flex flex-col gap-1.5 text-xs text-sky-100">
-                  <div className="flex items-center gap-2 font-bold text-sky-300 text-[11px]">
-                    <Terminal className="w-3.5 h-3.5 shrink-0" />
-                    <span>30-Second Setup (Ek Baar Karna Hai):</span>
+                <div className="bg-gradient-to-br from-sky-500/[0.12] via-[#0c1526] to-[#0c111d] border border-sky-400/30 rounded-2xl p-4 flex flex-col gap-3 shadow-lg">
+                  <div className="flex items-center gap-2 font-bold text-sky-300 text-xs uppercase tracking-wider">
+                    <Terminal className="w-4 h-4 shrink-0 text-sky-400" />
+                    <span>Quick Setup Guide (One-Time)</span>
                   </div>
-                  <ol className="list-decimal list-inside space-y-1 text-[10.5px] text-sky-100/90 leading-relaxed">
-                    <li>
-                      Telegram par <span className="font-mono font-bold text-white">@BotFather</span> open karke <code className="bg-black/40 px-1 rounded">/newbot</code> banayein aur Bot Token copy karein.
-                    </li>
-                    <li>
-                      Apne Telegram Channel me us Bot ko <span className="font-bold text-white">Administrator</span> add karein (&quot;Post Messages&quot; ON).
-                    </li>
-                    <li>
-                      Neeche apna Bot Token aur Channel <code className="font-mono text-white">@username</code> (ya <code className="font-mono text-white">-100...</code> ID) daal kar <span className="font-bold text-white">Save</span> dabayein — hamesha save rahega!
-                    </li>
-                  </ol>
+                  <div className="flex flex-col gap-2.5 text-[11.5px] text-zinc-200 leading-relaxed">
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-md bg-sky-500/20 border border-sky-400/30 text-sky-300 font-mono font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+                      <span>
+                        Open <span className="font-mono font-bold text-white">@BotFather</span> on Telegram, run <code className="bg-black/50 border border-white/10 px-1.5 py-0.5 rounded text-sky-300">/newbot</code>, and copy your <strong className="text-white">Bot Token</strong>.
+                      </span>
+                    </div>
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-md bg-sky-500/20 border border-sky-400/30 text-sky-300 font-mono font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+                      <span>
+                        Add your bot as an <strong className="text-white">Administrator</strong> in your Telegram channel with <strong className="text-white">Post Messages</strong> enabled.
+                      </span>
+                    </div>
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-md bg-sky-500/20 border border-sky-400/30 text-sky-300 font-mono font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+                      <span>
+                        Enter your Token and Channel <code className="font-mono text-sky-300">@username</code> or <code className="font-mono text-sky-300">-100...</code> ID below, then tap <strong className="text-white">Save</strong>.
+                      </span>
+                    </div>
+                  </div>
                 </div>
               )}
 
-              {/* Bot Token Input (visible for all .app users) */}
-              <div className="flex flex-col gap-1">
-                <label className="text-[10.5px] font-bold text-sky-300 uppercase tracking-wider flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <KeyRound className="w-3.5 h-3.5" /> Telegram Bot Token
-                  </span>
-                  {status?.isOwnerServerBot && status?.botConfigured && !botToken.trim() && (
-                    <span className="text-[9.5px] font-mono text-emerald-400">Optional (Server Bot Active)</span>
-                  )}
-                </label>
-                <div className="relative">
-                  <input
-                    type={showToken ? 'text' : 'password'}
-                    value={botToken}
-                    onChange={(e) => updateBotToken(e.target.value)}
-                    placeholder={
-                      status?.isOwnerServerBot && status?.botConfigured
-                        ? 'Owner default active (custom bot ke liye token daalein)'
-                        : '123456789:ABCdefGHIjklMNOpqrsTUVwxyz'
-                    }
-                    autoComplete="off"
-                    className="w-full bg-[#131729] border border-white/[0.08] focus:border-sky-500/50 rounded-xl pl-3 pr-10 py-2 text-xs font-mono text-white placeholder-zinc-500 outline-none transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowToken((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white cursor-pointer"
-                    title={showToken ? 'Hide Bot Token' : 'Show Bot Token'}
-                  >
-                    {showToken ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-                <span className="text-[10px] text-zinc-500">
-                  Aapke browser + aapke private account me hamesha safe saved rehta hai.
-                </span>
-              </div>
-
-              {/* Channel ID / Username Input */}
-              <div className="flex flex-col gap-1">
-                <label className="text-[10.5px] font-bold text-sky-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <Radio className="w-3.5 h-3.5" /> Telegram Channel (@username ya Chat ID)
-                </label>
-                <input
-                  type="text"
-                  value={channelId}
-                  onChange={(e) => updateChannelId(e.target.value)}
-                  placeholder={
-                    status?.isOwnerServerBot && status?.defaultChannel
-                      ? status.defaultChannel
-                      : '@my_anime_channel ya -1001234567890'
-                  }
-                  className="w-full bg-[#131729] border border-white/[0.08] focus:border-sky-500/50 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-zinc-500 outline-none transition-all"
-                />
-                <span className="text-[10px] text-zinc-500">
-                  Public: <code className="text-zinc-300">@channelname</code> • Private: <code className="text-zinc-300">-100...</code> ID
-                </span>
-              </div>
-
-              {/* Export File Format Selector */}
-              <div className="flex flex-col gap-1">
-                <label className="text-[10.5px] font-bold text-sky-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <FileCode2 className="w-3.5 h-3.5" /> File Format (1-Click Send)
-                </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {(
-                    [
-                      { id: 'original', label: 'Original' },
-                      { id: 'ass', label: '.ASS' },
-                      { id: 'srt', label: '.SRT' },
-                      { id: 'vtt', label: '.VTT' }
-                    ] as const
-                  ).map((opt) => (
+              {/* Section 1: Bot & Channel Credentials */}
+              <div className="bg-[#0c111d] border border-white/[0.08] rounded-2xl p-4 flex flex-col gap-3.5 shadow-lg">
+                {/* Bot Token Input */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10.5px] font-bold text-sky-300 uppercase tracking-wider flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5" /> Bot Token
+                    </span>
+                    {status?.isOwnerServerBot && status?.botConfigured && !botToken.trim() && (
+                      <span className="text-[9.5px] font-mono text-emerald-400">Server Bot Active</span>
+                    )}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showToken ? 'text' : 'password'}
+                      value={botToken}
+                      onChange={(e) => updateBotToken(e.target.value)}
+                      placeholder={
+                        status?.isOwnerServerBot && status?.botConfigured
+                          ? 'Owner default active (custom ke liye daalein)'
+                          : '123456789:ABCdefGHIjklMNOpqrsTUVwxyz'
+                      }
+                      autoComplete="off"
+                      className="w-full bg-[#070a10] border border-white/[0.09] focus:border-sky-400/60 rounded-xl pl-3.5 pr-10 py-2.5 text-xs font-mono text-white placeholder-zinc-600 outline-none transition-all"
+                    />
                     <button
-                      key={opt.id}
                       type="button"
-                      onClick={() => updateFormat(opt.id)}
-                      className={cn(
-                        'py-1.5 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer',
-                        format === opt.id
-                          ? 'bg-sky-500/20 text-sky-300 border-sky-400/50'
-                          : 'bg-[#131729] text-zinc-400 border-white/[0.06] hover:text-white'
-                      )}
+                      onClick={() => setShowToken((prev) => !prev)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-zinc-400 hover:text-white cursor-pointer"
+                      title={showToken ? 'Hide Bot Token' : 'Show Bot Token'}
                     >
-                      {opt.label}
+                      {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
-                  ))}
+                  </div>
+                </div>
+
+                {/* Channel ID / Username Input */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10.5px] font-bold text-sky-300 uppercase tracking-wider flex items-center gap-1.5">
+                    <Radio className="w-3.5 h-3.5" /> Channel (@username or ID)
+                  </label>
+                  <input
+                    type="text"
+                    value={channelId}
+                    onChange={(e) => updateChannelId(e.target.value)}
+                    placeholder={
+                      status?.isOwnerServerBot && status?.defaultChannel
+                        ? status.defaultChannel
+                        : '@my_anime_channel or -1001234567890'
+                    }
+                    className="w-full bg-[#070a10] border border-white/[0.09] focus:border-sky-400/60 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white placeholder-zinc-600 outline-none transition-all"
+                  />
+                  <span className="text-[10px] text-zinc-500">
+                    Public: <code className="text-zinc-300">@channel</code> • Private: <code className="text-zinc-300">-100...</code> ID
+                  </span>
                 </div>
               </div>
 
-              {/* Extra Caption (Original Caption ke niche add hoga) */}
-              <div className="flex flex-col gap-1">
-                <label className="text-[10.5px] font-bold text-sky-300 uppercase tracking-wider flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <MessageSquare className="w-3.5 h-3.5" /> Extra Caption (Niche Add Hoga)
-                  </span>
-                  <span className="text-[9.5px] font-mono text-zinc-400">{captionTemplate.length}/300</span>
-                </label>
-                <textarea
-                  rows={2}
-                  maxLength={300}
-                  value={captionTemplate}
-                  onChange={(e) => updateCaption(e.target.value)}
-                  placeholder="Optional: Jo bhi likhoge woh original caption ke niche add ho jayega (e.g. Join @YourChannel)"
-                  className="w-full bg-[#131729] border border-white/[0.08] focus:border-sky-500/50 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none transition-all resize-none custom-scrollbar"
-                />
-                <div className="bg-[#0d101d] border border-white/[0.05] rounded-lg px-2.5 py-2 text-[10.5px] text-zinc-300 font-mono whitespace-pre-wrap break-words leading-relaxed">
-                  <span className="text-[9px] uppercase tracking-wider text-sky-400/80 font-sans font-bold block mb-1">
-                    Telegram Caption Preview:
-                  </span>
-                  {(() => {
-                    const dotIdx = activeProjectName.lastIndexOf('.');
-                    const origExt =
-                      dotIdx !== -1 && ['ass', 'srt', 'vtt'].includes(activeProjectName.substring(dotIdx + 1).toLowerCase())
-                        ? activeProjectName.substring(dotIdx + 1).toLowerCase()
-                        : 'ass';
-                    const targetExt = format === 'original' ? origExt : format;
-                    const baseName = dotIdx !== -1 ? activeProjectName.substring(0, dotIdx) : activeProjectName;
-                    const previewFileName = `${baseName || 'subtitle'}.${targetExt}`;
-                    return buildTelegramCaption({
-                      fileName: previewFileName,
-                      linesCount: subtitleLinesCount,
-                      format: targetExt,
-                      extraCaption: captionTemplate
-                    });
-                  })()}
+              {/* Section 2: Format & Caption */}
+              <div className="bg-[#0c111d] border border-white/[0.08] rounded-2xl p-4 flex flex-col gap-3.5 shadow-lg">
+                {/* Export File Format Selector */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10.5px] font-bold text-sky-300 uppercase tracking-wider flex items-center gap-1.5">
+                    <FileCode2 className="w-3.5 h-3.5" /> File Format
+                  </label>
+                  <div className="grid grid-cols-4 gap-2 bg-[#070a10] p-1 rounded-xl border border-white/[0.06]">
+                    {(
+                      [
+                        { id: 'original', label: 'Original' },
+                        { id: 'ass', label: '.ASS' },
+                        { id: 'srt', label: '.SRT' },
+                        { id: 'vtt', label: '.VTT' }
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => updateFormat(opt.id)}
+                        className={cn(
+                          'py-2 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer',
+                          format === opt.id
+                            ? 'bg-gradient-to-r from-sky-500/25 to-blue-500/25 text-sky-300 border border-sky-400/40 shadow-[0_0_12px_rgba(56,189,248,0.15)]'
+                            : 'text-zinc-400 hover:text-white border border-transparent'
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <span className="text-[10px] text-zinc-500">
-                  Original caption hamesha upar send hoga. Tags: <code className="text-zinc-300">{'{name}'}</code>,{' '}
-                  <code className="text-zinc-300">{'{lines}'}</code>,{' '}
-                  <code className="text-zinc-300">{'{format}'}</code>
-                </span>
+
+                {/* Extra Caption */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10.5px] font-bold text-sky-300 uppercase tracking-wider flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <MessageSquare className="w-3.5 h-3.5" /> Extra Caption
+                    </span>
+                    <span className="text-[10px] font-mono text-zinc-500">{captionTemplate.length}/300</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={300}
+                    value={captionTemplate}
+                    onChange={(e) => updateCaption(e.target.value)}
+                    placeholder="Optional: e.g. Join @YourChannel"
+                    className="w-full bg-[#070a10] border border-white/[0.09] focus:border-sky-400/60 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-600 outline-none transition-all resize-none custom-scrollbar"
+                  />
+
+                  {/* Telegram Message Bubble Preview */}
+                  <div className="bg-[#070a10] border-l-2 border-l-sky-400 border border-white/[0.06] rounded-xl px-3 py-2.5 text-[11px] text-zinc-200 font-mono whitespace-pre-wrap break-words leading-relaxed">
+                    <span className="text-[9.5px] uppercase tracking-wider text-sky-400 font-sans font-bold block mb-1">
+                      Message Preview
+                    </span>
+                    {(() => {
+                      const dotIdx = activeProjectName.lastIndexOf('.');
+                      const origExt =
+                        dotIdx !== -1 && ['ass', 'srt', 'vtt'].includes(activeProjectName.substring(dotIdx + 1).toLowerCase())
+                          ? activeProjectName.substring(dotIdx + 1).toLowerCase()
+                          : 'ass';
+                      const targetExt = format === 'original' ? origExt : format;
+                      const baseName = dotIdx !== -1 ? activeProjectName.substring(0, dotIdx) : activeProjectName;
+                      const previewFileName = `${baseName || 'subtitle'}.${targetExt}`;
+                      return buildTelegramCaption({
+                        fileName: previewFileName,
+                        linesCount: subtitleLinesCount,
+                        format: targetExt,
+                        extraCaption: captionTemplate
+                      });
+                    })()}
+                  </div>
+                  <span className="text-[10px] text-zinc-500">
+                    Tags: <code className="text-zinc-300">{'{name}'}</code>,{' '}
+                    <code className="text-zinc-300">{'{lines}'}</code>,{' '}
+                    <code className="text-zinc-300">{'{format}'}</code>
+                  </span>
+                </div>
               </div>
 
               {/* Feedback */}
               {feedback && (
                 <div
                   className={cn(
-                    'rounded-xl px-3 py-2 text-xs flex items-start gap-2 border',
+                    'rounded-2xl px-3.5 py-2.5 text-xs flex items-start gap-2.5 border',
                     feedback.type === 'success'
-                      ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-                      : 'bg-rose-500/10 border-rose-500/25 text-rose-300'
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                      : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
                   )}
                 >
                   {feedback.type === 'success' ? (
@@ -603,15 +587,17 @@ export function TelegramSendModal({
                 </div>
               )}
             </div>
+          </div>
 
-            {/* Footer Buttons - always visible */}
-            <div className="px-4 py-3 border-t border-white/[0.06] bg-[#0f1322] flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-1.5">
+          {/* Sticky Bottom Action Bar */}
+          <footer className="px-4 py-3 border-t border-white/[0.07] bg-[#0a0f1a]/95 backdrop-blur-xl shrink-0">
+            <div className="max-w-xl w-full mx-auto flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleTestConnection}
                   disabled={testing}
-                  className="px-2.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 border border-white/[0.08] text-xs font-bold transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-3 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 border border-white/[0.09] text-xs font-bold transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
                   <RefreshCw className={cn('w-3.5 h-3.5', testing && 'animate-spin')} />
                   <span>{testing ? 'Testing...' : 'Test Bot'}</span>
@@ -620,7 +606,7 @@ export function TelegramSendModal({
                   type="button"
                   onClick={handleSavePrefs}
                   disabled={saving}
-                  className="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
                 >
                   {saving ? 'Saving...' : 'Save'}
                 </button>
@@ -630,15 +616,15 @@ export function TelegramSendModal({
                 type="button"
                 onClick={handleSendNow}
                 disabled={sending || !hasActiveProject || !hasReadyBot || !hasReadyChannel}
-                className="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs uppercase tracking-wider transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 hover:from-sky-300 hover:to-blue-400 text-zinc-950 font-black text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(56,189,248,0.3)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
                 title={hasActiveProject ? `Send ${activeProjectName}` : 'No subtitle project open'}
               >
                 <Send className={cn('w-3.5 h-3.5', sending && 'animate-pulse')} />
                 <span>{sending ? 'Sending...' : `Send (${subtitleLinesCount})`}</span>
               </button>
             </div>
-          </motion.div>
-        </div>
+          </footer>
+        </motion.div>
       )}
     </AnimatePresence>
   );
