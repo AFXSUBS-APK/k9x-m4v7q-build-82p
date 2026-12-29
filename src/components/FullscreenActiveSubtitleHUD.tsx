@@ -69,7 +69,7 @@ const HUDInlineInput = memo(({
 
   const [isDragging, setIsDragging] = useState(false);
   const [isSymbolsMode, setIsSymbolsMode] = useState(false);
-  const dragStartRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number }>({ startX: 0, startY: 0, initialX: 0, initialY: 0 });
+  const dragStartRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number; active: boolean; moved: boolean }>({ startX: 0, startY: 0, initialX: 0, initialY: 0, active: false, moved: false });
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Save drag position to memory & localStorage
@@ -198,6 +198,7 @@ const HUDInlineInput = memo(({
   const handleKeyTouch = (action: () => void) => (e: React.SyntheticEvent) => {
     e.stopPropagation();
     if (e.cancelable) e.preventDefault();
+    if (dragStartRef.current.moved) return;
     action();
   };
 
@@ -264,24 +265,54 @@ const HUDInlineInput = memo(({
       }}
       className="fixed bottom-10 left-1/2 -translate-x-1/2 w-[92vw] max-w-[330px] bg-[#11151f]/90 backdrop-blur-xl p-2 rounded-2xl shadow-[0_18px_50px_rgba(0,0,0,0.7)] border border-white/[0.08] z-[99999] pointer-events-auto overflow-hidden"
       onClick={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
-      onPointerUp={(e) => e.stopPropagation()}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        const t = e.target as HTMLElement | null;
+        if (!showEditorControls || (t && t.closest('input, [data-kb-resize]'))) return;
+        dragStartRef.current = {
+          startX: e.clientX,
+          startY: e.clientY,
+          initialX: dragPos.x,
+          initialY: dragPos.y,
+          active: true,
+          moved: false
+        };
+      }}
+      onPointerMove={(e) => {
+        if (!dragStartRef.current.active) return;
+        const dx = e.clientX - dragStartRef.current.startX;
+        const dy = e.clientY - dragStartRef.current.startY;
+        if (!dragStartRef.current.moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+          dragStartRef.current.moved = true;
+          setIsDragging(true);
+        }
+        if (dragStartRef.current.moved) {
+          const nextPos = {
+            x: dragStartRef.current.initialX + dx,
+            y: dragStartRef.current.initialY + dy
+          };
+          setDragPos(nextPos);
+          savePos(nextPos);
+        }
+      }}
+      onPointerUp={(e) => {
+        e.stopPropagation();
+        if (dragStartRef.current.moved) {
+          setTimeout(() => { dragStartRef.current.moved = false; }, 0);
+        }
+        dragStartRef.current.active = false;
+        setIsDragging(false);
+      }}
+      onPointerCancel={() => {
+        dragStartRef.current.active = false;
+        dragStartRef.current.moved = false;
+        setIsDragging(false);
+      }}
       onTouchStart={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
     >
-      {/* Top Input Bar (Clean single-surface, no nested box) */}
-      <div className="flex items-center gap-1.5 px-1 pb-2 mb-1.5 border-b border-white/[0.07]">
-        {/* Drag Grip Handle */}
-        {showEditorControls && (
-          <div 
-            onMouseDown={handleDragStart}
-            onTouchStart={handleDragStart}
-            className="p-1 text-zinc-400 hover:text-white rounded-lg cursor-grab active:cursor-grabbing shrink-0 flex items-center justify-center touch-none"
-            title="Drag Keyboard anywhere"
-          >
-            <GripHorizontal className="w-4 h-4" />
-          </div>
-        )}
+      {/* Top Input Bar (Clean single-surface, no move icon needed) */}
+      <div className="flex items-center gap-1.5 px-1.5 pb-2 mb-1.5 border-b border-white/[0.07]">
 
         {/* Text Input with Touch Cursor Positioning */}
         <input 
@@ -437,6 +468,7 @@ const HUDInlineInput = memo(({
             </div>
           )}
           <div
+            data-kb-resize="true"
             onPointerDown={(e) => {
               e.stopPropagation();
               kbResizeRef.current = { startX: e.clientX, origScale: kbScale };
