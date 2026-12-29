@@ -3077,11 +3077,11 @@ export default function App() {
 
   useEffect(() => {
     let timeout: NodeJS.Timeout;
-    if (showVideoControls && isPlaying) {
+    if (showVideoControls && isPlaying && !isFullscreenMenuOpen) {
       timeout = setTimeout(() => setShowVideoControls(false), 3000);
     }
     return () => clearTimeout(timeout);
-  }, [showVideoControls, isPlaying]);
+  }, [showVideoControls, isPlaying, isFullscreenMenuOpen]);
 
   useEffect(() => {
     let rafId: number;
