@@ -74,6 +74,7 @@ import {
   RefreshCw,
   Users,
   ZoomIn,
+  ZoomOut,
   Crop,
   Send,
   Scissors,
@@ -86,7 +87,10 @@ import {
   Crosshair,
   PictureInPicture2,
   ArrowLeft,
-  Unlock
+  Unlock,
+  MoreVertical,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -1263,6 +1267,8 @@ export default function App() {
   const [history, setHistory] = useState<Subtitle[][]>([defaultAfx.subtitles]);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFullscreenLocked, setIsFullscreenLocked] = useState(false);
+  const [isFullscreenMenuOpen, setIsFullscreenMenuOpen] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
   const [isInPip, setIsInPip] = useState(false);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -2917,6 +2923,7 @@ export default function App() {
       manualRotationOverrideRef.current = false;
       setIsFullscreen(false);
       setIsFullscreenLocked(false);
+      setIsFullscreenMenuOpen(false);
       setVideoRotation(0);
       if (Capacitor.isNativePlatform()) {
         NativeFullscreen.exit().catch(() => {});
@@ -4929,26 +4936,158 @@ export default function App() {
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                toggleOrientationOrRotate();
+                                setIsFullscreenMenuOpen((prev) => !prev);
                               }}
                               className="p-2 hover:bg-white/15 text-white/90 rounded-full transition-all cursor-pointer"
-                              title={`Rotate (${videoRotation}°)`}
+                              title="More Options"
                             >
-                              <RefreshCw className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                togglePipPlay();
-                              }}
-                              className="p-2 hover:bg-white/15 text-white/90 rounded-full transition-all cursor-pointer"
-                              title="Pop-up Play (PiP)"
-                            >
-                              <PictureInPicture2 className="w-4 h-4" />
+                              <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
                             </button>
                           </div>
                         </div>
+
+                        {/* MX Player Style Right-Side Translucent Options Drawer */}
+                        {isFullscreenMenuOpen && (
+                          <div
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setIsFullscreenMenuOpen(false);
+                            }}
+                            className="fixed inset-0 z-40 flex justify-end pointer-events-auto bg-black/25"
+                          >
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="w-[300px] sm:w-[340px] h-full bg-black/80 backdrop-blur-xl border-l border-white/10 p-4 sm:p-5 overflow-y-auto flex flex-col gap-5 text-white"
+                            >
+                              {/* Top Grid (4 columns, circular outline icons like MX Player) */}
+                              <div className="grid grid-cols-4 gap-y-4 gap-x-2 pt-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsFullscreenMenuOpen(false);
+                                    togglePipPlay();
+                                  }}
+                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                >
+                                  <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-cyan-400 flex items-center justify-center bg-white/[0.04] group-hover:bg-cyan-500/15 transition-all">
+                                    <PictureInPicture2 className="w-4 h-4 text-white/90 group-hover:text-cyan-300" />
+                                  </div>
+                                  <span className="text-[10px] text-white/85 text-center leading-tight">Pop-up Play</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHudMode((prev) => {
+                                      if (prev === 'editor_on') return 'off';
+                                      if (prev === 'off') return 'on';
+                                      if (prev === 'on') return 'editor_off';
+                                      return 'editor_on';
+                                    });
+                                  }}
+                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                >
+                                  <div className={cn(
+                                    "w-11 h-11 rounded-full border flex items-center justify-center transition-all",
+                                    hudMode !== 'off'
+                                      ? "border-cyan-400/70 bg-cyan-500/20 text-cyan-300"
+                                      : "border-white/30 bg-white/[0.04] text-white/90"
+                                  )}>
+                                    <Type className="w-4 h-4" />
+                                  </div>
+                                  <span className="text-[10px] text-white/85 text-center leading-tight">Subtitle HUD</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    toggleOrientationOrRotate();
+                                  }}
+                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                >
+                                  <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-white/60 flex items-center justify-center bg-white/[0.04] transition-all">
+                                    <RefreshCw className="w-4 h-4 text-white/90" />
+                                  </div>
+                                  <span className="text-[10px] text-white/85 text-center leading-tight">Rotate</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const nextMuted = !isMuted;
+                                    setIsMuted(nextMuted);
+                                    if (videoRef.current) {
+                                      videoRef.current.muted = nextMuted;
+                                    }
+                                  }}
+                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                >
+                                  <div className={cn(
+                                    "w-11 h-11 rounded-full border flex items-center justify-center transition-all",
+                                    isMuted
+                                      ? "border-rose-400/70 bg-rose-500/20 text-rose-300"
+                                      : "border-white/30 bg-white/[0.04] text-white/90"
+                                  )}>
+                                    {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                                  </div>
+                                  <span className="text-[10px] text-white/85 text-center leading-tight">{isMuted ? 'Unmute' : 'Mute'}</span>
+                                </button>
+                              </div>
+
+                              <div className="h-px bg-white/10" />
+
+                              {/* Play Option Section */}
+                              <div className="space-y-3">
+                                <span className="text-xs font-medium text-white/70 block">Play option</span>
+                                <div className="grid grid-cols-4 gap-y-4 gap-x-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => changeSpeed()}
+                                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                  >
+                                    <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-white/60 flex items-center justify-center bg-white/[0.04] transition-all">
+                                      <Gauge className="w-4 h-4 text-white/90" />
+                                    </div>
+                                    <span className="text-[10px] text-white/85 text-center leading-tight">Speed ({playbackSpeed}x)</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleVideoFitMode()}
+                                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                  >
+                                    <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-white/60 flex items-center justify-center bg-white/[0.04] transition-all">
+                                      <Crop className="w-4 h-4 text-white/90" />
+                                    </div>
+                                    <span className="text-[10px] text-white/85 text-center leading-tight">Fit ({videoFitOption.toUpperCase()})</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setSubScale((s) => Math.max(0.25, Number((s - 0.1).toFixed(2))))}
+                                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                  >
+                                    <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-white/60 flex items-center justify-center bg-white/[0.04] transition-all">
+                                      <ZoomOut className="w-4 h-4 text-white/90" />
+                                    </div>
+                                    <span className="text-[10px] text-white/85 text-center leading-tight">Sub -10%</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setSubScale((s) => Math.min(3.0, Number((s + 0.1).toFixed(2))))}
+                                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                  >
+                                    <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-white/60 flex items-center justify-center bg-white/[0.04] transition-all">
+                                      <ZoomIn className="w-4 h-4 text-white/90" />
+                                    </div>
+                                    <span className="text-[10px] text-white/85 text-center leading-tight">Sub +10%</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
 
                         {/* Bottom MX Player Bar: Seekbar + Lock / -10s / Play / +10s / Speed / Exit */}
                         <div className="flex flex-col gap-2.5 pointer-events-auto w-full bg-gradient-to-t from-black/85 via-black/45 to-transparent -mx-3 -mb-3 sm:-mx-5 sm:-mb-5 px-4 pb-3 pt-6">

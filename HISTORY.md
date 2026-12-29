@@ -6,6 +6,10 @@ Is file mein har major update ka Git commit hash aur summary saved hai. Agar koi
 
 ## Recent Commits (Latest First)
 
+### 0. `fe11df7` — MX Player Style Fullscreen Controls + HISTORY.md
+- **Changed:** `src/App.tsx`, `HISTORY.md`
+- **What changed:** Fullscreen player ko MX Player style mein redesign kiya (`←` back, file name, clear middle area, bottom seekbar + `Lock` + `-10s` / `Play` / `+10s` + `Speed` + `Exit Fullscreen`).
+
 ### 1. `ae19043` — HUD Z-Index Fix
 - **Changed:** `src/App.tsx`
 - **What changed:** `Video Controls Overlay` ko `z-30` aur `FullscreenActiveSubtitleHUD` ko `z-20` kiya gaya taaki `Play` / `-10s` / `+10s` buttons ke upar HUD text na aaye.
@@ -30,3 +34,4 @@ Is file mein har major update ka Git commit hash aur summary saved hai. Agar koi
   - `Compare` tab ka naam `Dual` kiya, aur `Cards` + `Dual` dono mein clicked line par indigo border (`ring-1 ring-indigo-400/70 border-indigo-400/60 bg-[#0f1322]`) lagaya.
   - Toolbar dividers aur extra `FIT` / `Video Size` pills hataye, `T Replace` par `ClipboardPaste` icon lagaya.
   - `aretdhadas@gmail.com` ko Owner list mein add kiya.
+
