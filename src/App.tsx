@@ -1271,6 +1271,18 @@ export default function App() {
   const [fullscreenMenuView, setFullscreenMenuView] = useState<'main' | 'speed' | 'speed-advanced'>('main');
   const [isMuted, setIsMuted] = useState(false);
   const [isInPip, setIsInPip] = useState(false);
+  const [isPopupPlay, setIsPopupPlay] = useState(false);
+  const [popupWidth, setPopupWidth] = useState<number>(() => {
+    if (typeof window === 'undefined') return 280;
+    return Math.min(280, Math.max(200, window.innerWidth - 24));
+  });
+  const [popupPos, setPopupPos] = useState<{ x: number; y: number }>(() => {
+    if (typeof window === 'undefined') return { x: 12, y: 56 };
+    const w = Math.min(280, Math.max(200, window.innerWidth - 24));
+    return { x: Math.max(8, window.innerWidth - w - 12), y: 56 };
+  });
+  const popupDragRef = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
+  const popupResizeRef = useRef<{ startX: number; origW: number } | null>(null);
   const [rememberSpeed, setRememberSpeed] = useState<boolean>(() => localStorage.getItem('afx_remember_speed') === 'true');
   const [longPressSpeedEnabled, setLongPressSpeedEnabled] = useState<boolean>(() => localStorage.getItem('afx_lp_speed_enabled') !== 'false');
   const [longPressSpeedValue, setLongPressSpeedValue] = useState<number>(() => {
@@ -2897,13 +2909,47 @@ export default function App() {
       setIsInPip(active);
       setViewportSize({ width: window.innerWidth, height: window.innerHeight });
     };
+    const handleNativePipAction = (ev: any) => {
+      const action = ev?.detail?.action;
+      const vid = videoRef.current;
+      if (!vid) return;
+      if (action === 'togglePlay') {
+        if (vid.paused) vid.play().catch(() => {});
+        else vid.pause();
+      } else if (action === 'rewind10') {
+        vid.currentTime = Math.max(0, vid.currentTime - 10);
+      } else if (action === 'forward10') {
+        vid.currentTime = Math.min(vid.duration || vid.currentTime + 10, vid.currentTime + 10);
+      }
+    };
     window.addEventListener('nativePipChange', handleNativePipChange);
+    window.addEventListener('nativePipAction', handleNativePipAction);
     return () => {
       window.removeEventListener('resize', syncViewportAndRotation);
       window.removeEventListener('orientationchange', syncViewportAndRotation);
       window.removeEventListener('nativePipChange', handleNativePipChange);
+      window.removeEventListener('nativePipAction', handleNativePipAction);
     };
   }, [isFullscreen, isMobilePortraitViewport]);
+
+  const enterPopupPlay = async () => {
+    if (isFullscreen) {
+      await toggleFullscreen();
+    }
+    const minSide = Math.min(window.innerWidth, window.innerHeight);
+    const defaultW = Math.min(280, Math.max(200, minSide - 24));
+    setPopupWidth(defaultW);
+    setPopupPos({
+      x: Math.max(8, (Capacitor.isNativePlatform() ? Math.min(window.innerWidth, window.innerHeight) : window.innerWidth) - defaultW - 12),
+      y: 56
+    });
+    setIsPopupPlay(true);
+    setShowVideoControls(true);
+  };
+
+  const exitPopupPlay = () => {
+    setIsPopupPlay(false);
+  };
 
   const togglePipPlay = async () => {
     try {
@@ -4765,16 +4811,91 @@ export default function App() {
         {currentView === 'editor' && (
           <>
         {/* Video Section */}
+        {(() => {
+          const popupAspect = (layoutResX && layoutResY && layoutResY > 0) ? (layoutResX / layoutResY) : (16 / 9);
+          const clampedPopupW = Math.min(popupWidth, Math.max(180, (viewportSize.width || window.innerWidth || 360) - 16));
+          const popupHeight = Math.round(clampedPopupW / popupAspect);
+          const maxPopupX = Math.max(8, (viewportSize.width || window.innerWidth || 360) - clampedPopupW - 8);
+          const maxPopupY = Math.max(8, (viewportSize.height || window.innerHeight || 640) - popupHeight - 8);
+          const clampedPopupX = Math.min(Math.max(8, popupPos.x), maxPopupX);
+          const clampedPopupY = Math.min(Math.max(8, popupPos.y), maxPopupY);
+
+          return (
         <section 
           ref={containerRef}
+          style={isPopupPlay && !isFullscreen && !isInPip ? {
+            left: `${clampedPopupX}px`,
+            top: `${clampedPopupY}px`,
+            width: `${clampedPopupW}px`,
+            height: `${popupHeight}px`
+          } : undefined}
           className={cn(
             "relative bg-black overflow-hidden shadow-2xl group mx-auto w-full flex items-center justify-center", 
-            !Capacitor.isNativePlatform() && "transition-all duration-300",
-            (isFullscreen || isInPip) ? "fixed inset-0 z-[200] h-[100dvh] w-[100dvw] max-w-none m-0 p-0 bg-black" : "w-full max-w-full aspect-video"
+            !Capacitor.isNativePlatform() && !isPopupPlay && "transition-all duration-300",
+            (isFullscreen || isInPip)
+              ? "fixed inset-0 z-[200] h-[100dvh] w-[100dvw] max-w-none m-0 p-0 bg-black"
+              : isPopupPlay
+                ? "fixed z-[210] m-0 p-0 rounded-xl border border-white/15 shadow-[0_14px_40px_rgba(0,0,0,0.85)] touch-none"
+                : "w-full max-w-full aspect-video"
           )}
-          onPointerDown={handleVideoPointerDown}
-          onPointerUp={stopLongPressSpeed}
-          onPointerCancel={stopLongPressSpeed}
+          onPointerDown={(e) => {
+            if (isPopupPlay && !isFullscreen && !isInPip) {
+              if ((e.target as HTMLElement)?.closest('button, [data-popup-resize]')) return;
+              popupDragRef.current = {
+                startX: e.clientX,
+                startY: e.clientY,
+                origX: clampedPopupX,
+                origY: clampedPopupY,
+                moved: false
+              };
+              try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
+              return;
+            }
+            handleVideoPointerDown(e);
+          }}
+          onPointerMove={(e) => {
+            if (popupResizeRef.current) {
+              const dx = e.clientX - popupResizeRef.current.startX;
+              const maxW = Math.max(200, (viewportSize.width || window.innerWidth || 360) - 16);
+              const nextW = Math.min(maxW, Math.max(180, popupResizeRef.current.origW + dx));
+              setPopupWidth(nextW);
+              return;
+            }
+            if (popupDragRef.current) {
+              const dx = e.clientX - popupDragRef.current.startX;
+              const dy = e.clientY - popupDragRef.current.startY;
+              if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+                popupDragRef.current.moved = true;
+              }
+              setPopupPos({
+                x: Math.min(Math.max(8, popupDragRef.current.origX + dx), maxPopupX),
+                y: Math.min(Math.max(8, popupDragRef.current.origY + dy), maxPopupY)
+              });
+            }
+          }}
+          onPointerUp={(e) => {
+            if (popupResizeRef.current) {
+              popupResizeRef.current = null;
+              suppressNextTapRef.current = true;
+              try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
+              return;
+            }
+            if (popupDragRef.current) {
+              const wasMoved = popupDragRef.current.moved;
+              popupDragRef.current = null;
+              try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
+              if (wasMoved) {
+                suppressNextTapRef.current = true;
+              }
+              return;
+            }
+            stopLongPressSpeed();
+          }}
+          onPointerCancel={(e) => {
+            popupResizeRef.current = null;
+            popupDragRef.current = null;
+            stopLongPressSpeed();
+          }}
           onPointerLeave={stopLongPressSpeed}
           onClick={() => {
             if (suppressNextTapRef.current) {
@@ -4795,8 +4916,16 @@ export default function App() {
           {/* Scalable Video Content & Controls Wrapper */}
           {(() => {
             const isRotated = videoRotation === 90 || videoRotation === 270;
-            const cW = (isFullscreen || isInPip) ? (viewportSize.width || window.innerWidth || containerWidth || 1280) : (containerWidth || 1280);
-            const cH = (isFullscreen || isInPip) ? (viewportSize.height || window.innerHeight || containerHeight || 720) : (containerHeight || 720);
+            const cW = (isFullscreen || isInPip)
+              ? (viewportSize.width || window.innerWidth || containerWidth || 1280)
+              : isPopupPlay
+                ? clampedPopupW
+                : (containerWidth || 1280);
+            const cH = (isFullscreen || isInPip)
+              ? (viewportSize.height || window.innerHeight || containerHeight || 720)
+              : isPopupPlay
+                ? popupHeight
+                : (containerHeight || 720);
             const aspect = (layoutResX && layoutResY && layoutResY > 0) ? (layoutResX / layoutResY) : (16 / 9);
 
             let wrapperW: number;
@@ -4942,12 +5071,119 @@ export default function App() {
                 )}
 
                 {/* Video Controls Overlay (Rotates WITH Video) */}
+                {isPopupPlay && !isFullscreen && !isInPip && (
+                  <>
+                    {/* Always-visible thin XPlayer green progress bar at bottom */}
+                    <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/15 z-40 pointer-events-none">
+                      <div
+                        className="h-full bg-emerald-400 transition-[width] duration-150"
+                        style={{ width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%` }}
+                      />
+                    </div>
+                    {/* Bottom-right resize corner handle */}
+                    <div
+                      data-popup-resize="true"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        popupResizeRef.current = { startX: e.clientX, origW: clampedPopupW };
+                        try { containerRef.current?.setPointerCapture(e.pointerId); } catch {}
+                      }}
+                      className="absolute bottom-1 right-1 w-5 h-5 z-50 cursor-nwse-resize flex items-end justify-end p-0.5 text-white/60 hover:text-white"
+                      title="Resize Pop-up"
+                    >
+                      <svg viewBox="0 0 12 12" className="w-3 h-3 fill-none stroke-current" strokeWidth="1.6">
+                        <path d="M11 5L5 11M11 9L9 11" strokeLinecap="round" />
+                      </svg>
+                    </div>
+                  </>
+                )}
                 <div className={cn(
                   "absolute inset-0 transition-opacity flex flex-col justify-between pointer-events-none z-30",
-                  isFullscreen ? "p-3 sm:p-5 bg-transparent" : "p-4 bg-black/40",
+                  isFullscreen ? "p-3 sm:p-5 bg-transparent" : isPopupPlay ? "p-2 bg-black/35" : "p-4 bg-black/40",
                   (!isInPip && showVideoControls) ? "opacity-100" : "opacity-0 pointer-events-none"
                 )}>
-                  {isFullscreen ? (
+                  {isPopupPlay && !isFullscreen ? (
+                    /* XPlayer Pop-up Play Controls */
+                    <>
+                      <div className="flex items-center justify-between pointer-events-auto">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            exitPopupPlay();
+                          }}
+                          className="w-7 h-7 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                          title="Close Pop-up"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              togglePipPlay();
+                            }}
+                            className="w-7 h-7 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                            title="Android System PiP"
+                          >
+                            <PictureInPicture2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              exitPopupPlay();
+                              toggleFullscreen();
+                            }}
+                            className="w-7 h-7 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                            title="Expand to Fullscreen"
+                          >
+                            <Maximize2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-center gap-5 pointer-events-auto my-auto">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (videoRef.current) videoRef.current.currentTime = Math.max(0, videoRef.current.currentTime - 10);
+                          }}
+                          className="relative w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+                          title="Rewind 10s"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (videoRef.current) {
+                              if (videoRef.current.paused) videoRef.current.play().catch(() => {});
+                              else videoRef.current.pause();
+                            }
+                          }}
+                          className="w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 border border-white/40 text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+                          title={isPlaying ? "Pause" : "Play"}
+                        >
+                          {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (videoRef.current) videoRef.current.currentTime = Math.min(duration || videoRef.current.currentTime + 10, videoRef.current.currentTime + 10);
+                          }}
+                          className="relative w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+                          title="Forward 10s"
+                        >
+                          <RotateCw className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <div className="h-2" />
+                    </>
+                  ) : isFullscreen ? (
                     isFullscreenLocked ? (
                       /* Locked MX Player Overlay: Only Unlock Button */
                       <div className="mt-auto flex items-center justify-start pointer-events-auto">
@@ -5023,7 +5259,7 @@ export default function App() {
                                       type="button"
                                       onClick={() => {
                                         setIsFullscreenMenuOpen(false);
-                                        togglePipPlay();
+                                        enterPopupPlay();
                                       }}
                                       className="flex flex-col items-center gap-1.5 group cursor-pointer"
                                     >
@@ -5526,10 +5762,10 @@ export default function App() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                togglePipPlay();
+                                enterPopupPlay();
                               }}
                               className="p-1.5 hover:bg-white/20 hover:text-cyan-400 text-white/80 rounded transition-all flex items-center justify-center cursor-pointer"
-                              title="Pop-up Play (Picture-in-Picture)"
+                              title="Pop-up Play"
                             >
                               <PictureInPicture2 className="w-4 h-4" />
                             </button>
@@ -5568,6 +5804,8 @@ export default function App() {
             );
           })()}
         </section>
+          );
+        })()}
 
         {/* AEGISUB WAVEFORM TIMING BOARD */}
         {showAegisubWaveform && (

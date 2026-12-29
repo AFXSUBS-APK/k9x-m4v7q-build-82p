@@ -1,7 +1,12 @@
 package com.afxsubs.studio;
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,8 +20,11 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    public static final String ACTION_PIP_CONTROL = "com.afxsubs.studio.PIP_CONTROL";
+    public static final String EXTRA_PIP_COMMAND = "command";
     private boolean isImmersiveFullscreen = false;
     private boolean isPipMode = false;
+    private BroadcastReceiver pipControlReceiver;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,6 +73,37 @@ public class MainActivity extends BridgeActivity {
             new WindowInsetsControllerCompat(getWindow(), decorView);
         controller.setAppearanceLightStatusBars(false);
         controller.setAppearanceLightNavigationBars(false);
+
+        pipControlReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (intent == null || !ACTION_PIP_CONTROL.equals(intent.getAction())) return;
+                String cmd = intent.getStringExtra(EXTRA_PIP_COMMAND);
+                if (cmd != null && getBridge() != null) {
+                    getBridge().triggerWindowJSEvent(
+                        "nativePipAction",
+                        "{\"action\":\"" + cmd + "\"}"
+                    );
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter(ACTION_PIP_CONTROL);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(pipControlReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(pipControlReceiver, filter);
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (pipControlReceiver != null) {
+            try {
+                unregisterReceiver(pipControlReceiver);
+            } catch (Exception ignored) {}
+            pipControlReceiver = null;
+        }
+        super.onDestroy();
     }
 
     @Override
