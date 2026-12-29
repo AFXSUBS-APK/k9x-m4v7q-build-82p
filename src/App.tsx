@@ -157,6 +157,7 @@ import { convertTextToneWithAI, AnimeTone } from './lib/toneUtils';
 import { AegisubWaveformTimingBoard } from './components/AegisubWaveformTimingBoard';
 import { AegisubQuickFormattingBar } from './components/AegisubQuickFormattingBar';
 import { AegisubSpreadsheetGrid } from './components/AegisubSpreadsheetGrid';
+import { TimelineTrackView } from './components/TimelineTrackView';
 import { DualLanguageCompareView, ReferenceMatchMode, ReferenceTrack, detectReferenceLabel } from './components/DualLanguageCompareView';
 import { SplitSubtitleModal, MergeSubtitlesModal } from './components/SplitMergeModal';
 import { AssFxLibraryModal, FxApplyScope } from './components/AssFxLibraryModal';
@@ -1280,6 +1281,7 @@ export default function App() {
   const [isInPip, setIsInPip] = useState(false);
   const [isPopupPlay, setIsPopupPlay] = useState(false);
   const [editorToolTab, setEditorToolTab] = useState<'edit' | 'timing' | 'style' | 'pro' | 'export'>('edit');
+  const [isTimelineMode, setIsTimelineMode] = useState(false);
   const [showDialogueSearchBar, setShowDialogueSearchBar] = useState(false);
   const [repeatMode, setRepeatMode] = useState<'order' | 'loop_one' | 'shuffle' | 'loop_all' | 'off'>('order');
   const [videoBrightness, setVideoBrightness] = useState<number>(50);
@@ -6486,6 +6488,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
+                    setIsTimelineMode(false);
                     setIsAegisubGridMode(false);
                     setDualPaneMode(!dualPaneMode);
                   }}
@@ -6498,6 +6501,24 @@ export default function App() {
                 >
                   <Columns className="w-4 h-4" />
                   <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Dual</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDualPaneMode(false);
+                    setIsAegisubGridMode(false);
+                    setIsTimelineMode(prev => !prev);
+                  }}
+                  className={cn(
+                    "min-w-[54px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer",
+                    isTimelineMode
+                      ? "bg-amber-500/20 border-amber-400/55 text-amber-300"
+                      : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
+                  )}
+                >
+                  <Film className="w-4 h-4 text-amber-400" />
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Timeline</span>
                 </button>
 
                 {dualPaneMode && (
@@ -6903,7 +6924,25 @@ export default function App() {
 
           <div className="w-full px-1.5 sm:px-3 pt-1.5">
 
-          {dualPaneMode ? (
+          {isTimelineMode ? (
+            <TimelineTrackView
+              subtitles={subtitles}
+              smoothTime={smoothTime}
+              duration={actualDuration}
+              videoUrl={videoUrl}
+              isPlaying={isPlaying}
+              editingIndex={editingIndex}
+              onTogglePlay={() => togglePlay()}
+              onSeek={stableSeek}
+              onSelect={stableSelect}
+              onAddSubtitle={addSubtitle}
+              onUpdateText={stableUpdateText}
+              onUpdateStart={stableUpdateStart}
+              onUpdateEnd={stableUpdateEnd}
+              onSplit={stableOpenSplit}
+              onDelete={stableDelete}
+            />
+          ) : dualPaneMode ? (
             <DualLanguageCompareView
               subtitles={subtitles}
               referenceTracks={referenceTracks}
