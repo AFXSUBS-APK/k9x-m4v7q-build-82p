@@ -21,7 +21,8 @@ service cloud.firestore {
     function isAdmin() {
       return isVerifiedUser() &&
         (request.auth.token.email.lower() == 'radhamadhav9874@gmail.com' ||
-          request.auth.token.email.lower() == 'sole.anime.verse@gmail.com');
+          request.auth.token.email.lower() == 'sole.anime.verse@gmail.com' ||
+          request.auth.token.email.lower() == 'aretdhadas@gmail.com');
     }
 
     function isValidId(id) {

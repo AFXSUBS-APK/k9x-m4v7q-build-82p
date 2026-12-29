@@ -298,9 +298,7 @@ const SubtitleRow = memo(({
       className={cn(
         "group relative bg-[#0b0e14] rounded-[18px] p-3 sm:p-3.5 border transition-all duration-200 cursor-pointer flex flex-col gap-2 shadow-[0_6px_22px_rgba(0,0,0,0.28)]",
         isActive ? "border-cyan-400/50 bg-[#0d1522] shadow-[0_8px_28px_rgba(34,211,238,0.1)]" : "border-white/[0.07] hover:border-white/[0.14] hover:bg-[#0e121b]",
-        isEditing && "ring-1 ring-indigo-400/70 border-indigo-400/60 bg-[#0f1322]",
-        isTimeMismatched && !isEditing && "border-rose-500/45 shadow-[0_0_16px_rgba(244,63,94,0.08)]",
-        isLongText && !isTimeMismatched && !isEditing && "border-emerald-500/45 shadow-[0_0_16px_rgba(16,185,129,0.08)]"
+        isEditing && "ring-1 ring-indigo-400/70 border-indigo-400/60 bg-[#0f1322]"
       )}
       onClick={() => {
         onSelect(idx);
@@ -5106,6 +5104,53 @@ export default function App() {
           </div>
         )}
 
+        {/* INLINE SUBTITLE SIZE CONTROLLER WINDOW */}
+        <TextSizeModal
+          isOpen={isTextSizeModalOpen}
+          onClose={() => setIsTextSizeModalOpen(false)}
+          subScale={subScale}
+          onChangeSubScale={setSubScale}
+          currentEditingText={editingIndex !== null ? subtitles[editingIndex].text || '' : ''}
+          onInjectTag={(tagContent) => {
+            if (editingIndex === null) return;
+            const currentSub = subtitles[editingIndex];
+            if (!currentSub) return;
+            const text = currentSub.text || "";
+            const newText = injectOverrideTag(text, tagContent);
+            updateSubtitle(editingIndex, { text: newText }, false);
+          }}
+          activeStyleName={editingIndex !== null ? subtitles[editingIndex]?.style : undefined}
+          activeStyleSize={(() => {
+            if (editingIndex === null) return undefined;
+            const styleName = subtitles[editingIndex]?.style;
+            const style = assStylesList.find(s => s.name === styleName);
+            return style ? style.fontSize : undefined;
+          })()}
+          onChangeStyleSize={(newSize) => {
+            if (editingIndex === null) return;
+            const styleName = subtitles[editingIndex]?.style;
+            const styleIdx = assStylesList.findIndex(s => s.name === styleName);
+            if (styleIdx !== -1) {
+              const newList = [...assStylesList];
+              newList[styleIdx] = { ...newList[styleIdx], fontSize: newSize };
+              setAssStylesList(newList);
+              setAssStyles(stringifyASSStyles(newList));
+            }
+          }}
+        />
+
+        {/* INLINE ASPECT & FIT CONTROLLER WINDOW */}
+        <VideoAspectRatioModal
+          isOpen={isVideoAspectModalOpen}
+          onClose={() => setIsVideoAspectModalOpen(false)}
+          aspectRatio={videoAspectRatio}
+          fitMode={videoFitOption}
+          videoZoom={videoZoom}
+          onSelectAspectRatio={handleSelectAspectRatio}
+          onSelectFitMode={applyVideoFitOption}
+          onChangeZoom={(zoom) => setVideoZoom(zoom)}
+        />
+
         {/* Toolbar */}
         <section className="relative z-10 afx-studio-header border-y border-white/[0.08] flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto touch-pan-x scrollbar-none scroll-smooth whitespace-nowrap outline-none px-2.5 sm:px-3.5 min-h-[54px] sm:min-h-[58px] w-full shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
           
@@ -5114,7 +5159,6 @@ export default function App() {
             <Menu className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover:text-white transition-colors" />
           </button>
           
-          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
 
           {/* Seek Backward 10s */}
           <button onClick={() => {
@@ -5149,87 +5193,51 @@ export default function App() {
             <span className="text-[10px] sm:text-xs font-bold text-cyan-400 tracking-wide">{playbackSpeed}x</span>
           </button>
 
-          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
 
           {/* Resolutions */}
-          <div className="relative z-10 flex items-center gap-1.5 bg-gradient-to-r from-cyan-500/[0.08] via-[#0d1422] to-indigo-500/[0.08] rounded-xl h-9 sm:h-11 px-2 shrink-0 border border-cyan-500/25 focus-within:border-cyan-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_0_14px_rgba(6,182,212,0.1)] transition-all">
-             <div className="flex items-center gap-1 group">
-               <span className="text-[9px] text-cyan-400/85 font-black font-mono tracking-widest group-focus-within:text-cyan-300 transition-colors">PRX</span>
-               <input type="number" value={playResX} onChange={e => setPlayResX(Number(e.target.value) || 1280)} className="w-12 bg-black/45 text-xs font-mono font-bold text-white hover:bg-black/65 focus:bg-cyan-950/40 outline-none text-center rounded-md py-0.5 border border-white/10 focus:border-cyan-400/60 focus:shadow-[0_0_8px_rgba(6,182,212,0.25)] tabular-nums transition-all" />
+          <div className="relative z-10 flex items-center gap-1.5 h-9 sm:h-11 shrink-0">
+             <div className="flex items-center gap-1.5 h-full px-2.5 bg-[#070a10] rounded-xl border border-white/[0.08] focus-within:border-cyan-400/50 transition-all group">
+               <span className="text-[9px] text-zinc-500 font-bold font-mono tracking-wider group-focus-within:text-cyan-400 transition-colors">PRX</span>
+               <input type="number" value={playResX} onChange={e => setPlayResX(Number(e.target.value) || 1280)} className="w-10 bg-transparent text-xs font-mono font-bold text-cyan-300 focus:text-white outline-none text-center tabular-nums" />
              </div>
-             <span className="text-[10px] font-bold text-white/25 select-none">×</span>
-             <div className="flex items-center gap-1 group">
-               <span className="text-[9px] text-indigo-400/85 font-black font-mono tracking-widest group-focus-within:text-indigo-300 transition-colors">PRY</span>
-               <input type="number" value={playResY} onChange={e => setPlayResY(Number(e.target.value) || 720)} className="w-12 bg-black/45 text-xs font-mono font-bold text-white hover:bg-black/65 focus:bg-indigo-950/40 outline-none text-center rounded-md py-0.5 border border-white/10 focus:border-indigo-400/60 focus:shadow-[0_0_8px_rgba(99,102,241,0.25)] tabular-nums transition-all" />
+             <div className="flex items-center gap-1.5 h-full px-2.5 bg-[#070a10] rounded-xl border border-white/[0.08] focus-within:border-cyan-400/50 transition-all group">
+               <span className="text-[9px] text-zinc-500 font-bold font-mono tracking-wider group-focus-within:text-cyan-400 transition-colors">PRY</span>
+               <input type="number" value={playResY} onChange={e => setPlayResY(Number(e.target.value) || 720)} className="w-10 bg-transparent text-xs font-mono font-bold text-cyan-300 focus:text-white outline-none text-center tabular-nums" />
              </div>
           </div>
 
-          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
 
-          {/* Sub Size Scale - Beautiful Trigger Button */}
+          {/* Sub Size Scale - Icon Only Trigger Button */}
           <button 
             type="button"
-            onClick={() => setIsTextSizeModalOpen(true)}
-            className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-2.5 h-9 sm:h-11 px-3 sm:px-4 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 hover:text-cyan-300 rounded-xl transition-all shrink-0 border border-cyan-500/20 hover:border-cyan-500/40 hover:shadow-[0_0_15px_rgba(6,182,212,0.15)] group cursor-pointer"
-            title="Open Subtitle Size Advanced settings panel"
+            onClick={() => setIsTextSizeModalOpen(prev => !prev)}
+            className={cn(
+              "relative z-10 flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl transition-all shrink-0 border group cursor-pointer",
+              isTextSizeModalOpen
+                ? "bg-cyan-500/25 border-cyan-400/60 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.25)]"
+                : "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 hover:text-cyan-300 border-cyan-500/20 hover:border-cyan-500/40 hover:shadow-[0_0_15px_rgba(6,182,212,0.15)]"
+            )}
+            title={`Subtitle Size (${Math.round(subScale * 100)}%)`}
           >
-            <Type className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-80 group-hover:opacity-100 transition-opacity text-cyan-400" />
-            <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-[#06b6d4]">TEXT SIZE</span>
-            <div className="text-[9px] font-mono font-bold bg-cyan-500/15 px-2 py-0.5 rounded-md text-cyan-300 border border-cyan-500/10">
-              {Math.round(subScale * 100)}%
-            </div>
+            <Type className="w-4 h-4 sm:w-5 sm:h-5 opacity-90 group-hover:opacity-100 transition-opacity text-cyan-400" />
           </button>
 
-          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
 
-          {/* Aspect Ratio & Video Fit Modal Trigger */}
+          {/* Aspect Ratio & Video Fit Modal Trigger - Icon Only */}
           <button
             type="button"
-            onClick={() => setIsVideoAspectModalOpen(true)}
-            className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-2.5 h-9 sm:h-11 px-3 sm:px-4 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 hover:text-purple-300 rounded-xl transition-all shrink-0 border border-purple-500/25 hover:border-purple-500/40 hover:shadow-[0_0_20px_rgba(168,85,247,0.2)] group cursor-pointer"
-            title="Change Video Size, Aspect Ratio (16:9, 4:3, 18:9, 9:16), Fit Mode"
+            onClick={() => setIsVideoAspectModalOpen(prev => !prev)}
+            className={cn(
+              "relative z-10 flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl transition-all shrink-0 border group cursor-pointer",
+              isVideoAspectModalOpen
+                ? "bg-purple-500/25 border-purple-400/60 text-purple-200 shadow-[0_0_20px_rgba(168,85,247,0.3)]"
+                : "bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 hover:text-purple-300 border-purple-500/25 hover:border-purple-500/40 hover:shadow-[0_0_20px_rgba(168,85,247,0.2)]"
+            )}
+            title={`Video Size & Aspect Ratio (${videoAspectRatio})`}
           >
-            <Crop className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-400 group-hover:scale-110 transition-transform" />
-            <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-purple-300">ASPECT & FIT</span>
-            <div className="text-[9px] font-mono font-bold bg-purple-500/20 px-2 py-0.5 rounded-md text-purple-200 border border-purple-500/20 uppercase">
-              {videoAspectRatio}
-            </div>
+            <Crop className="w-4 h-4 sm:w-5 sm:h-5 text-purple-400 group-hover:scale-110 transition-transform" />
           </button>
 
-          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
-
-          {/* Video Size Scale Control */}
-          <div 
-            className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-2 h-9 sm:h-11 px-2.5 sm:px-3 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 rounded-xl transition-all shrink-0 border border-indigo-500/25 hover:border-indigo-500/40 hover:shadow-[0_0_20px_rgba(99,102,241,0.2)] group select-none backdrop-blur-md"
-            title="Scale Video Size from 40% to 100%"
-          >
-            <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-400 shrink-0" />
-            <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-indigo-300 hidden sm:inline">VIDEO SIZE</span>
-            <button 
-              type="button"
-              onClick={() => setVideoZoom(videoZoom - 1)}
-              className="w-5 sm:w-6 h-5 sm:h-6 flex items-center justify-center bg-indigo-950/80 hover:bg-indigo-500/30 text-indigo-300 hover:text-white rounded-md text-xs font-black border border-indigo-500/30 active:scale-90 transition-all cursor-pointer"
-              title="Decrease Video Size"
-            >-</button>
-            <input 
-              type="range" 
-              min={40} 
-              max={100} 
-              step={1}
-              value={videoZoom} 
-              onChange={(e) => setVideoZoom(Number(e.target.value))} 
-              className="w-12 sm:w-16 h-1.5 bg-indigo-950 accent-indigo-400 rounded-full cursor-pointer" 
-            />
-            <button 
-              type="button"
-              onClick={() => setVideoZoom(videoZoom + 1)}
-              className="w-5 sm:w-6 h-5 sm:h-6 flex items-center justify-center bg-indigo-950/80 hover:bg-indigo-500/30 text-indigo-300 hover:text-white rounded-md text-xs font-black border border-indigo-500/30 active:scale-90 transition-all cursor-pointer"
-              title="Increase Video Size"
-            >+</button>
-            <div className="text-[10px] sm:text-xs font-mono font-bold bg-indigo-500/20 border border-indigo-500/30 px-2 py-0.5 rounded-md text-indigo-200">
-              {videoZoom}%
-            </div>
-          </div>
 
           {/* Rotate Button */}
           <button 
@@ -5245,71 +5253,59 @@ export default function App() {
             )}
           </button>
 
-          {/* Full Fill / Aspect Fit Toggle */}
-          <button 
-            type="button"
-            onClick={toggleVideoFitMode}
-            className={cn(
-              "relative z-10 flex items-center justify-center gap-1.5 h-9 sm:h-11 px-2.5 sm:px-3 rounded-xl transition-all shrink-0 border group cursor-pointer",
-              videoFitOption === 'fill'
-                ? "bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border-cyan-500/35 hover:border-cyan-400/50 shadow-[0_0_15px_rgba(34,211,238,0.16)]"
-                : "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 border-emerald-500/20 hover:border-emerald-500/40 hover:shadow-[0_0_15px_rgba(16,185,129,0.15)]"
-            )}
-            title={`Toggle Video Display Mode (Current: ${videoFitOption.toUpperCase()})`}
-          >
-            <Maximize2 className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", videoFitOption === 'fill' ? "text-cyan-300" : "text-emerald-400")} />
-            <span className="text-[10px] font-bold uppercase tracking-wider sm:hidden">
-              {videoFitOption === 'fill' ? 'FILL' : 'FIT'}
-            </span>
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest hidden sm:inline">
-              {videoFitOption === 'fill' ? 'FULL FILL 🖼️' : 'ASPECT FIT 📐'}
-            </span>
-          </button>
-
-          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
 
           {/* T Replace */}
           <button 
             onClick={() => setShowTReplaceModal(true)}
-            className="relative z-10 flex items-center justify-center gap-1 sm:gap-2 h-9 sm:h-11 px-2 sm:px-3 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 hover:text-orange-300 rounded-xl transition-all shrink-0 border border-orange-500/20 hover:border-orange-500/40 hover:shadow-[0_0_15px_rgba(249,115,22,0.15)] group"
+            className="relative z-10 flex items-center justify-center gap-1.5 h-9 sm:h-11 w-9 sm:w-auto sm:px-3 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 hover:text-orange-300 rounded-xl transition-all shrink-0 border border-orange-500/25 hover:border-orange-500/45 hover:shadow-[0_0_15px_rgba(249,115,22,0.15)] cursor-pointer"
+            title="Text Replace"
           >
-            <Type className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-80 group-hover:opacity-100 transition-opacity" />
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest hidden sm:inline">T Replace</span>
+            <ClipboardPaste className="w-4 h-4 text-orange-400" />
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider hidden sm:inline">T Replace</span>
           </button>
 
-          {/* R-FINE */}
-          <div className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-2 h-9 sm:h-11 px-2.5 sm:px-3 afx-studio-input rounded-xl shrink-0 transition-all">
-            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />
-            <span className="text-[11px] font-semibold tracking-wide hidden sm:inline shrink-0 text-slate-400">R-FINE</span>
+          {/* Find Text */}
+          <div className="relative z-10 flex items-center gap-1.5 h-9 sm:h-11 px-2.5 bg-[#070a10] border border-white/[0.08] focus-within:border-cyan-400/50 rounded-xl shrink-0 transition-all">
+            <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <input 
               type="text" 
               placeholder="Find text..." 
               value={dialogueSearchQuery}
               onChange={(e) => setDialogueSearchQuery(e.target.value)}
-              className="bg-transparent border-none outline-none text-xs text-slate-100 w-20 sm:w-24 focus:w-32 transition-all placeholder:text-slate-500 ml-0.5"
+              className="bg-transparent border-none outline-none text-xs text-zinc-100 w-20 sm:w-28 focus:w-28 sm:focus:w-36 transition-all placeholder:text-zinc-500"
             />
+            {dialogueSearchQuery && (
+              <button
+                type="button"
+                onClick={() => setDialogueSearchQuery('')}
+                className="text-zinc-500 hover:text-white cursor-pointer p-0.5"
+                title="Clear search"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
           </div>
 
           {/* Batch Editor */}
           <button 
             onClick={() => setIsBatchEditorOpen(true)}
-            className="relative z-10 flex items-center justify-center gap-1 sm:gap-2 h-9 sm:h-11 px-2 sm:px-3 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 hover:text-cyan-300 rounded-xl transition-all shrink-0 border border-cyan-500/20 hover:border-cyan-500/40 hover:shadow-[0_0_15px_rgba(6,182,212,0.15)] group"
+            className="relative z-10 flex items-center justify-center gap-1.5 h-9 sm:h-11 w-9 sm:w-auto sm:px-3 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 hover:text-cyan-300 rounded-xl transition-all shrink-0 border border-cyan-500/25 hover:border-cyan-500/45 hover:shadow-[0_0_15px_rgba(6,182,212,0.15)] cursor-pointer"
+            title="Batch Editor"
           >
-            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-80 group-hover:opacity-100 transition-opacity" />
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest hidden sm:inline">Batch Edit</span>
+            <Wand2 className="w-4 h-4 text-cyan-400" />
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider hidden sm:inline">Batch Edit</span>
           </button>
-
-
 
           <div className="flex-1" />
 
           {/* Shift Times */}
           <button 
             onClick={() => setShowTimeShiftModal(true)} 
-            className="relative z-10 h-9 sm:h-11 px-2 sm:px-3 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1 sm:gap-2 border border-indigo-500/20 hover:border-indigo-500/40 hover:shadow-[0_0_15px_rgba(99,102,241,0.15)]"
+            className="relative z-10 h-9 sm:h-11 w-9 sm:w-auto sm:px-3 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 hover:text-indigo-300 rounded-xl shrink-0 transition-all flex items-center justify-center gap-1.5 border border-indigo-500/25 hover:border-indigo-500/45 hover:shadow-[0_0_15px_rgba(99,102,241,0.15)] cursor-pointer"
+            title="Shift Times"
           >
-            <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest">Shift Times</span>
+            <Clock className="w-4 h-4 text-indigo-400" />
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-wider">Shift Times</span>
           </button>
 
           {/* Drag Subtitle */}
@@ -5592,7 +5588,6 @@ export default function App() {
             <Plus className="w-5 h-5 sm:w-6 sm:h-6 font-bold drop-shadow-md" />
           </button>
           
-          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 sm:mx-2 shrink-0" />
 
           <button 
             onClick={() => setDualPaneMode(!dualPaneMode)} 
@@ -5600,16 +5595,14 @@ export default function App() {
             title="Dual-Language Side-by-Side Comparison View"
           >
             <Columns className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">Dual Compare</span>
+            <span className="hidden sm:inline text-[11px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap">Dual</span>
           </button>
 
-          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-0.5 sm:mx-1 shrink-0" />
 
           {/* Undo/Redo */}
           <button onClick={undo} disabled={historyIndex <= 0} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-white/5 hover:bg-white/10 disabled:hover:bg-white/5 rounded-xl disabled:opacity-30 shrink-0 transition-all border border-transparent hover:border-white/10 hover:shadow-[0_0_15px_rgba(255,255,255,0.05)] disabled:hover:border-transparent disabled:shadow-none"><Undo2 className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 hover:text-white transition-colors" /></button>
           <button onClick={redo} disabled={historyIndex >= history.length - 1} className="relative z-10 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center bg-white/5 hover:bg-white/10 disabled:hover:bg-white/5 rounded-xl disabled:opacity-30 shrink-0 transition-all border border-transparent hover:border-white/10 hover:shadow-[0_0_15px_rgba(255,255,255,0.05)] disabled:hover:border-transparent disabled:shadow-none"><Redo2 className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 hover:text-white transition-colors" /></button>
 
-          <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-0.5 sm:mx-1 shrink-0" />
 
           {/* 1-Click Telegram Channel Send */}
           <div className="relative z-10 flex items-center gap-1 shrink-0">
@@ -5688,8 +5681,8 @@ export default function App() {
                     dualPaneMode ? "text-emerald-400" : "text-[#5f6a7d]"
                   )}
                 />
-                <span className="sm:hidden">Compare</span>
-                <span className="hidden sm:inline">Dual Compare</span>
+                <span className="sm:hidden">Dual</span>
+                <span className="hidden sm:inline">Dual</span>
                 {dualPaneMode && (
                   <span className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-emerald-400 to-teal-400 shadow-[0_-1px_8px_rgba(52,211,153,0.6)]" />
                 )}
@@ -6825,8 +6818,8 @@ export default function App() {
                 <button onClick={() => { setEditingIndex(null); setShowTextEditor(false); }} className="p-1.5 hover:bg-white/[0.08] rounded-lg transition-colors cursor-pointer"><X className="w-4 h-4 text-slate-400 hover:text-white" /></button>
               </div>
 
-              <div className="p-2 sm:p-3 flex flex-col gap-2 overflow-y-auto custom-scrollbar">
-                                <div className="flex items-center gap-2">
+              <div className="p-2.5 sm:p-3 flex flex-col gap-2 overflow-y-auto overflow-x-hidden min-w-0 w-full custom-scrollbar">
+                                <div className="flex flex-wrap items-center gap-1.5 min-w-0 w-full">
                    <select 
                       value={subtitles[editingIndex].style}
                       onChange={(e) => updateSubtitle(editingIndex, { style: e.target.value })}
@@ -7071,40 +7064,6 @@ export default function App() {
         onApply={handleTReplaceApply}
       />
 
-      <TextSizeModal
-        isOpen={isTextSizeModalOpen}
-        onClose={() => setIsTextSizeModalOpen(false)}
-        subScale={subScale}
-        onChangeSubScale={setSubScale}
-        currentEditingText={editingIndex !== null ? subtitles[editingIndex].text || '' : ''}
-        onInjectTag={(tagContent) => {
-          if (editingIndex === null) return;
-          const currentSub = subtitles[editingIndex];
-          if (!currentSub) return;
-          const text = currentSub.text || "";
-          const newText = injectOverrideTag(text, tagContent);
-          updateSubtitle(editingIndex, { text: newText }, false);
-        }}
-        activeStyleName={editingIndex !== null ? subtitles[editingIndex]?.style : undefined}
-        activeStyleSize={(() => {
-          if (editingIndex === null) return undefined;
-          const styleName = subtitles[editingIndex]?.style;
-          const style = assStylesList.find(s => s.name === styleName);
-          return style ? style.fontSize : undefined;
-        })()}
-        onChangeStyleSize={(newSize) => {
-          if (editingIndex === null) return;
-          const styleName = subtitles[editingIndex]?.style;
-          const styleIdx = assStylesList.findIndex(s => s.name === styleName);
-          if (styleIdx !== -1) {
-            const newList = [...assStylesList];
-            newList[styleIdx] = { ...newList[styleIdx], fontSize: newSize };
-            setAssStylesList(newList);
-            setAssStyles(stringifyASSStyles(newList));
-          }
-        }}
-      />
-
       <BillingModal
         isOpen={isBillingOpen}
         onClose={() => setIsBillingOpen(false)}
@@ -7228,17 +7187,6 @@ export default function App() {
         selectedLineIndex={editingIndex !== null ? editingIndex : undefined}
         totalLinesCount={subtitles.length}
         onApplyTone={handleApplyAnimeTone}
-      />
-
-      <VideoAspectRatioModal
-        isOpen={isVideoAspectModalOpen}
-        onClose={() => setIsVideoAspectModalOpen(false)}
-        aspectRatio={videoAspectRatio}
-        fitMode={videoFitOption}
-        videoZoom={videoZoom}
-        onSelectAspectRatio={handleSelectAspectRatio}
-        onSelectFitMode={applyVideoFitOption}
-        onChangeZoom={(zoom) => setVideoZoom(zoom)}
       />
 
       <TelegramSendModal

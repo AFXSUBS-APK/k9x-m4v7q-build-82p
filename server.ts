@@ -496,7 +496,8 @@ STRICT CONSTRAINTS:
   let cachedBotInfo: { username: string; firstName: string; checkedAt: number } | null = null;
   const OWNER_EMAILS = [
     "radhamadhav9874@gmail.com",
-    "sole.anime.verse@gmail.com"
+    "sole.anime.verse@gmail.com",
+    "aretdhadas@gmail.com"
   ];
 
   const getTelegramBotToken = () => {

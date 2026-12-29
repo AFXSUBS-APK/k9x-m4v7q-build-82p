@@ -296,10 +296,8 @@ const CompareRow = memo(({
       }}
       className={cn(
         'group relative bg-[#0b0e14] rounded-[18px] p-3 sm:p-3.5 border transition-colors cursor-pointer flex flex-col gap-2',
-        isActive ? 'border-cyan-500/45 bg-cyan-500/[0.04]' : 'border-white/[0.08] hover:border-white/[0.14]',
-        isSelected && 'ring-1 ring-cyan-400/70 border-cyan-400/50',
-        isTimeMismatched && !isSelected && 'border-rose-500/45',
-        isLongText && !isTimeMismatched && !isSelected && 'border-emerald-500/40'
+        isActive ? 'border-cyan-400/50 bg-[#0d1522] shadow-[0_8px_28px_rgba(34,211,238,0.1)]' : 'border-white/[0.08] hover:border-white/[0.14]',
+        isSelected && 'ring-1 ring-indigo-400/70 border-indigo-400/60 bg-[#0f1322]'
       )}
     >
       <div className="flex flex-col gap-2 w-full mb-0.5">

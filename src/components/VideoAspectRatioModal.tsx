@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Maximize, Crop, Sparkles, Check } from 'lucide-react';
+import { X, RotateCcw } from 'lucide-react';
 
 export type AspectRatioOption = 'original' | '16:9' | '4:3' | '18:9' | '9:16' | '1:1' | '21:9';
 export type VideoFitOption = 'fit' | 'fill' | 'stretch' | 'original';
@@ -17,21 +17,21 @@ interface VideoAspectRatioModalProps {
   onToggleNativeFullscreen?: (useNative: boolean) => void;
 }
 
-const ASPECT_PRESETS: { id: AspectRatioOption; label: string; ratio: string; desc: string }[] = [
-  { id: 'original', label: 'Original', ratio: 'Auto', desc: 'Video or project resolution' },
-  { id: '16:9', label: '16:9', ratio: '16:9', desc: 'Widescreen (YouTube, TV)' },
-  { id: '4:3', label: '4:3', ratio: '4:3', desc: 'Classic Anime / Standard TV' },
-  { id: '18:9', label: '18:9', ratio: '2:1', desc: 'Modern Smartphones' },
-  { id: '9:16', label: '9:16', ratio: '9:16', desc: 'Shorts, Reels, TikTok' },
-  { id: '1:1', label: '1:1', ratio: '1:1', desc: 'Square Post' },
-  { id: '21:9', label: '21:9', ratio: '21:9', desc: 'Cinematic Ultrawide' },
+const ASPECT_PRESETS: { id: AspectRatioOption; label: string }[] = [
+  { id: 'original', label: 'Auto' },
+  { id: '16:9', label: '16:9' },
+  { id: '4:3', label: '4:3' },
+  { id: '18:9', label: '18:9' },
+  { id: '9:16', label: '9:16' },
+  { id: '1:1', label: '1:1' },
+  { id: '21:9', label: '21:9' },
 ];
 
-const FIT_MODES: { id: VideoFitOption; label: string; desc: string }[] = [
-  { id: 'fit', label: 'FIT (Contain)', desc: 'Show full video without cropping' },
-  { id: 'fill', label: 'FILL (Cover)', desc: 'Crop edges to fill screen' },
-  { id: 'stretch', label: 'STRETCH', desc: 'Force stretch video to fill box' },
-  { id: 'original', label: 'ORIGINAL (1:1)', desc: 'Display at actual pixel size' },
+const FIT_MODES: { id: VideoFitOption; label: string }[] = [
+  { id: 'fit', label: 'Fit' },
+  { id: 'fill', label: 'Fill' },
+  { id: 'stretch', label: 'Stretch' },
+  { id: 'original', label: '1:1' },
 ];
 
 export function VideoAspectRatioModal({
@@ -40,157 +40,124 @@ export function VideoAspectRatioModal({
   aspectRatio,
   fitMode,
   videoZoom,
-  useNativeFullscreen = false,
   onSelectAspectRatio,
   onSelectFitMode,
   onChangeZoom,
-  onToggleNativeFullscreen
 }: VideoAspectRatioModalProps) {
   if (!isOpen) return null;
 
+  const handleReset = () => {
+    onSelectAspectRatio('original');
+    onSelectFitMode('fit');
+    onChangeZoom(100);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
-      <div 
-        className="bg-[#0b0e14] border border-cyan-500/20 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-white/10 bg-white/5">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-cyan-500/20 rounded-xl text-cyan-400 border border-cyan-500/30">
-              <Crop className="w-5 h-5 sm:w-6 sm:h-6" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2">
-                Video Size & Aspect Ratio
-              </h2>
-              <p className="text-xs text-gray-400">Select frame proportions and fit modes</p>
-            </div>
+    <div className="w-full">
+      <div className="afx-studio-card afx-studio-card-cyan p-3.5 sm:p-4 w-full sm:max-w-md sm:mx-auto !rounded-none sm:!rounded-2xl border-x-0 sm:border-x flex flex-col gap-3">
+        {/* Header - matching Drag Subtitle Position & Subtitle Size */}
+        <div className="flex items-center justify-between w-full">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-purple-300">Aspect &amp; Fit</span>
+            <span className="text-[10px] font-mono font-bold text-purple-300 bg-purple-500/15 px-2 py-0.5 rounded-md border border-purple-500/25 uppercase">
+              {aspectRatio === 'original' ? 'Auto' : aspectRatio} • {fitMode}
+            </span>
           </div>
-          <button 
-            onClick={onClose}
-            className="p-2 text-gray-400 hover:text-white rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handleReset}
+              className="text-[#98a2b3] hover:text-purple-300 p-1.5 hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
+              title="Reset to Auto / Fit / 100%"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-[#98a2b3] hover:text-white p-1.5 hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
+              title="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Content */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-6 custom-scrollbar">
-          {/* Aspect Ratio Section */}
-          <div className="space-y-3">
-            <label className="text-xs font-black uppercase text-cyan-400 tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" /> Aspect Ratio
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {ASPECT_PRESETS.map((item) => {
-                const isSelected = aspectRatio === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onSelectAspectRatio(item.id)}
-                    className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1 relative cursor-pointer ${
-                      isSelected 
-                        ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-lg shadow-cyan-500/20' 
-                        : 'bg-black/40 border-white/10 text-gray-300 hover:border-white/20 hover:bg-white/5'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="font-bold text-xs">{item.label}</span>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-cyan-400" />}
-                    </div>
-                    <span className="text-[10px] text-gray-400 font-mono">{item.desc}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Fit Mode Section */}
-          <div className="space-y-3">
-            <label className="text-xs font-black uppercase text-purple-400 tracking-wider flex items-center gap-1.5">
-              <Maximize className="w-3.5 h-3.5" /> Video Sizing & Fit Mode
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {FIT_MODES.map((mode) => {
-                const isSelected = fitMode === mode.id;
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    onClick={() => onSelectFitMode(mode.id)}
-                    className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1 cursor-pointer ${
-                      isSelected 
-                        ? 'bg-purple-600/20 border-purple-500 text-white shadow-lg shadow-purple-500/20' 
-                        : 'bg-black/40 border-white/10 text-gray-300 hover:border-white/20 hover:bg-white/5'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="font-bold text-xs">{mode.label}</span>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-purple-400" />}
-                    </div>
-                    <span className="text-[10px] text-gray-400">{mode.desc}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Zoom Slider Section */}
-          <div className="space-y-3 bg-black/40 p-3.5 rounded-xl border border-white/10">
-            <div className="flex items-center justify-between text-xs font-bold text-gray-300">
-              <span>Zoom & Display Scale</span>
-              <span className="text-cyan-400 font-mono font-bold">{videoZoom}%</span>
-            </div>
-            <input 
-              type="range"
-              min={40}
-              max={100}
-              step={5}
-              value={videoZoom}
-              onChange={(e) => onChangeZoom(parseInt(e.target.value, 10))}
-              className="w-full accent-cyan-400 cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] text-gray-500 font-mono">
-              <span>40% (Compact)</span>
-              <span>100% (Full Frame)</span>
-            </div>
-          </div>
-
-          {/* Fullscreen Mode Option (Clean vs Native Browser Toast) */}
-          <div className="space-y-2 bg-purple-950/20 border border-purple-500/20 p-3.5 rounded-xl">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs font-bold text-white block">Clean Fullscreen (No Browser Toast)</span>
-                <span className="text-[10px] text-gray-400 block mt-0.5">
-                  Removes "To exit full screen, drag from top" message on mobile/Chrome
-                </span>
-              </div>
+        {/* Aspect Ratio Pills */}
+        <div className="grid grid-cols-4 gap-1.5">
+          {ASPECT_PRESETS.map((item) => {
+            const active = aspectRatio === item.id;
+            return (
               <button
+                key={item.id}
                 type="button"
-                onClick={() => onToggleNativeFullscreen?.(!useNativeFullscreen)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
-                  !useNativeFullscreen 
-                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                    : 'bg-white/5 border-white/10 text-gray-400'
+                onClick={() => onSelectAspectRatio(item.id)}
+                className={`py-1.5 rounded-lg text-[11px] font-mono font-bold border transition-all active:scale-95 cursor-pointer ${
+                  active
+                    ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-300'
+                    : 'bg-black/40 border-white/[0.08] text-[#8b95a7] hover:bg-white/[0.08] hover:text-white'
                 }`}
               >
-                {!useNativeFullscreen ? 'Clean (No Toast)' : 'Native API'}
+                {item.label}
               </button>
-            </div>
-          </div>
+            );
+          })}
         </div>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-white/10 bg-black/40 flex justify-end">
+        {/* Fit Mode Segmented Bar */}
+        <div className="grid grid-cols-4 gap-1.5 bg-black/60 p-1 rounded-xl border border-white/[0.08]">
+          {FIT_MODES.map((mode) => {
+            const active = fitMode === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => onSelectFitMode(mode.id)}
+                className={`py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-purple-500/25 border border-purple-400/50 text-purple-200'
+                    : 'text-[#8b95a7] hover:text-white border border-transparent'
+                }`}
+              >
+                {mode.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Zoom Row with - / + 1% Stepper Buttons */}
+        <div className="flex items-center gap-2 bg-black/60 border border-white/[0.1] rounded-xl px-2.5 py-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#8b95a7] shrink-0">
+            Zoom
+          </span>
           <button
             type="button"
-            onClick={onClose}
-            className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-black font-extrabold text-xs rounded-xl shadow-lg transition-all cursor-pointer"
+            onClick={() => onChangeZoom(Math.max(40, videoZoom - 1))}
+            className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] active:scale-95 text-white rounded-lg text-sm font-bold transition-all cursor-pointer shrink-0"
+            title="Decrease Zoom (-1%)"
           >
-            Apply & Close
+            -
           </button>
+          <input
+            type="range"
+            min={40}
+            max={100}
+            step={1}
+            value={videoZoom}
+            onChange={(e) => onChangeZoom(parseInt(e.target.value, 10))}
+            className="flex-1 accent-purple-400 cursor-pointer h-1.5 rounded-lg bg-white/10"
+          />
+          <button
+            type="button"
+            onClick={() => onChangeZoom(Math.min(100, videoZoom + 1))}
+            className="w-7 h-7 flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] active:scale-95 text-white rounded-lg text-sm font-bold transition-all cursor-pointer shrink-0"
+            title="Increase Zoom (+1%)"
+          >
+            +
+          </button>
+          <span className="text-xs font-mono font-bold text-purple-300 tabular-nums w-10 text-right shrink-0">
+            {videoZoom}%
+          </span>
         </div>
       </div>
     </div>

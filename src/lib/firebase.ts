@@ -13,7 +13,8 @@ import firebaseConfig from '../../firebase-applet-config.json';
 // Canonical Owner Emails (kept 100% synchronized with firestore.rules isAdmin() and server.ts)
 export const OWNER_EMAILS = [
   'radhamadhav9874@gmail.com',
-  'sole.anime.verse@gmail.com'
+  'sole.anime.verse@gmail.com',
+  'aretdhadas@gmail.com'
 ] as const;
 
 export const PLAN_TIERS = ['FREE', 'SILVER', 'GOLD', 'PLATINUM', 'ULTRA'] as const;
