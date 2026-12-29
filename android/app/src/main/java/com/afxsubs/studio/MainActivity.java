@@ -39,15 +39,23 @@ public class MainActivity extends BridgeActivity {
                 ViewGroup.LayoutParams rawParams = v.getLayoutParams();
                 if (rawParams instanceof ViewGroup.MarginLayoutParams) {
                     ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) rawParams;
-                    if (isImmersiveFullscreen || isPipMode) {
-                        lp.setMargins(0, 0, 0, 0);
-                    } else {
+                    int targetLeft = 0;
+                    int targetTop = 0;
+                    int targetRight = 0;
+                    int targetBottom = 0;
+                    if (!isImmersiveFullscreen && !isPipMode) {
                         Insets bars = windowInsets.getInsets(
                             WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
                         );
-                        lp.setMargins(bars.left, bars.top, bars.right, bars.bottom);
+                        targetLeft = bars.left;
+                        targetTop = bars.top;
+                        targetRight = bars.right;
+                        targetBottom = bars.bottom;
                     }
-                    v.setLayoutParams(lp);
+                    if (lp.leftMargin != targetLeft || lp.topMargin != targetTop || lp.rightMargin != targetRight || lp.bottomMargin != targetBottom) {
+                        lp.setMargins(targetLeft, targetTop, targetRight, targetBottom);
+                        v.setLayoutParams(lp);
+                    }
                 }
                 return windowInsets;
             });

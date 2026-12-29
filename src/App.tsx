@@ -2885,6 +2885,10 @@ export default function App() {
       manualRotationOverrideRef.current = false;
       setIsFullscreen(false);
       setVideoRotation(0);
+      if (Capacitor.isNativePlatform()) {
+        NativeFullscreen.exit().catch(() => {});
+        return;
+      }
       try {
         if (document.exitFullscreen) {
           await document.exitFullscreen();
@@ -2899,9 +2903,6 @@ export default function App() {
         console.warn("Native exit fullscreen note:", err);
       }
       try {
-        if (Capacitor.isNativePlatform()) {
-          await NativeFullscreen.exit();
-        }
         if (screen.orientation && (screen.orientation as any).unlock) {
           (screen.orientation as any).unlock();
         }
@@ -2915,6 +2916,11 @@ export default function App() {
       const wasMobilePortrait = isMobilePortraitViewport();
       setIsFullscreen(true);
       setViewportSize({ width: window.innerWidth, height: window.innerHeight });
+
+      if (Capacitor.isNativePlatform()) {
+        NativeFullscreen.enter().catch(() => {});
+        return;
+      }
 
       if (containerRef.current) {
         try {
@@ -4657,7 +4663,8 @@ export default function App() {
         <section 
           ref={containerRef}
           className={cn(
-            "relative bg-black overflow-hidden shadow-2xl group mx-auto w-full transition-all duration-300 flex items-center justify-center", 
+            "relative bg-black overflow-hidden shadow-2xl group mx-auto w-full flex items-center justify-center", 
+            !Capacitor.isNativePlatform() && "transition-all duration-300",
             (isFullscreen || isInPip) ? "fixed inset-0 z-[200] h-[100dvh] w-[100dvw] max-w-none m-0 p-0 bg-black" : "w-full max-w-full aspect-video"
           )}
           onClick={() => setShowVideoControls(!showVideoControls)}

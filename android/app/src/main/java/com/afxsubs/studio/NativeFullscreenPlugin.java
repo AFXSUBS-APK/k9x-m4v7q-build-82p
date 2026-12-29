@@ -37,10 +37,10 @@ public class NativeFullscreenPlugin extends Plugin {
             return;
         }
         activity.runOnUiThread(() -> {
-            activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             if (activity instanceof MainActivity) {
                 ((MainActivity) activity).setImmersiveFullscreen(false);
             }
+            activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
             call.resolve();
         });
     }
