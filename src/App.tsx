@@ -4907,35 +4907,6 @@ export default function App() {
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setHudMode((prev) => {
-                                  if (prev === 'editor_on') return 'off';
-                                  if (prev === 'off') return 'on';
-                                  if (prev === 'on') return 'editor_off';
-                                  if (prev === 'editor_off') return 'editor_on';
-                                  return 'editor_on';
-                                });
-                              }}
-                              className={cn(
-                                "flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold text-[10px] sm:text-[11px] backdrop-blur-md border transition-all cursor-pointer active:scale-95",
-                                hudMode === 'off' && "bg-black/60 text-zinc-300 border-white/20",
-                                hudMode === 'on' && "bg-cyan-600/90 text-white border-cyan-400/40",
-                                hudMode === 'editor_off' && "bg-amber-600/90 text-white border-amber-400/40",
-                                hudMode === 'editor_on' && "bg-emerald-600/90 text-white border-emerald-400/40"
-                              )}
-                              title="Toggle HUD Mode"
-                            >
-                              <Type className="w-3.5 h-3.5 text-white" />
-                              <span className="font-mono uppercase tracking-wider">
-                                {hudMode === 'off' && 'HUD OFF'}
-                                {hudMode === 'on' && 'HUD ON'}
-                                {hudMode === 'editor_off' && 'EDITOR OFF'}
-                                {hudMode === 'editor_on' && 'HUD + EDIT'}
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
                                 setIsFullscreenMenuOpen((prev) => !prev);
                               }}
                               className="p-2 hover:bg-white/15 text-white/90 rounded-full transition-all cursor-pointer"
@@ -4995,7 +4966,12 @@ export default function App() {
                                   )}>
                                     <Type className="w-4 h-4" />
                                   </div>
-                                  <span className="text-[10px] text-white/85 text-center leading-tight">Subtitle HUD</span>
+                                  <span className="text-[10px] text-white/85 text-center leading-tight">
+                                    {hudMode === 'off' && 'HUD OFF'}
+                                    {hudMode === 'on' && 'HUD ON'}
+                                    {hudMode === 'editor_off' && 'EDITOR OFF'}
+                                    {hudMode === 'editor_on' && 'HUD + EDIT'}
+                                  </span>
                                 </button>
 
                                 <button
