@@ -86,7 +86,12 @@ import {
   Crosshair
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const NativeFullscreen = registerPlugin<{
+  enter: () => Promise<void>;
+  exit: () => Promise<void>;
+}>('NativeFullscreen');
 import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
 import { auth, db, googleProvider, OperationType, handleFirestoreError, withTimeout, isOwnerEmail, normalizeEmail, normalizePlan, isWriteQuotaExceeded, onQuotaStatusChange, resetWriteQuotaStatus, safeFirestoreWrite, isQuotaError, FIRESTORE_UPGRADE_URL } from './lib/firebase';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
@@ -2780,6 +2785,9 @@ export default function App() {
       );
       setIsFullscreen(isFS);
       if (!isFS) {
+        if (Capacitor.isNativePlatform()) {
+          NativeFullscreen.exit().catch(() => {});
+        }
         if (autoRotateTimerRef.current !== null) {
           window.clearTimeout(autoRotateTimerRef.current);
           autoRotateTimerRef.current = null;
@@ -2815,7 +2823,7 @@ export default function App() {
           autoRotatedFullscreenRef.current = false;
           setVideoRotation(0);
         }
-      } else if (isMobilePortraitViewport()) {
+      } else if (!Capacitor.isNativePlatform() && isMobilePortraitViewport()) {
         // Still portrait in mobile fullscreen: enforce 90° rotation
         autoRotatedFullscreenRef.current = true;
         setVideoRotation(90);
@@ -2863,10 +2871,13 @@ export default function App() {
         console.warn("Native exit fullscreen note:", err);
       }
       try {
+        if (Capacitor.isNativePlatform()) {
+          await NativeFullscreen.exit();
+        }
         if (screen.orientation && (screen.orientation as any).unlock) {
           (screen.orientation as any).unlock();
         }
-      } catch (e) {
+      } catch (err) {
         // Ignore unlock error
       }
     } else {
@@ -2895,7 +2906,10 @@ export default function App() {
 
       let nativeLockSucceeded = false;
       try {
-        if (screen.orientation && (screen.orientation as any).lock) {
+        if (Capacitor.isNativePlatform()) {
+          await NativeFullscreen.enter();
+          nativeLockSucceeded = true;
+        } else if (screen.orientation && (screen.orientation as any).lock) {
           await (screen.orientation as any).lock('landscape');
           nativeLockSucceeded = true;
         }
@@ -2908,7 +2922,7 @@ export default function App() {
         autoRotateTimerRef.current = null;
       }
 
-      if (wasMobilePortrait || isMobilePortraitViewport()) {
+      if (!Capacitor.isNativePlatform() && (wasMobilePortrait || isMobilePortraitViewport())) {
         if (!nativeLockSucceeded) {
           if (isMobilePortraitViewport() && !manualRotationOverrideRef.current) {
             autoRotatedFullscreenRef.current = true;
