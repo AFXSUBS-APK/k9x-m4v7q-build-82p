@@ -2632,6 +2632,37 @@ export default function App() {
       });
 
       try {
+        if (Capacitor.isNativePlatform()) {
+          const botToken = (prefs.botToken || '').trim();
+          const chatId = (prefs.channelId || '').trim();
+          if (!botToken || !chatId) {
+            setIsTelegramModalOpen(true);
+            showTelegramToast('error', 'APK mein Telegram Bot Token aur Channel ID dono daalein.', true);
+            return false;
+          }
+          const formData = new FormData();
+          formData.append('chat_id', chatId);
+          formData.append('document', new Blob([content], { type: 'text/plain;charset=utf-8' }), finalFileName);
+          if (caption) formData.append('caption', caption);
+
+          const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendDocument`, {
+            method: 'POST',
+            body: formData
+          });
+          const tgData = await tgRes.json();
+          if (!tgRes.ok || !tgData?.ok) {
+            showTelegramToast('error', tgData?.description || 'Telegram send fail hua. Bot Admin & Channel ID check karein.', true);
+            return false;
+          }
+
+          const currentExp = Number(localStorage.getItem('afx_total_exports') || '0');
+          localStorage.setItem('afx_total_exports', String(currentExp + 1));
+
+          const chatTitle = tgData?.result?.chat?.title || tgData?.result?.chat?.username || chatId;
+          showTelegramToast('success', `${finalFileName} -> ${chatTitle} par send ho gaya!`);
+          return true;
+        }
+
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (auth.currentUser) {
           try {

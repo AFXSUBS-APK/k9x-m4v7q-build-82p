@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   X,
   Send,
@@ -124,6 +125,32 @@ export function TelegramSendModal({
   const fetchStatus = useCallback(async () => {
     setLoadingStatus(true);
     try {
+      if (Capacitor.isNativePlatform()) {
+        const saved = getStoredTelegramPrefs();
+        if (saved.botToken.trim()) {
+          const tgRes = await fetch(`https://api.telegram.org/bot${saved.botToken.trim()}/getMe`);
+          const tgData = await tgRes.json();
+          if (tgData?.ok && tgData?.result) {
+            setStatus({
+              botConfigured: true,
+              botUsername: tgData.result.username || null,
+              botName: tgData.result.first_name || 'Telegram Bot',
+              defaultChannel: saved.channelId || '',
+              isOwnerServerBot: false
+            });
+            return;
+          }
+        }
+        setStatus({
+          botConfigured: false,
+          botUsername: null,
+          botName: null,
+          defaultChannel: saved.channelId || '',
+          isOwnerServerBot: false
+        });
+        return;
+      }
+
       const headers: Record<string, string> = {};
       if (getAuthToken) {
         const token = await getAuthToken();
@@ -230,6 +257,44 @@ export function TelegramSendModal({
     setFeedback(null);
     try {
       await persistEverywhere(prefs);
+
+      if (Capacitor.isNativePlatform()) {
+        const token = prefs.botToken.trim();
+        const chatId = prefs.channelId.trim();
+        if (!token) {
+          setFeedback({ type: 'error', message: 'APK mein apna Telegram Bot Token (BotFather se) daalein.' });
+          return;
+        }
+        const meRes = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+        const meData = await meRes.json();
+        if (!meData?.ok || !meData?.result) {
+          setFeedback({ type: 'error', message: meData?.description || 'Invalid Telegram Bot Token.' });
+          return;
+        }
+        const botUsername = meData.result.username || meData.result.first_name || 'Bot';
+        if (chatId) {
+          const chatRes = await fetch(`https://api.telegram.org/bot${token}/getChat?chat_id=${encodeURIComponent(chatId)}`);
+          const chatData = await chatRes.json();
+          if (!chatData?.ok || !chatData?.result) {
+            setFeedback({
+              type: 'error',
+              message: chatData?.description || `Channel "${chatId}" nahi mila. Bot ko channel mein Admin banayein.`
+            });
+            return;
+          }
+          setFeedback({
+            type: 'success',
+            message: `Connected! Bot @${botUsername} -> "${chatData.result.title || chatId}" ready hai.`
+          });
+        } else {
+          setFeedback({
+            type: 'success',
+            message: `Bot @${botUsername} active hai! Ab Channel ID (@channel ya -100...) daalein.`
+          });
+        }
+        return;
+      }
+
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (getAuthToken) {
         const authToken = await getAuthToken();
