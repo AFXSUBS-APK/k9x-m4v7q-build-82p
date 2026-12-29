@@ -310,76 +310,69 @@ const SubtitleRow = memo(({
         onSelect(idx);
       }}
     >
-      <div className="flex flex-col gap-2 w-full mb-0.5">
-        {/* Row 1: Index + Timestamps + Warnings */}
-        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-          <span className="w-6 h-6 rounded-lg bg-[#070a10] border border-white/[0.06] flex items-center justify-center text-[10px] sm:text-[11px] font-mono tabular-nums font-bold text-[#8b95a7] shrink-0">
-            {idx + 1}
-          </span>
-          <div className="flex items-center gap-1.5 sm:gap-2 font-mono text-cyan-400/90 shrink-0">
-            <TimeInput 
-              value={sub.start} 
-              onChange={val => onUpdateStart(idx, val)} 
-            />
-            <TimeInput 
-              value={sub.end} 
-              onChange={val => onUpdateEnd(idx, val)} 
-            />
-          </div>
-          {(isTimeMismatched || isLongText) && (
-            <div className="flex items-center gap-1.5 shrink-0 ml-0.5">
-              {isTimeMismatched && <AlertTriangle className="w-4 h-4 text-red-500/80 shrink-0" title={`Invalid or unusual duration (${duration.toFixed(1)}s)`} />}
-              {isLongText && <AlertTriangle className="w-4 h-4 text-green-500/80 shrink-0" title="Text is quite long, consider splitting." />}
-            </div>
-          )}
-        </div>
-
-        {/* Row 2: Style + Character Name (left) | Play, Edit, Delete (right) */}
+      <div className="flex flex-col gap-1.5 w-full mb-0.5">
+        {/* Row 1: Index + Timestamps + Style/Actor (left) | Play, Edit, Delete (right) */}
         <div className="flex items-center justify-between gap-2 w-full">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-            <span className="text-[11px] font-medium text-[#98a2b3] tracking-wide whitespace-normal break-words">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
+            <span className="w-6 h-6 rounded-lg bg-[#070a10] border border-white/[0.06] flex items-center justify-center text-[10px] sm:text-[11px] font-mono tabular-nums font-bold text-[#8b95a7] shrink-0">
+              {idx + 1}
+            </span>
+            <div className="flex items-center gap-1 sm:gap-1.5 font-mono text-cyan-400/90 shrink-0">
+              <TimeInput 
+                value={sub.start} 
+                onChange={val => onUpdateStart(idx, val)} 
+              />
+              <TimeInput 
+                value={sub.end} 
+                onChange={val => onUpdateEnd(idx, val)} 
+              />
+            </div>
+            <span className="text-[10.5px] font-medium text-[#98a2b3] bg-white/[0.04] border border-white/[0.06] px-1.5 py-0.5 rounded-md truncate max-w-[110px]">
               {sub.style}
             </span>
             {sub.actor?.trim() && (
-              <>
-                <span className="text-zinc-600 select-none">·</span>
-                <span
-                  className="text-[11px] font-semibold text-cyan-300 tracking-wide whitespace-normal break-words"
-                  title={`Character: ${sub.actor}`}
-                >
-                  {sub.actor}
-                </span>
-              </>
+              <span
+                className="text-[10.5px] font-semibold text-cyan-300 truncate max-w-[90px]"
+                title={`Character: ${sub.actor}`}
+              >
+                · {sub.actor}
+              </span>
+            )}
+            {(isTimeMismatched || isLongText) && (
+              <div className="flex items-center gap-1 shrink-0">
+                {isTimeMismatched && <AlertTriangle className="w-3.5 h-3.5 text-red-500/80 shrink-0" title={`Invalid or unusual duration (${duration.toFixed(1)}s)`} />}
+                {isLongText && <AlertTriangle className="w-3.5 h-3.5 text-green-500/80 shrink-0" title="Text is quite long, consider splitting." />}
+              </div>
             )}
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
             <button 
               type="button"
               onClick={(e) => { 
                 e.stopPropagation(); 
                 onPlay(sub.start);
               }}
-              className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg transition-colors text-cyan-400 cursor-pointer"
+              className="p-1.5 hover:bg-white/10 rounded-lg transition-colors text-cyan-400 cursor-pointer"
               title="Play from here"
             >
-              <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
+              <Play className="w-3.5 h-3.5 fill-current" />
             </button>
             <button 
               type="button"
               onClick={(e) => { e.stopPropagation(); onEdit(idx); }}
-              className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-400 hover:text-white cursor-pointer"
+              className="p-1.5 hover:bg-white/10 rounded-lg transition-colors text-gray-400 hover:text-white cursor-pointer"
               title="Edit Style/Tags"
             >
-              <Edit3 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <Edit3 className="w-3.5 h-3.5" />
             </button>
             <button 
               type="button"
               onClick={(e) => { e.stopPropagation(); onDelete(idx); }}
-              className="p-1.5 sm:p-2 hover:bg-red-500/10 rounded-lg transition-colors text-red-400/70 hover:text-red-400 cursor-pointer"
+              className="p-1.5 hover:bg-red-500/10 rounded-lg transition-colors text-red-400/70 hover:text-red-400 cursor-pointer"
               title="Delete Line"
             >
-              <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -1273,6 +1266,7 @@ export default function App() {
   const [isInPip, setIsInPip] = useState(false);
   const [isPopupPlay, setIsPopupPlay] = useState(false);
   const [editorToolTab, setEditorToolTab] = useState<'edit' | 'timing' | 'style' | 'pro' | 'export'>('edit');
+  const [showDialogueSearchBar, setShowDialogueSearchBar] = useState(false);
   const [popupWidth, setPopupWidth] = useState<number>(() => {
     if (typeof window === 'undefined') return 280;
     return Math.min(280, Math.max(200, window.innerWidth - 24));
@@ -5146,19 +5140,20 @@ export default function App() {
                     <img 
                       src="/cover.jpg"
                       alt="Background" 
-                      className={cn("w-full h-full transition-all", finalFit)}
+                      className={cn("w-full h-full transition-all opacity-55", finalFit)}
                     />
-                    <div className="absolute inset-0 bg-black/60 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-4">
-                      <p className="text-sm font-medium border border-white/20 bg-black/50 backdrop-blur-md px-4 py-2 rounded-full text-white">Preview Mode</p>
-                      <div className="flex flex-wrap items-center justify-center gap-2">
-                        <button 
-                          onClick={(e) => { e.stopPropagation(); videoInputRef.current?.click(); }}
-                          className="px-6 py-2.5 bg-cyan-500 text-white rounded-full text-sm font-bold shadow-lg shadow-cyan-500/20 hover:bg-cyan-400 hover:scale-105 transition-all cursor-pointer"
-                        >
-                          Load Video
-                        </button>
-                      </div>
-                    </div>
+                    <div className="absolute inset-0 bg-black/45 pointer-events-none" />
+                    <span className="absolute top-2.5 left-2.5 z-30 text-[10.5px] font-semibold border border-white/15 bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-full text-white/90 pointer-events-none">
+                      Preview Mode
+                    </span>
+                    <button 
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); videoInputRef.current?.click(); }}
+                      className="absolute top-2.5 right-2.5 z-40 px-3 py-1 bg-cyan-500/90 hover:bg-cyan-400 text-white rounded-full text-[11px] font-bold shadow-lg shadow-cyan-500/20 transition-all cursor-pointer flex items-center gap-1"
+                    >
+                      <Video className="w-3 h-3" />
+                      <span>Load Video</span>
+                    </button>
                   </div>
                 )}
 
@@ -6133,21 +6128,19 @@ export default function App() {
                   <span className="text-[10.5px] font-semibold whitespace-nowrap">Dual</span>
                 </button>
 
-                <div className="h-[54px] px-2.5 rounded-xl bg-[#070a10] border border-white/[0.08] focus-within:border-cyan-400/50 flex items-center gap-1.5 shrink-0">
-                  <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                  <input
-                    type="text"
-                    placeholder="Find text..."
-                    value={dialogueSearchQuery}
-                    onChange={(e) => setDialogueSearchQuery(e.target.value)}
-                    className="bg-transparent border-none outline-none text-xs text-zinc-100 w-24 sm:w-32 placeholder:text-zinc-500"
-                  />
-                  {dialogueSearchQuery && (
-                    <button type="button" onClick={() => setDialogueSearchQuery('')} className="text-zinc-500 hover:text-white cursor-pointer p-0.5" title="Clear search">
-                      <X className="w-3 h-3" />
-                    </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDialogueSearchBar(prev => !prev)}
+                  className={cn(
+                    "min-w-[66px] h-[54px] px-2 rounded-xl border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer",
+                    showDialogueSearchBar || dialogueSearchQuery
+                      ? "bg-cyan-500/20 border-cyan-400/50 text-cyan-300"
+                      : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
                   )}
-                </div>
+                >
+                  <Search className="w-4 h-4" />
+                  <span className="text-[10.5px] font-semibold whitespace-nowrap">Find</span>
+                </button>
               </>
             )}
 
@@ -6580,6 +6573,28 @@ export default function App() {
               </div>
             </div>
           </div>
+
+          {(showDialogueSearchBar || dialogueSearchQuery) && (
+            <div className="px-2.5 py-2 bg-[#090d16] border-b border-white/[0.07] flex items-center gap-2">
+              <Search className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <input
+                type="text"
+                placeholder="Search subtitle lines..."
+                value={dialogueSearchQuery}
+                onChange={(e) => setDialogueSearchQuery(e.target.value)}
+                autoFocus={showDialogueSearchBar}
+                className="flex-1 bg-transparent border-none outline-none text-xs text-white placeholder:text-zinc-500"
+              />
+              <button
+                type="button"
+                onClick={() => { setDialogueSearchQuery(''); setShowDialogueSearchBar(false); }}
+                className="text-zinc-400 hover:text-white p-1 cursor-pointer"
+                title="Close search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           <div className="w-full px-1.5 sm:px-3 pt-1.5">
 
