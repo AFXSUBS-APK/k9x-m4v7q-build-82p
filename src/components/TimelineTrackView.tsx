@@ -168,50 +168,79 @@ export const TimelineTrackView: React.FC<TimelineTrackViewProps> = ({
     return playingIdx !== -1 ? playingIdx : (subtitles.length > 0 ? 0 : null);
   }, [editingIndex, subtitles, smoothTime]);
 
+  // Pack overlapping subtitles into non-overlapping horizontal layers/lanes
+  const { laneAssignments, laneCount } = useMemo(() => {
+    const indexed = subtitles.map((sub, idx) => ({ sub, idx }));
+    indexed.sort((a, b) => (a.sub.start - b.sub.start) || (a.sub.end - b.sub.end));
+    const laneEnds: number[] = [];
+    const assignments = new Array<number>(subtitles.length).fill(0);
+
+    for (const item of indexed) {
+      let assigned = -1;
+      for (let l = 0; l < laneEnds.length; l++) {
+        if (laneEnds[l] <= item.sub.start + 0.01) {
+          assigned = l;
+          laneEnds[l] = item.sub.end;
+          break;
+        }
+      }
+      if (assigned === -1) {
+        assigned = laneEnds.length;
+        laneEnds.push(item.sub.end);
+      }
+      assignments[item.idx] = assigned;
+    }
+
+    return {
+      laneAssignments: assignments,
+      laneCount: Math.max(1, laneEnds.length),
+    };
+  }, [subtitles]);
+
   const activeSub = activeIndex !== null ? subtitles[activeIndex] : null;
 
   return (
-    <div className="flex flex-col gap-2.5 w-full bg-[#090c12] border border-white/[0.08] rounded-2xl p-2.5 select-none">
+    <div className="flex flex-col gap-2 w-full bg-[#090c12] border border-white/[0.08] rounded-2xl p-2 select-none">
       {/* Top Time & Zoom Controls */}
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onTogglePlay}
-            className="w-7 h-7 rounded-full bg-white text-zinc-950 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+            className="w-6.5 h-6.5 rounded-full bg-white text-zinc-950 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
             title={isPlaying ? 'Pause' : 'Play'}
           >
-            {isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current ml-0.5" />}
+            {isPlaying ? <Pause className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current ml-0.5" />}
           </button>
-          <span className="text-xs font-mono font-bold text-white tabular-nums">
+          <span className="text-[11px] font-mono font-bold text-white tabular-nums">
             {fmtRuler(smoothTime)} <span className="text-zinc-500">/ {fmtRuler(totalDuration)}</span>
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setPxPerSec((p) => Math.max(20, p - 12))}
-            className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 flex items-center justify-center cursor-pointer"
+            className="w-6.5 h-6.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 flex items-center justify-center cursor-pointer"
             title="Zoom Out Timeline"
           >
-            <ZoomOut className="w-3.5 h-3.5" />
+            <ZoomOut className="w-3 h-3" />
           </button>
           <button
             type="button"
             onClick={() => setPxPerSec((p) => Math.min(140, p + 12))}
-            className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 flex items-center justify-center cursor-pointer"
+            className="w-6.5 h-6.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 flex items-center justify-center cursor-pointer"
             title="Zoom In Timeline"
           >
-            <ZoomIn className="w-3.5 h-3.5" />
+            <ZoomIn className="w-3 h-3" />
           </button>
           <button
             type="button"
             onClick={onAddSubtitle}
-            className="h-7 px-2.5 rounded-lg bg-white text-zinc-950 font-bold text-xs flex items-center gap-1 cursor-pointer active:scale-95"
+            className="h-6.5 px-2 rounded-lg bg-white text-zinc-950 font-bold text-[11px] flex items-center gap-1 cursor-pointer active:scale-95"
             title="Add Subtitle at Playhead"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3 h-3" />
             <span>Add</span>
           </button>
         </div>
@@ -220,15 +249,15 @@ export const TimelineTrackView: React.FC<TimelineTrackViewProps> = ({
       {/* Horizontal Scrollable Timeline Stage with Center White Playhead */}
       <div className="relative w-full rounded-xl bg-[#07090d] border border-white/[0.06] overflow-hidden">
         {/* Center Vertical White Playhead */}
-        <div className="pointer-events-none absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[2px] bg-white shadow-[0_0_8px_rgba(255,255,255,0.85)] z-30" />
+        <div className="pointer-events-none absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[1.5px] bg-white shadow-[0_0_8px_rgba(255,255,255,0.85)] z-30" />
 
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="w-full overflow-x-auto touch-pan-x scrollbar-none"
+          className="w-full overflow-x-auto overflow-y-auto max-h-[210px] touch-pan-x scrollbar-none"
         >
           <div
-            className="relative py-2"
+            className="relative py-1.5"
             style={{
               width: `${trackWidth}px`,
               marginLeft: '50%',
@@ -236,14 +265,14 @@ export const TimelineTrackView: React.FC<TimelineTrackViewProps> = ({
             }}
           >
             {/* Time Ruler */}
-            <div className="relative h-5 border-b border-white/[0.06] mb-2">
+            <div className="relative h-4 border-b border-white/[0.06] mb-1.5">
               {ticks.map((t) => (
                 <div
                   key={t}
                   className="absolute top-0 flex flex-col items-center -translate-x-1/2"
                   style={{ left: `${t * pxPerSec}px` }}
                 >
-                  <span className="text-[9.5px] font-mono text-zinc-400 tabular-nums">
+                  <span className="text-[9px] font-mono text-zinc-400 tabular-nums leading-none">
                     {fmtRuler(t)}
                   </span>
                   <span className="w-px h-1 bg-zinc-600 mt-0.5" />
@@ -251,33 +280,37 @@ export const TimelineTrackView: React.FC<TimelineTrackViewProps> = ({
               ))}
             </div>
 
-            {/* Video Filmstrip Track */}
-            <div className="relative h-12 rounded-lg overflow-hidden bg-[#121722] border border-white/[0.08] flex mb-2.5">
+            {/* Slim Video Filmstrip Track */}
+            <div className="relative h-8 rounded-md overflow-hidden bg-[#121722] border border-white/[0.08] flex mb-1.5">
               {thumbs.length > 0 ? (
-                Array.from({ length: Math.max(1, Math.ceil(trackWidth / 80)) }).map((_, idx) => {
+                Array.from({ length: Math.max(1, Math.ceil(trackWidth / 64)) }).map((_, idx) => {
                   const src = thumbs[idx % thumbs.length];
                   return (
                     <img
                       key={idx}
                       src={src}
                       alt=""
-                      className="h-full w-20 object-cover shrink-0 opacity-90"
+                      className="h-full w-16 object-cover shrink-0 opacity-90"
                       draggable={false}
                     />
                   );
                 })
               ) : (
-                <div className="w-full h-full flex items-center px-3 text-[10px] font-mono text-zinc-500 tracking-wider">
-                  {videoUrl ? 'Loading filmstrip...' : 'Preview Filmstrip Track (Load Video for frames)'}
+                <div className="w-full h-full flex items-center px-2.5 text-[9.5px] font-mono text-zinc-500 tracking-wider">
+                  {videoUrl ? 'Loading frames...' : 'Video Track'}
                 </div>
               )}
             </div>
 
-            {/* Orange/Amber Subtitle Blocks Track (CapCut / InShot Style) */}
-            <div className="relative h-11">
+            {/* Slim Multi-Layer Orange Subtitle Blocks Track */}
+            <div
+              className="relative"
+              style={{ height: `${laneCount * 26}px` }}
+            >
               {subtitles.map((sub, idx) => {
                 const left = Math.max(0, sub.start * pxPerSec);
-                const width = Math.max(38, (sub.end - sub.start) * pxPerSec);
+                const width = Math.max(32, (sub.end - sub.start) * pxPerSec);
+                const lane = laneAssignments[idx] || 0;
                 const isSelected = idx === activeIndex;
                 const clean = stripTags(sub.text) || '(Empty)';
                 return (
@@ -288,16 +321,20 @@ export const TimelineTrackView: React.FC<TimelineTrackViewProps> = ({
                       onSelect(idx);
                       onSeek(sub.start);
                     }}
-                    style={{ left: `${left}px`, width: `${width}px` }}
+                    style={{
+                      left: `${left}px`,
+                      width: `${width}px`,
+                      top: `${lane * 26}px`,
+                    }}
                     className={cn(
-                      "absolute top-0 h-10 rounded-lg px-2 flex items-center text-left overflow-hidden transition-all cursor-pointer",
+                      "absolute h-[22px] rounded-md px-1.5 flex items-center text-left overflow-hidden transition-all cursor-pointer",
                       isSelected
-                        ? "bg-[#f59e0b] text-zinc-950 ring-2 ring-white font-bold z-20 shadow-lg"
-                        : "bg-[#d97706]/90 hover:bg-[#e08b00] text-white font-semibold z-10 border border-amber-300/30"
+                        ? "bg-[#f59e0b] text-zinc-950 ring-1.5 ring-white font-bold z-20 shadow-md"
+                        : "bg-[#d97706]/90 hover:bg-[#e08b00] text-white font-medium z-10 border border-amber-300/25"
                     )}
                     title={clean}
                   >
-                    <span className="text-[11px] truncate whitespace-nowrap w-full">
+                    <span className="text-[10px] leading-none truncate whitespace-nowrap w-full">
                       {clean}
                     </span>
                   </button>
