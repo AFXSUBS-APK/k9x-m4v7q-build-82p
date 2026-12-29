@@ -4917,21 +4917,21 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* MX Player Style Right-Side Translucent Options Drawer */}
+                        {/* MX Player Style Right-Side Soft-Fade Options Drawer */}
                         {isFullscreenMenuOpen && (
                           <div
                             onClick={(e) => {
                               e.stopPropagation();
                               setIsFullscreenMenuOpen(false);
                             }}
-                            className="fixed inset-0 z-40 flex justify-end pointer-events-auto bg-black/25"
+                            className="fixed inset-0 z-40 flex justify-end pointer-events-auto"
                           >
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className="w-[300px] sm:w-[340px] h-full bg-black/80 backdrop-blur-xl border-l border-white/10 p-4 sm:p-5 overflow-y-auto flex flex-col gap-5 text-white"
+                              className="w-[340px] sm:w-[390px] h-full bg-gradient-to-l from-black/95 via-black/75 to-transparent pl-10 pr-5 py-5 overflow-y-auto flex flex-col gap-5 text-white"
                             >
-                              {/* Top Grid (4 columns, circular outline icons like MX Player) */}
-                              <div className="grid grid-cols-4 gap-y-4 gap-x-2 pt-2">
+                              {/* Top Grid (2 rows x 4 columns, thin white circular outlines like MX Player) */}
+                              <div className="grid grid-cols-4 gap-y-4 gap-x-2 pt-1">
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -4940,10 +4940,10 @@ export default function App() {
                                   }}
                                   className="flex flex-col items-center gap-1.5 group cursor-pointer"
                                 >
-                                  <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-cyan-400 flex items-center justify-center bg-white/[0.04] group-hover:bg-cyan-500/15 transition-all">
-                                    <PictureInPicture2 className="w-4 h-4 text-white/90 group-hover:text-cyan-300" />
+                                  <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                    <PictureInPicture2 className="w-4 h-4 text-white" strokeWidth={1.6} />
                                   </div>
-                                  <span className="text-[10px] text-white/85 text-center leading-tight">Pop-up Play</span>
+                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">Pop-up Play</span>
                                 </button>
 
                                 <button
@@ -4961,12 +4961,12 @@ export default function App() {
                                   <div className={cn(
                                     "w-11 h-11 rounded-full border flex items-center justify-center transition-all",
                                     hudMode !== 'off'
-                                      ? "border-cyan-400/70 bg-cyan-500/20 text-cyan-300"
-                                      : "border-white/30 bg-white/[0.04] text-white/90"
+                                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-300"
+                                      : "border-white/45 bg-transparent text-white"
                                   )}>
-                                    <Type className="w-4 h-4" />
+                                    <Type className="w-4 h-4" strokeWidth={1.6} />
                                   </div>
-                                  <span className="text-[10px] text-white/85 text-center leading-tight">
+                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">
                                     {hudMode === 'off' && 'HUD OFF'}
                                     {hudMode === 'on' && 'HUD ON'}
                                     {hudMode === 'editor_off' && 'EDITOR OFF'}
@@ -4981,10 +4981,10 @@ export default function App() {
                                   }}
                                   className="flex flex-col items-center gap-1.5 group cursor-pointer"
                                 >
-                                  <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-white/60 flex items-center justify-center bg-white/[0.04] transition-all">
-                                    <RefreshCw className="w-4 h-4 text-white/90" />
+                                  <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                    <RefreshCw className="w-4 h-4 text-white" strokeWidth={1.6} />
                                   </div>
-                                  <span className="text-[10px] text-white/85 text-center leading-tight">Rotate</span>
+                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">Rotate</span>
                                 </button>
 
                                 <button
@@ -5001,41 +5001,69 @@ export default function App() {
                                   <div className={cn(
                                     "w-11 h-11 rounded-full border flex items-center justify-center transition-all",
                                     isMuted
-                                      ? "border-rose-400/70 bg-rose-500/20 text-rose-300"
-                                      : "border-white/30 bg-white/[0.04] text-white/90"
+                                      ? "border-rose-400 bg-rose-500/20 text-rose-300"
+                                      : "border-white/45 bg-transparent text-white"
                                   )}>
-                                    {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                                    {isMuted ? <VolumeX className="w-4 h-4" strokeWidth={1.6} /> : <Volume2 className="w-4 h-4" strokeWidth={1.6} />}
                                   </div>
-                                  <span className="text-[10px] text-white/85 text-center leading-tight">{isMuted ? 'Unmute' : 'Mute'}</span>
+                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">{isMuted ? 'Unmute' : 'Mute'}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsFullscreenMenuOpen(false);
+                                    setIsFullscreenLocked(true);
+                                  }}
+                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                >
+                                  <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                    <Lock className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                  </div>
+                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">Lock</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => toggleVideoFitMode()}
+                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                >
+                                  <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                    <Crop className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                  </div>
+                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">Fit ({videoFitOption.toUpperCase()})</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsFullscreenMenuOpen(false);
+                                    toggleFullscreen();
+                                  }}
+                                  className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                >
+                                  <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                    <Minimize2 className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                  </div>
+                                  <span className="text-[10.5px] text-white/90 text-center leading-tight">Exit Full</span>
                                 </button>
                               </div>
 
-                              <div className="h-px bg-white/10" />
+                              <div className="h-px bg-white/15" />
 
-                              {/* Play Option Section */}
+                              {/* Play Option Section (matching MX Player) */}
                               <div className="space-y-3">
-                                <span className="text-xs font-medium text-white/70 block">Play option</span>
+                                <span className="text-xs font-normal text-white/75 block">Play option</span>
                                 <div className="grid grid-cols-4 gap-y-4 gap-x-2">
                                   <button
                                     type="button"
                                     onClick={() => changeSpeed()}
                                     className="flex flex-col items-center gap-1.5 group cursor-pointer"
                                   >
-                                    <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-white/60 flex items-center justify-center bg-white/[0.04] transition-all">
-                                      <Gauge className="w-4 h-4 text-white/90" />
+                                    <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                      <Gauge className="w-4 h-4 text-white" strokeWidth={1.6} />
                                     </div>
-                                    <span className="text-[10px] text-white/85 text-center leading-tight">Speed ({playbackSpeed}x)</span>
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleVideoFitMode()}
-                                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
-                                  >
-                                    <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-white/60 flex items-center justify-center bg-white/[0.04] transition-all">
-                                      <Crop className="w-4 h-4 text-white/90" />
-                                    </div>
-                                    <span className="text-[10px] text-white/85 text-center leading-tight">Fit ({videoFitOption.toUpperCase()})</span>
+                                    <span className="text-[10.5px] text-white/90 text-center leading-tight">Speed ({playbackSpeed}x)</span>
                                   </button>
 
                                   <button
@@ -5043,10 +5071,10 @@ export default function App() {
                                     onClick={() => setSubScale((s) => Math.max(0.25, Number((s - 0.1).toFixed(2))))}
                                     className="flex flex-col items-center gap-1.5 group cursor-pointer"
                                   >
-                                    <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-white/60 flex items-center justify-center bg-white/[0.04] transition-all">
-                                      <ZoomOut className="w-4 h-4 text-white/90" />
+                                    <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                      <ZoomOut className="w-4 h-4 text-white" strokeWidth={1.6} />
                                     </div>
-                                    <span className="text-[10px] text-white/85 text-center leading-tight">Sub -10%</span>
+                                    <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub -10%</span>
                                   </button>
 
                                   <button
@@ -5054,10 +5082,21 @@ export default function App() {
                                     onClick={() => setSubScale((s) => Math.min(3.0, Number((s + 0.1).toFixed(2))))}
                                     className="flex flex-col items-center gap-1.5 group cursor-pointer"
                                   >
-                                    <div className="w-11 h-11 rounded-full border border-white/30 group-hover:border-white/60 flex items-center justify-center bg-white/[0.04] transition-all">
-                                      <ZoomIn className="w-4 h-4 text-white/90" />
+                                    <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                      <ZoomIn className="w-4 h-4 text-white" strokeWidth={1.6} />
                                     </div>
-                                    <span className="text-[10px] text-white/85 text-center leading-tight">Sub +10%</span>
+                                    <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub +10%</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setSubScale(1.0)}
+                                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                  >
+                                    <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                      <RotateCcw className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                    </div>
+                                    <span className="text-[10.5px] text-white/90 text-center leading-tight">Sub {Math.round(subScale * 100)}%</span>
                                   </button>
                                 </div>
                               </div>
