@@ -1,5 +1,6 @@
 package com.afxsubs.studio;
 
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
@@ -15,6 +16,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
 
     private boolean isImmersiveFullscreen = false;
+    private boolean isPipMode = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,7 +39,7 @@ public class MainActivity extends BridgeActivity {
                 ViewGroup.LayoutParams rawParams = v.getLayoutParams();
                 if (rawParams instanceof ViewGroup.MarginLayoutParams) {
                     ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) rawParams;
-                    if (isImmersiveFullscreen) {
+                    if (isImmersiveFullscreen || isPipMode) {
                         lp.setMargins(0, 0, 0, 0);
                     } else {
                         Insets bars = windowInsets.getInsets(
@@ -55,6 +57,22 @@ public class MainActivity extends BridgeActivity {
             new WindowInsetsControllerCompat(getWindow(), decorView);
         controller.setAppearanceLightStatusBars(false);
         controller.setAppearanceLightNavigationBars(false);
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        isPipMode = isInPictureInPictureMode;
+
+        if (getBridge() != null) {
+            if (getBridge().getWebView() != null) {
+                ViewCompat.requestApplyInsets(getBridge().getWebView());
+            }
+            getBridge().triggerWindowJSEvent(
+                "nativePipChange",
+                "{\"isInPip\":" + isInPictureInPictureMode + "}"
+            );
+        }
     }
 
     public void setImmersiveFullscreen(boolean enabled) {

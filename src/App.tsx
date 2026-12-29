@@ -83,7 +83,8 @@ import {
   ClipboardPaste,
   Film,
   Code2,
-  Crosshair
+  Crosshair,
+  PictureInPicture2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -91,6 +92,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 const NativeFullscreen = registerPlugin<{
   enter: () => Promise<void>;
   exit: () => Promise<void>;
+  enterPip: (options?: { width?: number; height?: number }) => Promise<void>;
 }>('NativeFullscreen');
 import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
 import { auth, db, googleProvider, OperationType, handleFirestoreError, withTimeout, isOwnerEmail, normalizeEmail, normalizePlan, isWriteQuotaExceeded, onQuotaStatusChange, resetWriteQuotaStatus, safeFirestoreWrite, isQuotaError, FIRESTORE_UPGRADE_URL } from './lib/firebase';
@@ -1260,6 +1262,7 @@ export default function App() {
   const [subtitles, setSubtitles] = useState<Subtitle[]>(defaultAfx.subtitles);
   const [history, setHistory] = useState<Subtitle[][]>([defaultAfx.subtitles]);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isInPip, setIsInPip] = useState(false);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -2833,11 +2836,36 @@ export default function App() {
     syncViewportAndRotation();
     window.addEventListener('resize', syncViewportAndRotation);
     window.addEventListener('orientationchange', syncViewportAndRotation);
+    const handleNativePipChange = (ev: any) => {
+      const active = !!ev?.detail?.isInPip;
+      setIsInPip(active);
+      setViewportSize({ width: window.innerWidth, height: window.innerHeight });
+    };
+    window.addEventListener('nativePipChange', handleNativePipChange);
     return () => {
       window.removeEventListener('resize', syncViewportAndRotation);
       window.removeEventListener('orientationchange', syncViewportAndRotation);
+      window.removeEventListener('nativePipChange', handleNativePipChange);
     };
   }, [isFullscreen, isMobilePortraitViewport]);
+
+  const togglePipPlay = async () => {
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const w = videoRef.current?.videoWidth || layoutResX || 16;
+        const h = videoRef.current?.videoHeight || layoutResY || 9;
+        await NativeFullscreen.enterPip({ width: w, height: h });
+      } else if (videoRef.current && typeof (videoRef.current as any).requestPictureInPicture === 'function') {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        } else {
+          await (videoRef.current as any).requestPictureInPicture();
+        }
+      }
+    } catch (err) {
+      console.warn('Pop-up Play (PiP) note:', err);
+    }
+  };
 
   const toggleFullscreen = async () => {
     const isCurrentlyFS = isFullscreen || !!(
@@ -4630,15 +4658,15 @@ export default function App() {
           ref={containerRef}
           className={cn(
             "relative bg-black overflow-hidden shadow-2xl group mx-auto w-full transition-all duration-300 flex items-center justify-center", 
-            isFullscreen ? "fixed inset-0 z-[100] h-[100dvh] w-[100dvw] max-w-none m-0 p-0 bg-black" : "w-full max-w-full aspect-video"
+            (isFullscreen || isInPip) ? "fixed inset-0 z-[200] h-[100dvh] w-[100dvw] max-w-none m-0 p-0 bg-black" : "w-full max-w-full aspect-video"
           )}
           onClick={() => setShowVideoControls(!showVideoControls)}
         >
           {/* Scalable Video Content & Controls Wrapper */}
           {(() => {
             const isRotated = videoRotation === 90 || videoRotation === 270;
-            const cW = isFullscreen ? (viewportSize.width || window.innerWidth || containerWidth || 1280) : (containerWidth || 1280);
-            const cH = isFullscreen ? (viewportSize.height || window.innerHeight || containerHeight || 720) : (containerHeight || 720);
+            const cW = (isFullscreen || isInPip) ? (viewportSize.width || window.innerWidth || containerWidth || 1280) : (containerWidth || 1280);
+            const cH = (isFullscreen || isInPip) ? (viewportSize.height || window.innerHeight || containerHeight || 720) : (containerHeight || 720);
             const aspect = (layoutResX && layoutResY && layoutResY > 0) ? (layoutResX / layoutResY) : (16 / 9);
 
             let wrapperW: number;
@@ -4786,7 +4814,7 @@ export default function App() {
                 {/* Video Controls Overlay (Rotates WITH Video) */}
                 <div className={cn(
                   "absolute inset-0 bg-black/40 transition-opacity flex flex-col justify-between p-4 pointer-events-none z-10",
-                  showVideoControls ? "opacity-100" : "opacity-0"
+                  (!isInPip && showVideoControls) ? "opacity-100" : "opacity-0 pointer-events-none"
                 )}>
                   {/* Top Bar with Controls */}
                   <div className="flex items-start justify-end w-full pointer-events-auto px-1 sm:px-2 min-h-[32px] gap-2">
@@ -4914,6 +4942,16 @@ export default function App() {
                           title={`Rotate Video / Screen (${videoRotation}°)`}
                         >
                           <RefreshCw className="w-4 h-4 text-purple-300" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            togglePipPlay();
+                          }}
+                          className="p-1.5 hover:bg-white/20 hover:text-cyan-400 text-white/80 rounded transition-all flex items-center justify-center cursor-pointer"
+                          title="Pop-up Play (Picture-in-Picture)"
+                        >
+                          <PictureInPicture2 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={(e) => {
