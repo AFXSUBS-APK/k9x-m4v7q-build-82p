@@ -5236,7 +5236,7 @@ export default function App() {
                 )}
                 <div className={cn(
                   "absolute inset-0 transition-opacity flex flex-col justify-between pointer-events-none z-30",
-                  isFullscreen ? "p-3 sm:p-5 bg-transparent" : isPopupPlay ? "p-2 bg-black/35" : "p-4 bg-black/40",
+                  isFullscreen ? "p-0 bg-transparent" : isPopupPlay ? "p-2 bg-black/35" : "p-4 bg-black/40",
                   (!isInPip && showVideoControls) ? "opacity-100" : "opacity-0 pointer-events-none"
                 )}>
                   {isPopupPlay && !isFullscreen ? (
@@ -5323,7 +5323,7 @@ export default function App() {
                   ) : isFullscreen ? (
                     isFullscreenLocked ? (
                       /* Locked MX Player Overlay: Only Unlock Button */
-                      <div className="mt-auto flex items-center justify-start pointer-events-auto">
+                      <div className="mt-auto p-4 sm:p-5 flex items-center justify-start pointer-events-auto">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -5340,7 +5340,7 @@ export default function App() {
                       /* MX Player Style Fullscreen Controls */
                       <>
                         {/* Top Bar: Back + Title + HUD/Rotate/PiP */}
-                        <div className="flex items-center justify-between gap-3 w-full pointer-events-auto bg-gradient-to-b from-black/75 via-black/35 to-transparent -mx-3 -mt-3 sm:-mx-5 sm:-mt-5 px-4 pt-3 pb-5">
+                        <div className="flex items-center justify-between gap-3 w-full pointer-events-auto bg-gradient-to-b from-black/75 via-black/35 to-transparent px-4 sm:px-6 pt-3 pb-5">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <button
                               type="button"
@@ -5736,7 +5736,7 @@ export default function App() {
                         )}
 
                         {/* Bottom MX Player Bar: Seekbar + Lock / -10s / Play / +10s / Speed / Exit */}
-                        <div className="flex flex-col gap-2.5 pointer-events-auto w-full bg-gradient-to-t from-black/85 via-black/45 to-transparent -mx-3 -mb-3 sm:-mx-5 sm:-mb-5 px-4 pb-3 pt-6">
+                        <div className="flex flex-col gap-2.5 pointer-events-auto w-full bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 sm:px-6 pb-3 pt-6">
                           {/* Seekbar Row */}
                           <div className="flex items-center gap-3 w-full">
                             <span className="text-[11px] font-mono font-semibold text-white/90 tabular-nums shrink-0">
