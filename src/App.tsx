@@ -107,6 +107,7 @@ const NativeFullscreen = registerPlugin<{
   getDeviceControls: () => Promise<{ brightness?: number; volume?: number; maxVolume?: number }>;
   setScreenBrightness: (options: { value: number }) => Promise<void>;
   setMediaVolume: (options: { value: number }) => Promise<void>;
+  saveFile: (options: { fileName: string; content: string }) => Promise<{ saved?: boolean; cancelled?: boolean; uri?: string }>;
 }>('NativeFullscreen');
 import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
 import { auth, db, googleProvider, OperationType, handleFirestoreError, withTimeout, isOwnerEmail, normalizeEmail, normalizePlan, isWriteQuotaExceeded, onQuotaStatusChange, resetWriteQuotaStatus, safeFirestoreWrite, isQuotaError, FIRESTORE_UPGRADE_URL } from './lib/firebase';
@@ -2579,6 +2580,25 @@ export default function App() {
     await processFontFile(file);
   };
 
+  const saveTextFileToDevice = async (fullFileName: string, content: string) => {
+    if (Capacitor.isNativePlatform()) {
+      const res = await NativeFullscreen.saveFile({ fileName: fullFileName, content });
+      if (res?.saved) {
+        showTelegramToast('success', `Saved to device: ${fullFileName}`);
+      }
+      return;
+    }
+    const blob = new Blob([content], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fullFileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const downloadFile = (format: 'ass' | 'srt' | 'vtt' | 'original') => {
     const activeProject = projects.find(p => p.id === activeProjectId);
     let origExt = 'ass'; // Default fallback
@@ -2611,16 +2631,7 @@ export default function App() {
       fileName = fileName.substring(0, fileName.lastIndexOf('.'));
     }
     
-    // Use application/octet-stream to prevent mobile browsers from appending .txt to the file
-    const blob = new Blob([content], { type: 'application/octet-stream' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${fileName}.${targetFormat}`;
-    document.body.appendChild(a); // Required for some browsers
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    void saveTextFileToDevice(`${fileName}.${targetFormat}`, content);
   };
 
   const showTelegramToast = useCallback(
@@ -4379,15 +4390,7 @@ export default function App() {
                    data.layoutResY || data.playResY || 720,
                    data.wrapStyle || 0
                  );
-                 const blob = new Blob([content], { type: 'application/octet-stream' });
-                 const url = URL.createObjectURL(blob);
-                 const a = document.createElement('a');
-                 a.href = url;
-                 a.download = `${fileName}.ass`;
-                 document.body.appendChild(a);
-                 a.click();
-                 document.body.removeChild(a);
-                 URL.revokeObjectURL(url);
+                 await saveTextFileToDevice(`${fileName}.ass`, content);
                } else {
                  alert('Project data not found.');
                }

@@ -9,16 +9,21 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.drawable.Icon;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.util.Rational;
 import android.view.WindowManager;
+import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "NativeFullscreen")
@@ -195,5 +200,68 @@ public class NativeFullscreenPlugin extends Plugin {
             }
         } catch (Exception ignored) {}
         call.resolve();
+    }
+
+    private String pendingSaveContent = null;
+
+    @PluginMethod
+    public void saveFile(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("Activity unavailable");
+            return;
+        }
+        String fileName = call.getString("fileName", "subtitle.ass");
+        String content = call.getString("content", "");
+        pendingSaveContent = content != null ? content : "";
+
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_TITLE, fileName);
+        startActivityForResult(call, intent, "handleSaveFileResult");
+    }
+
+    @ActivityCallback
+    private void handleSaveFileResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        String contentToWrite = pendingSaveContent != null ? pendingSaveContent : "";
+        pendingSaveContent = null;
+
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+            JSObject ret = new JSObject();
+            ret.put("saved", false);
+            ret.put("cancelled", true);
+            call.resolve(ret);
+            return;
+        }
+
+        Uri uri = result.getData().getData();
+        if (uri == null) {
+            call.reject("No destination URI returned");
+            return;
+        }
+
+        try {
+            Activity activity = getActivity();
+            if (activity == null) {
+                call.reject("Activity unavailable");
+                return;
+            }
+            try (OutputStream os = activity.getContentResolver().openOutputStream(uri, "wt")) {
+                if (os == null) {
+                    call.reject("Could not open output stream");
+                    return;
+                }
+                os.write(contentToWrite.getBytes(StandardCharsets.UTF_8));
+                os.flush();
+            }
+            JSObject ret = new JSObject();
+            ret.put("saved", true);
+            ret.put("uri", uri.toString());
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("Failed to save file: " + e.getMessage());
+        }
     }
 }
