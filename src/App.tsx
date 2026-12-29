@@ -94,7 +94,8 @@ import {
   Repeat,
   Repeat1,
   Shuffle,
-  Sun
+  Sun,
+  Music
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -1265,7 +1266,13 @@ export default function App() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFullscreenLocked, setIsFullscreenLocked] = useState(false);
   const [isFullscreenMenuOpen, setIsFullscreenMenuOpen] = useState(false);
-  const [fullscreenMenuView, setFullscreenMenuView] = useState<'main' | 'speed' | 'speed-advanced'>('main');
+  const [fullscreenMenuView, setFullscreenMenuView] = useState<'main' | 'speed' | 'speed-advanced' | 'audio'>('main');
+  const [audioTracksList, setAudioTracksList] = useState<Array<{ id: string; label: string; language: string; enabled: boolean }>>([]);
+  const [externalAudioUrl, setExternalAudioUrl] = useState<string | null>(null);
+  const [externalAudioName, setExternalAudioName] = useState<string>('');
+  const [useExternalAudio, setUseExternalAudio] = useState(false);
+  const externalAudioRef = useRef<HTMLAudioElement | null>(null);
+  const externalAudioInputRef = useRef<HTMLInputElement | null>(null);
   const [isMuted, setIsMuted] = useState(false);
   const [isInPip, setIsInPip] = useState(false);
   const [isPopupPlay, setIsPopupPlay] = useState(false);
@@ -5147,8 +5154,28 @@ export default function App() {
                         setLayoutResY(video.videoHeight);
                       }
                     }}
-                    onPlay={() => setIsPlaying(true)}
-                    onPause={() => setIsPlaying(false)}
+                    onPlay={() => {
+                      setIsPlaying(true);
+                      if (useExternalAudio && externalAudioRef.current && videoRef.current) {
+                        externalAudioRef.current.currentTime = videoRef.current.currentTime;
+                        externalAudioRef.current.playbackRate = videoRef.current.playbackRate;
+                        externalAudioRef.current.play().catch(() => {});
+                      }
+                    }}
+                    onPause={() => {
+                      setIsPlaying(false);
+                      if (externalAudioRef.current) externalAudioRef.current.pause();
+                    }}
+                    onSeeked={() => {
+                      if (useExternalAudio && externalAudioRef.current && videoRef.current) {
+                        externalAudioRef.current.currentTime = videoRef.current.currentTime;
+                      }
+                    }}
+                    onRateChange={() => {
+                      if (useExternalAudio && externalAudioRef.current && videoRef.current) {
+                        externalAudioRef.current.playbackRate = videoRef.current.playbackRate;
+                      }
+                    }}
                   />
                 ) : (
                   <div className="absolute inset-0 overflow-hidden group">
@@ -5170,6 +5197,9 @@ export default function App() {
                       <span>Load Video</span>
                     </button>
                   </div>
+                )}
+                {externalAudioUrl && (
+                  <audio ref={externalAudioRef} src={externalAudioUrl} className="hidden" />
                 )}
 
                 {/* Subtitle Overlay */}
@@ -5423,6 +5453,35 @@ export default function App() {
                                 <>
                                   {/* Top Grid (2 rows x 4 columns, thin white circular outlines like XPlayer) */}
                                   <div className="grid grid-cols-4 gap-y-4 gap-x-2 pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const tracksRaw = (videoRef.current as any)?.audioTracks;
+                                        if (tracksRaw && tracksRaw.length > 0) {
+                                          const list: Array<{ id: string; label: string; language: string; enabled: boolean }> = [];
+                                          for (let i = 0; i < tracksRaw.length; i++) {
+                                            const t = tracksRaw[i];
+                                            list.push({
+                                              id: String(t.id ?? i),
+                                              label: t.label || `Track ${i + 1}`,
+                                              language: t.language || 'und',
+                                              enabled: !!t.enabled
+                                            });
+                                          }
+                                          setAudioTracksList(list);
+                                        } else {
+                                          setAudioTracksList(videoUrl ? [{ id: '0', label: 'Track #1 (Default)', language: 'default', enabled: !isMuted && !useExternalAudio }] : []);
+                                        }
+                                        setFullscreenMenuView('audio');
+                                      }}
+                                      className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                      <div className="w-11 h-11 rounded-full border border-white/45 group-hover:border-white flex items-center justify-center bg-transparent transition-all">
+                                        <Music className="w-4 h-4 text-white" strokeWidth={1.6} />
+                                      </div>
+                                      <span className="text-[9.5px] leading-none text-white/90 text-center leading-tight">Audio Track</span>
+                                    </button>
+
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -5698,6 +5757,145 @@ export default function App() {
                                     </div>
                                   </div>
                                 </>
+                              )}
+
+                              {fullscreenMenuView === 'audio' && (
+                                <div className="flex flex-col gap-4 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setFullscreenMenuView('main')}
+                                    className="flex items-center gap-2.5 text-sm font-medium text-white hover:text-white/80 cursor-pointer w-fit"
+                                  >
+                                    <ArrowLeft className="w-4 h-4" />
+                                    <span>Audio Track</span>
+                                  </button>
+
+                                  <div className="flex flex-col gap-1.5">
+                                    {audioTracksList.map((trk, idx) => (
+                                      <button
+                                        key={trk.id}
+                                        type="button"
+                                        onClick={() => {
+                                          setUseExternalAudio(false);
+                                          setIsMuted(false);
+                                          if (externalAudioRef.current) externalAudioRef.current.pause();
+                                          if (videoRef.current) {
+                                            videoRef.current.muted = false;
+                                            const raw = (videoRef.current as any).audioTracks;
+                                            if (raw && raw.length > 0) {
+                                              for (let i = 0; i < raw.length; i++) {
+                                                raw[i].enabled = i === idx;
+                                              }
+                                            }
+                                          }
+                                          setAudioTracksList((prev) =>
+                                            prev.map((item, i) => ({ ...item, enabled: i === idx }))
+                                          );
+                                        }}
+                                        className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-between text-left cursor-pointer transition-colors"
+                                      >
+                                        <div className="min-w-0">
+                                          <div className="text-xs font-medium text-white truncate">{trk.label}</div>
+                                          <div className="text-[10px] text-white/55 uppercase">{trk.language}</div>
+                                        </div>
+                                        <span className={cn(
+                                          "w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0",
+                                          trk.enabled && !isMuted && !useExternalAudio
+                                            ? "border-[#16a34a] bg-[#16a34a]"
+                                            : "border-white/40"
+                                        )}>
+                                          {trk.enabled && !isMuted && !useExternalAudio && <Check className="w-2.5 h-2.5 text-white" />}
+                                        </span>
+                                      </button>
+                                    ))}
+
+                                    {externalAudioUrl && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setUseExternalAudio(true);
+                                          setIsMuted(false);
+                                          if (videoRef.current) {
+                                            videoRef.current.muted = true;
+                                            if (externalAudioRef.current) {
+                                              externalAudioRef.current.currentTime = videoRef.current.currentTime;
+                                              externalAudioRef.current.playbackRate = videoRef.current.playbackRate;
+                                              if (!videoRef.current.paused) externalAudioRef.current.play().catch(() => {});
+                                            }
+                                          }
+                                        }}
+                                        className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-between text-left cursor-pointer transition-colors"
+                                      >
+                                        <div className="min-w-0">
+                                          <div className="text-xs font-medium text-white truncate">{externalAudioName || 'External Audio'}</div>
+                                          <div className="text-[10px] text-emerald-400">External Track</div>
+                                        </div>
+                                        <span className={cn(
+                                          "w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0",
+                                          useExternalAudio && !isMuted
+                                            ? "border-[#16a34a] bg-[#16a34a]"
+                                            : "border-white/40"
+                                        )}>
+                                          {useExternalAudio && !isMuted && <Check className="w-2.5 h-2.5 text-white" />}
+                                        </span>
+                                      </button>
+                                    )}
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setIsMuted(true);
+                                        setUseExternalAudio(false);
+                                        if (videoRef.current) videoRef.current.muted = true;
+                                        if (externalAudioRef.current) externalAudioRef.current.pause();
+                                      }}
+                                      className="w-full py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] flex items-center justify-between text-left cursor-pointer transition-colors"
+                                    >
+                                      <span className="text-xs text-white/80">Disable Audio (Mute)</span>
+                                      <span className={cn(
+                                        "w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0",
+                                        isMuted ? "border-[#16a34a] bg-[#16a34a]" : "border-white/40"
+                                      )}>
+                                        {isMuted && <Check className="w-2.5 h-2.5 text-white" />}
+                                      </span>
+                                    </button>
+                                  </div>
+
+                                  <div className="h-px bg-white/15" />
+
+                                  <button
+                                    type="button"
+                                    onClick={() => externalAudioInputRef.current?.click()}
+                                    className="w-full py-2.5 px-3 rounded-xl border border-white/25 hover:border-white/50 bg-white/[0.05] text-xs font-semibold text-white flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                                  >
+                                    <Plus className="w-3.5 h-3.5" />
+                                    <span>Add External Audio</span>
+                                  </button>
+                                  <input
+                                    ref={externalAudioInputRef}
+                                    type="file"
+                                    accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (!file) return;
+                                      const url = URL.createObjectURL(file);
+                                      setExternalAudioUrl(url);
+                                      setExternalAudioName(file.name);
+                                      setUseExternalAudio(true);
+                                      setIsMuted(false);
+                                      if (videoRef.current) videoRef.current.muted = true;
+                                      setTimeout(() => {
+                                        if (externalAudioRef.current && videoRef.current) {
+                                          externalAudioRef.current.currentTime = videoRef.current.currentTime;
+                                          externalAudioRef.current.playbackRate = videoRef.current.playbackRate;
+                                          if (!videoRef.current.paused) externalAudioRef.current.play().catch(() => {});
+                                        }
+                                      }, 80);
+                                      e.target.value = '';
+                                    }}
+                                  />
+                                </div>
                               )}
 
                               {fullscreenMenuView === 'speed' && (
