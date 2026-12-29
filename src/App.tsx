@@ -5121,14 +5121,15 @@ export default function App() {
           <div className="w-px h-6 bg-gradient-to-b from-transparent via-white/10 to-transparent mx-1 shrink-0" />
 
           {/* Resolutions */}
-          <div className="relative z-10 flex items-center gap-1.5 bg-black/40 rounded-xl h-9 sm:h-11 px-2 shrink-0 border border-white/5 shadow-inner">
+          <div className="relative z-10 flex items-center gap-1.5 bg-gradient-to-r from-cyan-500/[0.08] via-[#0d1422] to-indigo-500/[0.08] rounded-xl h-9 sm:h-11 px-2 shrink-0 border border-cyan-500/25 focus-within:border-cyan-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_0_14px_rgba(6,182,212,0.1)] transition-all">
              <div className="flex items-center gap-1 group">
-               <span className="text-[9px] text-gray-500 font-bold tracking-wider group-focus-within:text-cyan-400 transition-colors">PRX</span>
-               <input type="number" value={playResX} onChange={e => setPlayResX(Number(e.target.value) || 1280)} className="w-12 bg-white/5 text-xs text-white hover:bg-white/10 focus:bg-white/10 outline-none text-center rounded border border-transparent focus:border-cyan-500/50 transition-all" />
+               <span className="text-[9px] text-cyan-400/85 font-black font-mono tracking-widest group-focus-within:text-cyan-300 transition-colors">PRX</span>
+               <input type="number" value={playResX} onChange={e => setPlayResX(Number(e.target.value) || 1280)} className="w-12 bg-black/45 text-xs font-mono font-bold text-white hover:bg-black/65 focus:bg-cyan-950/40 outline-none text-center rounded-md py-0.5 border border-white/10 focus:border-cyan-400/60 focus:shadow-[0_0_8px_rgba(6,182,212,0.25)] tabular-nums transition-all" />
              </div>
+             <span className="text-[10px] font-bold text-white/25 select-none">×</span>
              <div className="flex items-center gap-1 group">
-               <span className="text-[9px] text-gray-500 font-bold tracking-wider group-focus-within:text-cyan-400 transition-colors">PRY</span>
-               <input type="number" value={playResY} onChange={e => setPlayResY(Number(e.target.value) || 720)} className="w-12 bg-white/5 text-xs text-white hover:bg-white/10 focus:bg-white/10 outline-none text-center rounded border border-transparent focus:border-cyan-500/50 transition-all" />
+               <span className="text-[9px] text-indigo-400/85 font-black font-mono tracking-widest group-focus-within:text-indigo-300 transition-colors">PRY</span>
+               <input type="number" value={playResY} onChange={e => setPlayResY(Number(e.target.value) || 720)} className="w-12 bg-black/45 text-xs font-mono font-bold text-white hover:bg-black/65 focus:bg-indigo-950/40 outline-none text-center rounded-md py-0.5 border border-white/10 focus:border-indigo-400/60 focus:shadow-[0_0_8px_rgba(99,102,241,0.25)] tabular-nums transition-all" />
              </div>
           </div>
 
