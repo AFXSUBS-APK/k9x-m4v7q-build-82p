@@ -3947,10 +3947,10 @@ export default function App() {
       const shortPreview = preview.length > 60 ? `${preview.slice(0, 60)}...` : preview;
       const ok = await appConfirm(
         shortPreview
-          ? `Line #${idx + 1} ("${shortPreview}") ko delete karein?`
-          : `Line #${idx + 1} ko delete karein?`,
+          ? `"${shortPreview}" will be removed.`
+          : `Are you sure you want to delete line #${idx + 1}?`,
         {
-          title: 'Delete Subtitle Line',
+          title: `Delete Line #${idx + 1}?`,
           confirmText: 'Delete',
           cancelText: 'Cancel',
           destructive: true

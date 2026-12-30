@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, AlertTriangle, Info, X, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AppConfirmRequest,
@@ -87,49 +87,51 @@ export const AppNotifyHost: React.FC = () => {
         </AnimatePresence>
       </div>
 
-      {/* In-App Confirmation Sheet / Modal */}
+      {/* In-App Confirmation Dialog (Centered, Native App Style) */}
       <AnimatePresence>
         {activeConfirm && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[10000] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4"
+            className="fixed inset-0 z-[10000] bg-black/70 backdrop-blur-sm flex items-center justify-center p-5"
             onClick={() => handleConfirmResult(false)}
           >
             <motion.div
-              initial={{ opacity: 0, y: 24, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 18, scale: 0.97 }}
-              transition={{ duration: 0.16 }}
+              initial={{ opacity: 0, scale: 0.92, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 6 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl bg-[#0e131d] border border-white/12 shadow-2xl overflow-hidden"
+              className="w-full max-w-[320px] rounded-[24px] bg-[#131822] border border-white/[0.1] shadow-[0_24px_64px_rgba(0,0,0,0.75)] overflow-hidden"
             >
-              <div className="p-4 sm:p-5 space-y-2">
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className={cn(
-                      'w-8 h-8 rounded-xl flex items-center justify-center shrink-0',
-                      activeConfirm.options.destructive !== false
-                        ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                        : 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30'
-                    )}
-                  >
-                    <AlertTriangle className="w-4 h-4" />
-                  </div>
-                  <h3 className="text-sm font-bold text-white">
-                    {activeConfirm.options.title || 'Confirm Action'}
-                  </h3>
+              <div className="px-5 pt-5 pb-4 text-center flex flex-col items-center">
+                <div
+                  className={cn(
+                    'w-11 h-11 rounded-2xl flex items-center justify-center mb-3',
+                    activeConfirm.options.destructive !== false
+                      ? 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
+                      : 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/25'
+                  )}
+                >
+                  {activeConfirm.options.destructive !== false ? (
+                    <Trash2 className="w-5 h-5" />
+                  ) : (
+                    <AlertTriangle className="w-5 h-5" />
+                  )}
                 </div>
-                <p className="text-xs text-zinc-300 leading-relaxed pl-0.5">
+                <h3 className="text-[15px] font-bold text-white tracking-tight">
+                  {activeConfirm.options.title || 'Confirm Action'}
+                </h3>
+                <p className="text-[12px] text-zinc-400 leading-relaxed mt-1.5 break-words max-w-full">
                   {activeConfirm.message}
                 </p>
               </div>
-              <div className="px-4 pb-4 pt-1 flex items-center justify-end gap-2">
+              <div className="px-4 pb-4 pt-1 grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => handleConfirmResult(false)}
-                  className="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-xs font-semibold text-zinc-200 transition-colors cursor-pointer"
+                  className="py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] active:scale-[0.98] text-[13px] font-semibold text-zinc-200 transition-all cursor-pointer"
                 >
                   {activeConfirm.options.cancelText || 'Cancel'}
                 </button>
@@ -137,10 +139,10 @@ export const AppNotifyHost: React.FC = () => {
                   type="button"
                   onClick={() => handleConfirmResult(true)}
                   className={cn(
-                    'px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer',
+                    'py-2.5 rounded-xl text-[13px] font-bold active:scale-[0.98] transition-all cursor-pointer',
                     activeConfirm.options.destructive !== false
-                      ? 'bg-rose-500 hover:bg-rose-400 text-white'
-                      : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950'
+                      ? 'bg-rose-500 hover:bg-rose-400 text-white shadow-lg shadow-rose-500/20'
+                      : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20'
                   )}
                 >
                   {activeConfirm.options.confirmText || 'Confirm'}
