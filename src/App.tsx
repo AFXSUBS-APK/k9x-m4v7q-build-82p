@@ -254,10 +254,12 @@ const SubtitleRow = memo(({
   sub,
   idx,
   isActive,
+  isPlaying,
   isEditing,
   dualPaneMode,
   onSeek,
   onPlay,
+  onTogglePlay,
   onEdit,
   onSelect,
   onSplit,
@@ -280,11 +282,13 @@ const SubtitleRow = memo(({
   sub: Subtitle;
   idx: number;
   isActive: boolean;
+  isPlaying?: boolean;
   isEditing: boolean;
   dualPaneMode: boolean;
   isConvertingGender?: boolean;
   onSeek: (start: number) => void;
   onPlay: (start: number) => void;
+  onTogglePlay?: () => void;
   onEdit: (idx: number) => void;
   onSelect: (idx: number) => void;
   onSplit: (idx: number) => void;
@@ -361,12 +365,20 @@ const SubtitleRow = memo(({
               type="button"
               onClick={(e) => { 
                 e.stopPropagation(); 
-                onPlay(sub.start);
+                if (isActive && isPlaying && onTogglePlay) {
+                  onTogglePlay();
+                } else {
+                  onPlay(sub.start);
+                }
               }}
               className="p-1.5 hover:bg-white/10 rounded-lg transition-colors text-cyan-400 cursor-pointer"
-              title="Play from here"
+              title={isActive && isPlaying ? "Pause" : "Play from here"}
             >
-              <Play className="w-3.5 h-3.5 fill-current" />
+              {isActive && isPlaying ? (
+                <Pause className="w-3.5 h-3.5 fill-current" />
+              ) : (
+                <Play className="w-3.5 h-3.5 fill-current" />
+              )}
             </button>
             <button 
               type="button"
@@ -7196,10 +7208,12 @@ export default function App() {
                     sub={sub}
                     idx={idx}
                     isActive={smoothTime >= sub.start && smoothTime <= sub.end}
+                    isPlaying={isPlaying}
                     isEditing={editingIndex === idx}
                     dualPaneMode={dualPaneMode}
                     onSeek={stableSeek}
                     onPlay={stablePlay}
+                    onTogglePlay={togglePlay}
                     onEdit={stableEdit}
                     onSelect={stableSelect}
                     onSplit={stableOpenSplit}
