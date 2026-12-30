@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   X,
+  ArrowLeft,
   Play,
   Pause,
   RotateCcw,
@@ -12,6 +13,8 @@ import {
   Move,
   Zap,
   Sun,
+  Code2,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { Subtitle, formatTime } from '../lib/subtitleUtils';
 import {
@@ -80,6 +83,8 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
   const [scope, setScope] = useState<FxApplyScope>('selected');
   const [isPlayingPreview, setIsPlayingPreview] = useState(true);
   const [previewProgressMs, setPreviewProgressMs] = useState(0);
+  const [showRawTagPreview, setShowRawTagPreview] = useState(false);
+  const [showFxSettings, setShowFxSettings] = useState(true);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageDims, setStageDims] = useState({ width: 560, height: 156 });
@@ -226,235 +231,158 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[135] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4"
+      className="fixed inset-0 z-[135] bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl bg-[#070a10] border border-white/10 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]"
+        className="w-full sm:max-w-2xl h-[100dvh] sm:h-auto sm:max-h-[90dvh] bg-[#090d14] sm:border sm:border-white/10 sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-4 py-3 bg-[#090c12] border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+        {/* App Top Bar */}
+        <div className="px-3.5 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-3 bg-[#0c111b] border-b border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Wand2 className="w-4 h-4 text-cyan-400 shrink-0" />
-            <h2 className="text-sm font-semibold text-white truncate">
-              ASS Animation &amp; Karaoke FX Library
-            </h2>
-            {targetSubtitle && effectiveIdx !== null && (
-              <span className="hidden sm:inline text-xs font-mono tabular-nums text-zinc-400 truncate">
-                · Line #{effectiveIdx + 1} ({targetSubtitle.style})
-              </span>
-            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-zinc-200 shrink-0 cursor-pointer"
+              aria-label="Back"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-white truncate flex items-center gap-1.5">
+                <Wand2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span>Animation &amp; Karaoke FX</span>
+              </h2>
+              {targetSubtitle && effectiveIdx !== null && (
+                <p className="text-[10.5px] text-zinc-400 truncate">
+                  Line #{effectiveIdx + 1} • {targetSubtitle.style}
+                </p>
+              )}
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            aria-label="Close FX Library"
-          >
-            <X className="w-4 h-4" />
-          </button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowFxSettings((s) => !s)}
+              className={cn(
+                'h-8 px-2.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors',
+                showFxSettings
+                  ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
+                  : 'bg-white/[0.05] border-white/10 text-zinc-300'
+              )}
+              title="Toggle Speed & Color Options"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Options</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRawTagPreview((v) => !v)}
+              className={cn(
+                'w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors',
+                showRawTagPreview
+                  ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
+                  : 'bg-white/[0.05] border-white/10 text-zinc-400 hover:text-white'
+              )}
+              title="Show generated ASS tag"
+            >
+              <Code2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="p-4 flex flex-col gap-4 overflow-y-auto custom-scrollbar">
-          {/* Live Preview Stage */}
-          <div className="rounded-xl border border-white/10 bg-[#05070d] overflow-hidden flex flex-col">
-            <div
-              ref={stageRef}
-              className="relative w-full h-[144px] sm:h-[172px] bg-[radial-gradient(ellipse_at_center,_rgba(30,41,59,0.45)_0%,_rgba(5,7,13,1)_75%)] overflow-hidden flex items-center justify-center select-none"
+        {/* Pinned Live Preview Stage */}
+        <div className="bg-[#05070c] border-b border-white/[0.07] shrink-0">
+          <div
+            ref={stageRef}
+            className="relative w-full h-[132px] sm:h-[158px] bg-[radial-gradient(ellipse_at_center,_rgba(30,41,59,0.45)_0%,_rgba(5,7,13,1)_78%)] overflow-hidden flex items-center justify-center select-none"
+          >
+            <div className="relative w-full h-full pointer-events-none">
+              {renderPreview(
+                previewSub,
+                currentPreviewSec,
+                stageDims.width,
+                stageDims.height
+              )}
+            </div>
+            <div className="absolute top-2 left-3 px-2 py-0.5 rounded-full bg-black/50 border border-white/10 text-[10px] font-semibold text-zinc-200 pointer-events-none">
+              {selectedPreset.name}
+            </div>
+            <div className="absolute top-2 right-3 px-2 py-0.5 rounded-full bg-black/50 font-mono text-[10px] tabular-nums text-zinc-400 pointer-events-none">
+              {formatTime(currentPreviewSec, 'ass')}
+            </div>
+          </div>
+
+          {/* Slim Playback Scrubber */}
+          <div className="px-3 py-1.5 bg-[#080b12] border-t border-white/[0.05] flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsPlayingPreview((p) => !p)}
+              className="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/15 text-cyan-300 flex items-center justify-center shrink-0 cursor-pointer"
+              title={isPlayingPreview ? 'Pause' : 'Play'}
             >
-              {/* Subtle film frame guides */}
-              <div className="absolute inset-3 border border-white/[0.04] rounded pointer-events-none" />
-              <div className="relative w-full h-full pointer-events-none">
-                {renderPreview(
-                  previewSub,
-                  currentPreviewSec,
-                  stageDims.width,
-                  stageDims.height
-                )}
-              </div>
-              <div className="absolute top-2.5 left-3 text-[11px] font-medium text-zinc-400 pointer-events-none">
-                {selectedPreset.name}
-              </div>
-              <div className="absolute top-2.5 right-3 font-mono text-[11px] tabular-nums text-zinc-500 pointer-events-none">
-                {formatTime(currentPreviewSec, 'ass')} / {formatTime(previewDurationMs / 1000, 'ass')}
-              </div>
-            </div>
-
-            {/* Playback & Generated Tag Strip */}
-            <div className="px-3 py-2 bg-[#070a10] border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center gap-2.5">
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsPlayingPreview((p) => !p)}
-                  className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/12 text-cyan-300 flex items-center justify-center transition-colors cursor-pointer"
-                  title={isPlayingPreview ? 'Pause preview' : 'Play preview'}
-                >
-                  {isPlayingPreview ? (
-                    <Pause className="w-3.5 h-3.5" />
-                  ) : (
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPreviewProgressMs(0);
-                    setIsPlayingPreview(true);
-                  }}
-                  className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/12 text-zinc-300 flex items-center justify-center transition-colors cursor-pointer"
-                  title="Replay animation"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <input
-                type="range"
-                min={0}
-                max={previewDurationMs}
-                step={20}
-                value={Math.min(previewDurationMs, previewProgressMs)}
-                onChange={(e) => {
-                  setIsPlayingPreview(false);
-                  setPreviewProgressMs(parseInt(e.target.value, 10));
-                }}
-                className="w-full sm:w-44 accent-cyan-400 cursor-pointer shrink-0"
-              />
-
-              <div className="flex-1 min-w-0 font-mono text-[11px] text-cyan-300/85 bg-[#060810] border border-white/[0.07] rounded px-2.5 py-1 truncate" title={previewSub.text}>
-                {previewSub.text}
-              </div>
-            </div>
+              {isPlayingPreview ? (
+                <Pause className="w-3.5 h-3.5" />
+              ) : (
+                <Play className="w-3.5 h-3.5 fill-current" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPreviewProgressMs(0);
+                setIsPlayingPreview(true);
+              }}
+              className="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/15 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer"
+              title="Replay"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={previewDurationMs}
+              step={20}
+              value={Math.min(previewDurationMs, previewProgressMs)}
+              onChange={(e) => {
+                setIsPlayingPreview(false);
+                setPreviewProgressMs(parseInt(e.target.value, 10));
+              }}
+              className="flex-1 accent-cyan-400 cursor-pointer h-1"
+            />
           </div>
 
-          {/* Customization Controls Strip */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 rounded-xl bg-[#0e121e] border border-white/[0.07]">
-            {/* Speed Control */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-medium text-zinc-400">Animation Speed</span>
-              <div className="flex items-center bg-[#060810] border border-white/10 rounded-lg p-0.5">
-                {SPEED_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.label}
-                    type="button"
-                    onClick={() => setSpeedMultiplier(opt.value)}
-                    className={cn(
-                      'flex-1 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer',
-                      speedMultiplier === opt.value
-                        ? 'bg-white/12 text-white'
-                        : 'text-zinc-400 hover:text-zinc-200'
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+          {showRawTagPreview && (
+            <div className="px-3 py-1.5 bg-[#05080f] border-t border-white/[0.05] font-mono text-[10px] text-cyan-300/85 truncate">
+              {previewSub.text}
             </div>
+          )}
+        </div>
 
-            {/* Accent / Karaoke Highlight Color */}
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-medium text-zinc-400">Glow / Karaoke Color</span>
-                <span className="font-mono text-zinc-500 uppercase">{accentHex}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {FX_ACCENT_PALETTE.map((swatch) => (
-                  <button
-                    key={swatch.hex}
-                    type="button"
-                    onClick={() => setAccentHex(swatch.hex)}
-                    className={cn(
-                      'w-7 h-7 rounded-lg border transition-transform cursor-pointer',
-                      accentHex.toLowerCase() === swatch.hex.toLowerCase()
-                        ? 'border-white scale-105 ring-2 ring-white/30'
-                        : 'border-white/15 hover:scale-105'
-                    )}
-                    style={{ backgroundColor: swatch.hex }}
-                    title={swatch.name}
-                    aria-label={swatch.name}
-                  />
-                ))}
-                <label
-                  className="w-7 h-7 rounded-lg border border-white/15 bg-white/[0.05] hover:bg-white/10 flex items-center justify-center text-[10px] font-mono text-zinc-300 cursor-pointer overflow-hidden relative"
-                  title="Pick custom color"
-                >
-                  <span>+</span>
-                  <input
-                    type="color"
-                    value={accentHex}
-                    onChange={(e) => setAccentHex(e.target.value)}
-                    className="opacity-0 absolute inset-0 cursor-pointer"
-                  />
-                </label>
-              </div>
-            </div>
+        {/* Category Pills */}
+        <div className="px-3 py-2 bg-[#0a0f18] border-b border-white/[0.06] flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setCategory(cat.id)}
+              className={cn(
+                'px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer',
+                category === cat.id
+                  ? 'bg-cyan-500 text-slate-950 font-bold shadow-sm'
+                  : 'bg-white/[0.05] text-zinc-300 hover:bg-white/[0.1]'
+              )}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
 
-            {/* Target Scope */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-medium text-zinc-400">Apply Target</span>
-              <div className="flex items-center bg-[#060810] border border-white/10 rounded-lg p-0.5">
-                <button
-                  type="button"
-                  disabled={!targetSubtitle}
-                  onClick={() => setScope('selected')}
-                  className={cn(
-                    'flex-1 py-1.5 px-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap truncate disabled:opacity-35 cursor-pointer',
-                    scope === 'selected' ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-400 hover:text-zinc-200'
-                  )}
-                  title={effectiveIdx !== null ? `Only Line #${effectiveIdx + 1}` : 'No line selected'}
-                >
-                  Line #{effectiveIdx !== null ? effectiveIdx + 1 : '-'}
-                </button>
-                <button
-                  type="button"
-                  disabled={!targetSubtitle}
-                  onClick={() => setScope('same-style')}
-                  className={cn(
-                    'flex-1 py-1.5 px-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap truncate disabled:opacity-35 cursor-pointer',
-                    scope === 'same-style' ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-400 hover:text-zinc-200'
-                  )}
-                  title={targetSubtitle ? `All ${sameStyleCount} lines using "${targetSubtitle.style}" style` : ''}
-                >
-                  Style ({sameStyleCount})
-                </button>
-                <button
-                  type="button"
-                  disabled={subtitles.length === 0}
-                  onClick={() => setScope('all')}
-                  className={cn(
-                    'flex-1 py-1.5 px-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap truncate disabled:opacity-35 cursor-pointer',
-                    scope === 'all' ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-400 hover:text-zinc-200'
-                  )}
-                >
-                  All ({subtitles.length})
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Category Filter Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategory(cat.id)}
-                className={cn(
-                  'px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer border',
-                  category === cat.id
-                    ? 'bg-white text-slate-950 border-white font-semibold'
-                    : 'bg-white/[0.04] text-zinc-300 hover:text-white hover:bg-white/[0.08] border-white/[0.07]'
-                )}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Presets Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        {/* Presets Grid (Scrollable App Tiles) */}
+        <div className="flex-1 overflow-y-auto p-3 custom-scrollbar">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {filteredPresets.map((preset) => {
               const isSelected = preset.id === selectedPreset.id;
               return (
@@ -469,63 +397,152 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
                     }
                   }}
                   className={cn(
-                    'text-left p-3 rounded-xl border transition-colors flex flex-col gap-1.5 cursor-pointer',
+                    'text-left p-2.5 rounded-2xl border transition-all flex flex-col gap-1.5 cursor-pointer active:scale-[0.98]',
                     isSelected
-                      ? 'bg-cyan-500/[0.1] border-cyan-400/60'
-                      : 'bg-[#0e121e] hover:bg-[#131828] border-white/[0.07] hover:border-white/15'
+                      ? 'bg-cyan-500/[0.12] border-cyan-400/65 shadow-[0_0_0_1px_rgba(34,211,238,0.2)]'
+                      : 'bg-[#0f1521] hover:bg-[#141c2c] border-white/[0.07]'
                   )}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className={cn('shrink-0', isSelected ? 'text-cyan-300' : 'text-zinc-400')}>
-                        {getCategoryIcon(preset.category)}
-                      </span>
-                      <span className="text-xs font-semibold text-white truncate">
-                        {preset.name}
-                      </span>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div
+                      className={cn(
+                        'w-7 h-7 rounded-xl flex items-center justify-center shrink-0',
+                        isSelected
+                          ? 'bg-cyan-500/20 text-cyan-300'
+                          : 'bg-white/[0.05] text-zinc-400'
+                      )}
+                    >
+                      {getCategoryIcon(preset.category)}
                     </div>
                     {isSelected && (
-                      <Check className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                      <span className="w-5 h-5 rounded-full bg-cyan-500 text-slate-950 flex items-center justify-center shrink-0">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </span>
                     )}
                   </div>
 
-                  <p className="text-[11px] leading-snug text-zinc-400 line-clamp-2">
+                  <div className="text-xs font-bold text-white leading-tight truncate mt-0.5">
+                    {preset.name}
+                  </div>
+                  <p className="text-[10px] leading-snug text-zinc-400 line-clamp-2">
                     {preset.shortDesc}
                   </p>
-
-                  <div className="pt-1 mt-auto text-[10px] font-mono text-zinc-500 truncate">
-                    {preset.tagSummary}
-                  </div>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="px-4 py-3 bg-[#090c12] border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <button
-            type="button"
-            disabled={scopeCount === 0}
-            onClick={() => {
-              onStripFx(scope);
-              onClose();
-            }}
-            className="px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs font-medium flex items-center gap-1.5 disabled:opacity-35 transition-colors whitespace-nowrap cursor-pointer"
-            title="Remove animation & karaoke tags from selected scope"
-          >
-            <Eraser className="w-3.5 h-3.5" />
-            Strip FX ({scopeCount})
-          </button>
+        {/* Compact Bottom Options & Apply Bar */}
+        <div className="bg-[#0c111b] border-t border-white/[0.08] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col gap-2.5 shrink-0">
+          {showFxSettings && (
+            <div className="flex flex-col gap-2">
+              {/* Row 1: Speed + Color */}
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center bg-[#070a10] border border-white/[0.08] rounded-xl p-0.5">
+                  {SPEED_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => setSpeedMultiplier(opt.value)}
+                      className={cn(
+                        'px-2.5 py-1 rounded-lg text-[10.5px] font-semibold transition-colors cursor-pointer',
+                        speedMultiplier === opt.value
+                          ? 'bg-white/14 text-white'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
 
-          <div className="flex items-center gap-2 ml-auto">
+                <div className="flex items-center gap-1.5">
+                  {FX_ACCENT_PALETTE.map((swatch) => (
+                    <button
+                      key={swatch.hex}
+                      type="button"
+                      onClick={() => setAccentHex(swatch.hex)}
+                      className={cn(
+                        'w-6 h-6 rounded-full border transition-transform cursor-pointer',
+                        accentHex.toLowerCase() === swatch.hex.toLowerCase()
+                          ? 'border-white scale-110 ring-2 ring-white/30'
+                          : 'border-white/20'
+                      )}
+                      style={{ backgroundColor: swatch.hex }}
+                      title={swatch.name}
+                      aria-label={swatch.name}
+                    />
+                  ))}
+                  <label
+                    className="w-6 h-6 rounded-full border border-white/20 bg-white/[0.06] flex items-center justify-center text-[11px] font-bold text-zinc-300 cursor-pointer overflow-hidden relative"
+                    title="Custom color"
+                  >
+                    <span>+</span>
+                    <input
+                      type="color"
+                      value={accentHex}
+                      onChange={(e) => setAccentHex(e.target.value)}
+                      className="opacity-0 absolute inset-0 cursor-pointer"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Row 2: Target Scope */}
+              <div className="grid grid-cols-3 bg-[#070a10] border border-white/[0.08] rounded-xl p-0.5 gap-0.5">
+                <button
+                  type="button"
+                  disabled={!targetSubtitle}
+                  onClick={() => setScope('selected')}
+                  className={cn(
+                    'py-1.5 px-2 rounded-lg text-[10.5px] font-semibold transition-colors truncate disabled:opacity-35 cursor-pointer',
+                    scope === 'selected' ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-400'
+                  )}
+                >
+                  Line #{effectiveIdx !== null ? effectiveIdx + 1 : '-'}
+                </button>
+                <button
+                  type="button"
+                  disabled={!targetSubtitle}
+                  onClick={() => setScope('same-style')}
+                  className={cn(
+                    'py-1.5 px-2 rounded-lg text-[10.5px] font-semibold transition-colors truncate disabled:opacity-35 cursor-pointer',
+                    scope === 'same-style' ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-400'
+                  )}
+                >
+                  Style ({sameStyleCount})
+                </button>
+                <button
+                  type="button"
+                  disabled={subtitles.length === 0}
+                  onClick={() => setScope('all')}
+                  className={cn(
+                    'py-1.5 px-2 rounded-lg text-[10.5px] font-semibold transition-colors truncate disabled:opacity-35 cursor-pointer',
+                    scope === 'all' ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-400'
+                  )}
+                >
+                  All ({subtitles.length})
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-lg bg-white/[0.05] hover:bg-white/10 text-zinc-300 text-xs font-medium transition-colors cursor-pointer"
+              disabled={scopeCount === 0}
+              onClick={() => {
+                onStripFx(scope);
+                onClose();
+              }}
+              className="px-3.5 py-2.5 rounded-xl bg-rose-500/12 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-35 transition-colors shrink-0 cursor-pointer"
             >
-              Cancel
+              <Eraser className="w-3.5 h-3.5" />
+              <span>Strip ({scopeCount})</span>
             </button>
+
             <button
               type="button"
               disabled={scopeCount === 0}
@@ -533,10 +550,10 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
                 onApplyPreset(selectedPreset, scope, applyOptions);
                 onClose();
               }}
-              className="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold transition-colors flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap cursor-pointer"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer shadow-lg shadow-cyan-500/20"
             >
               <Wand2 className="w-3.5 h-3.5" />
-              Apply to {scopeCount} {scopeCount === 1 ? 'Line' : 'Lines'}
+              <span>Apply to {scopeCount} {scopeCount === 1 ? 'Line' : 'Lines'}</span>
             </button>
           </div>
         </div>
