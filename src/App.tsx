@@ -2356,7 +2356,14 @@ export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollAnchorIdx, setScrollAnchorIdx] = useState<number | null>(null);
-  const prevDualModeRef = useRef(dualPaneMode);
+  const currentViewSubMode = isTimelineMode
+    ? 'timeline'
+    : dualPaneMode
+      ? 'dual'
+      : isAegisubGridMode
+        ? 'grid'
+        : 'cards';
+  const prevViewSubModeRef = useRef(currentViewSubMode);
 
   const captureVisibleCardIndex = useCallback((): number | null => {
     const container = listRef.current;
@@ -2389,9 +2396,9 @@ export default function App() {
   }, [editingIndex]);
 
   useEffect(() => {
-    const wasDual = prevDualModeRef.current;
-    prevDualModeRef.current = dualPaneMode;
-    if (wasDual && !dualPaneMode && !isTimelineMode && !isAegisubGridMode) {
+    const prevMode = prevViewSubModeRef.current;
+    prevViewSubModeRef.current = currentViewSubMode;
+    if (prevMode !== 'cards' && currentViewSubMode === 'cards') {
       const targetIdx = scrollAnchorIdx ?? editingIndex;
       if (targetIdx === null || targetIdx === undefined) return;
       requestAnimationFrame(() => {
@@ -2403,7 +2410,7 @@ export default function App() {
         }
       });
     }
-  }, [dualPaneMode, isTimelineMode, isAegisubGridMode, scrollAnchorIdx, editingIndex]);
+  }, [currentViewSubMode, scrollAnchorIdx, editingIndex]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -6759,6 +6766,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
+                    if (currentViewSubMode === 'cards') {
+                      const anchor = captureVisibleCardIndex();
+                      if (anchor !== null) setScrollAnchorIdx(anchor);
+                    }
                     setDualPaneMode(false);
                     setIsAegisubGridMode(false);
                     setIsTimelineMode(prev => !prev);
@@ -7059,8 +7070,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    const nextGrid = !(!dualPaneMode && isAegisubGridMode);
+                    if (currentViewSubMode === 'cards') {
+                      const anchor = captureVisibleCardIndex();
+                      if (anchor !== null) setScrollAnchorIdx(anchor);
+                    }
+                    const nextGrid = !(currentViewSubMode === 'grid');
                     setDualPaneMode(false);
+                    setIsTimelineMode(false);
                     setIsAegisubGridMode(nextGrid);
                   }}
                   className={cn(
@@ -7213,6 +7229,8 @@ export default function App() {
               onUpdateEnd={stableUpdateEnd}
               onSplit={stableOpenSplit}
               onDelete={stableDelete}
+              scrollAnchorIdx={scrollAnchorIdx}
+              onVisibleIndexChange={setScrollAnchorIdx}
             />
           ) : dualPaneMode ? (
             <DualLanguageCompareView
@@ -7269,6 +7287,8 @@ export default function App() {
               onPlay={stablePlay}
               searchQuery={dialogueSearchQuery}
               onUpdateGender={stableUpdateGender}
+              scrollAnchorIdx={scrollAnchorIdx}
+              onVisibleIndexChange={setScrollAnchorIdx}
             />
           ) : (
             /* STANDARD COMFORTABLE SELECTION CARDS */

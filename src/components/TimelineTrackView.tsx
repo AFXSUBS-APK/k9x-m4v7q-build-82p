@@ -27,6 +27,8 @@ interface TimelineTrackViewProps {
   onUpdateEnd: (index: number, end: number) => void;
   onSplit: (index: number) => void;
   onDelete: (index: number) => void;
+  scrollAnchorIdx?: number | null;
+  onVisibleIndexChange?: (idx: number) => void;
 }
 
 function fmtRuler(sec: number): string {
@@ -60,9 +62,12 @@ export const TimelineTrackView: React.FC<TimelineTrackViewProps> = ({
   onUpdateEnd,
   onSplit,
   onDelete,
+  scrollAnchorIdx = null,
+  onVisibleIndexChange,
 }) => {
   const [pxPerSec, setPxPerSec] = useState(56);
   const [thumbs, setThumbs] = useState<string[]>([]);
+  const didInitialAnchorRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const isUserScrollingRef = useRef(false);
   const scrollTimeoutRef = useRef<number | null>(null);
@@ -133,6 +138,25 @@ export const TimelineTrackView: React.FC<TimelineTrackViewProps> = ({
     };
   }, [videoUrl]);
 
+  // On mount, jump Timeline playhead & selection to the anchored line (e.g. from Cards/Dual/Grid)
+  useEffect(() => {
+    if (didInitialAnchorRef.current) return;
+    didInitialAnchorRef.current = true;
+    const targetIdx = scrollAnchorIdx ?? editingIndex;
+    if (targetIdx === null || targetIdx === undefined || !subtitles[targetIdx]) return;
+    const targetSub = subtitles[targetIdx];
+    onSelect(targetIdx);
+    if (!isPlaying) {
+      onSeek(targetSub.start);
+    }
+    requestAnimationFrame(() => {
+      const el = scrollRef.current;
+      if (el) {
+        el.scrollLeft = targetSub.start * pxPerSec;
+      }
+    });
+  }, [scrollAnchorIdx, editingIndex, subtitles, isPlaying, onSelect, onSeek, pxPerSec]);
+
   // Keep timeline centered at smoothTime when playing or seeking externally
   useEffect(() => {
     const el = scrollRef.current;
@@ -149,6 +173,24 @@ export const TimelineTrackView: React.FC<TimelineTrackViewProps> = ({
     isUserScrollingRef.current = true;
     const nextTime = Math.max(0, Math.min(totalDuration, el.scrollLeft / pxPerSec));
     onSeek(nextTime);
+    if (onVisibleIndexChange && subtitles.length > 0) {
+      const hitIdx = subtitles.findIndex((s) => nextTime >= s.start && nextTime <= s.end);
+      if (hitIdx !== -1) {
+        onVisibleIndexChange(hitIdx);
+      } else {
+        // Nearest subtitle at or after nextTime
+        let nearest = 0;
+        let minDiff = Infinity;
+        for (let i = 0; i < subtitles.length; i++) {
+          const diff = Math.abs(subtitles[i].start - nextTime);
+          if (diff < minDiff) {
+            minDiff = diff;
+            nearest = i;
+          }
+        }
+        onVisibleIndexChange(nearest);
+      }
+    }
     if (scrollTimeoutRef.current !== null) window.clearTimeout(scrollTimeoutRef.current);
     scrollTimeoutRef.current = window.setTimeout(() => {
       isUserScrollingRef.current = false;

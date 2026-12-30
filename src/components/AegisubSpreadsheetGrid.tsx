@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useEffect, useRef, useCallback } from 'react';
 import { Subtitle, formatTime } from '../lib/subtitleUtils';
 import { AlertTriangle, Clock, Play, FileSpreadsheet } from 'lucide-react';
 
@@ -12,6 +12,8 @@ interface AegisubSpreadsheetGridProps {
   onPlay: (start: number) => void;
   searchQuery: string;
   onUpdateGender?: (idx: number, gender: 'male' | 'female' | 'other') => void;
+  scrollAnchorIdx?: number | null;
+  onVisibleIndexChange?: (idx: number) => void;
 }
 
 export const AegisubSpreadsheetGrid = memo(({
@@ -23,8 +25,50 @@ export const AegisubSpreadsheetGrid = memo(({
   onSelect,
   onPlay,
   searchQuery,
-  onUpdateGender
+  onUpdateGender,
+  scrollAnchorIdx = null,
+  onVisibleIndexChange
 }: AegisubSpreadsheetGridProps) => {
+
+  const gridBodyRef = useRef<HTMLDivElement>(null);
+  const didInitialScrollRef = useRef(false);
+
+  useEffect(() => {
+    if (didInitialScrollRef.current) return;
+    const targetIdx = scrollAnchorIdx ?? editingIndex;
+    if (targetIdx === null || targetIdx === undefined) {
+      didInitialScrollRef.current = true;
+      return;
+    }
+    const raf = requestAnimationFrame(() => {
+      const container = gridBodyRef.current;
+      if (!container) return;
+      const rowEl = container.querySelector(`[data-sub-idx="${targetIdx}"]`) as HTMLElement | null;
+      if (rowEl) {
+        container.scrollTop = Math.max(0, rowEl.offsetTop - container.offsetTop - 8);
+      }
+      didInitialScrollRef.current = true;
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [scrollAnchorIdx, editingIndex, subtitles.length]);
+
+  const handleGridScroll = useCallback(() => {
+    const container = gridBodyRef.current;
+    if (!container || !onVisibleIndexChange) return;
+    const threshold = container.scrollTop + container.offsetTop + 16;
+    const rows = container.querySelectorAll<HTMLElement>('[data-sub-idx]');
+    for (let i = 0; i < rows.length; i++) {
+      const el = rows[i];
+      if (el.offsetTop + el.offsetHeight > threshold) {
+        const idxAttr = el.getAttribute('data-sub-idx');
+        if (idxAttr !== null) {
+          const parsed = parseInt(idxAttr, 10);
+          if (!Number.isNaN(parsed)) onVisibleIndexChange(parsed);
+        }
+        break;
+      }
+    }
+  }, [onVisibleIndexChange]);
 
   const query = searchQuery.toLowerCase();
   const hasAnyActor = subtitles.some((s) => Boolean(s.actor && s.actor.trim()));
@@ -63,7 +107,11 @@ export const AegisubSpreadsheetGrid = memo(({
           </div>
 
           {/* Subtitles Body List */}
-          <div className="max-h-[500px] overflow-y-auto custom-scrollbar select-none divide-y divide-[#ffffff03]">
+          <div
+            ref={gridBodyRef}
+            onScroll={handleGridScroll}
+            className="max-h-[500px] overflow-y-auto custom-scrollbar select-none divide-y divide-[#ffffff03]"
+          >
             {subtitles.map((sub, idx) => {
               // Local filters checking
               const isSearching = !!query;
@@ -83,6 +131,7 @@ export const AegisubSpreadsheetGrid = memo(({
               return (
                 <div 
                   key={`${sub.id || 'sub'}_${idx}`}
+                  data-sub-idx={idx}
                   onClick={() => {
                     onSeek(sub.start);
                     onSelect(idx);
