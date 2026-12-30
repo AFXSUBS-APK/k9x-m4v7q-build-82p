@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { appConfirm } from '../lib/appNotify';
 import { 
   X, 
   Plus, 
@@ -114,8 +115,14 @@ export const GrammarRulesModal: React.FC<GrammarRulesModalProps> = ({
     setTimeout(() => setStatusMsg(null), 2500);
   };
 
-  const handleResetDefaults = () => {
-    if (window.confirm('Kya aap sabhi grammar rules default state par restore karna chahte hain?')) {
+  const handleResetDefaults = async () => {
+    const ok = await appConfirm('Kya aap sabhi grammar rules default state par restore karna chahte hain?', {
+      title: 'Reset Grammar Rules',
+      confirmText: 'Reset',
+      cancelText: 'Cancel',
+      destructive: true
+    });
+    if (ok) {
       setPairs(DEFAULT_WORD_PAIRS);
       saveStoredCustomWordPairs(DEFAULT_WORD_PAIRS);
       setStatusMsg({ text: 'Rules default state par reset ho gaye.', type: 'success' });

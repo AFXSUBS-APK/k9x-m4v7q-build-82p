@@ -182,6 +182,8 @@ import { AutomationStudioModal } from './components/AutomationStudioModal';
 import { AssCodeEditorModal } from './components/AssCodeEditorModal';
 import { MainScreenGeometryStage, MainScreenGeometryBar, DirectGeometryState, buildDirectGeometryTag } from './components/MainScreenGeometryOverlay';
 import { AegisubSuiteModal, SuiteTab } from './components/AegisubSuiteModal';
+import { AppNotifyHost } from './components/AppNotifyHost';
+import { appToast } from './lib/appNotify';
 import { AegisubHotkeyMap, eventToAegisubKey, loadCustomHotkeys } from './lib/aegisubConfig';
 import { getAegisubIcon } from './lib/aegisubIcons';
 import { importEBU3264, importEncore, importMicroDVD, importPlainText, importSSA, importTTXT, importTranStation } from './lib/aegisubFormats';
@@ -1231,12 +1233,12 @@ export default function App() {
     if (!firebaseUser) return;
 
     if (!isOwnerEmail(firebaseUser.email)) {
-      alert("Aap is plan ko self-upgrade nahi kar sakte! Plan change karne ke liye Owner se sampark karein.");
+      appToast("Aap is plan ko self-upgrade nahi kar sakte! Plan change karne ke liye Owner se sampark karein.", "warning");
       return;
     }
 
     if (isWriteQuotaExceeded()) {
-      alert("Aaj ka Firestore daily free-tier write quota full ho gaya hai. Kal reset hone par try karein.");
+      appToast("Aaj ka Firestore daily free-tier write quota full ho gaya hai. Kal reset hone par try karein.", "error");
       return;
     }
 
@@ -1256,7 +1258,7 @@ export default function App() {
       setUserProfile((prev) => ({ ...(prev || {}), ...updated }));
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `users/${firebaseUser.uid}`);
-      alert(isQuotaError(err) ? "Aaj ka Firestore daily write quota full ho gaya hai." : "Plan update karne mein error aaya!");
+      appToast(isQuotaError(err) ? "Aaj ka Firestore daily write quota full ho gaya hai." : "Plan update karne mein error aaya!", "error");
     }
   };
 
@@ -1274,7 +1276,7 @@ export default function App() {
     const count = Number(localStorage.getItem(key) || '0');
 
     if (count >= limit) {
-      alert(`Daily Limit Reached! Aapke active plan (${activePlan}) ke mutabik aap aaj maximum ${limit} project hi add kar sakte hain. Subscriptions upgrade karne ke liye 'Manage Plans' par click karein.`);
+      appToast(`Daily Limit Reached! Aapke active plan (${activePlan}) ke mutabik aap aaj maximum ${limit} project hi add kar sakte hain. Subscriptions upgrade karne ke liye 'Manage Plans' par click karein.`, "warning");
       setIsBillingOpen(true);
       return false;
     }
@@ -1294,7 +1296,7 @@ export default function App() {
 
   const handleAddUltraFeature = (newFeature: string) => {
     if (ultraFeatures.length >= 3) {
-      alert("Aap maximum 3 custom features hi add kar sakte hain list mein!");
+      appToast("Aap maximum 3 custom features hi add kar sakte hain list mein!", "warning");
       return;
     }
     const updated = [...ultraFeatures, newFeature];
@@ -2533,7 +2535,7 @@ export default function App() {
     }
 
     if (extractedSubs.length === 0) {
-      alert("No valid subtitles found in the pasted text.");
+      appToast("No valid subtitles found in the pasted text.", "warning");
       return;
     }
 
@@ -2553,7 +2555,7 @@ export default function App() {
       
       requestAnimationFrame(() => {
         pushToHistory(nextSubs);
-        alert(`Text replaced successfully! Updated ${replacedCount} subtitles based on matching timestamps.`);
+        appToast(`Text replaced successfully! Updated ${replacedCount} subtitles based on matching timestamps.`, "success");
       })
       return nextSubs;
     });
@@ -2709,7 +2711,7 @@ export default function App() {
     const lastDotIndex = file.name.lastIndexOf('.');
     const extension = lastDotIndex !== -1 ? file.name.substring(lastDotIndex + 1).toLowerCase() : '';
     if (!extension || !validExtensions.includes(extension)) {
-      alert(`Unsupported font format: .${extension}. Please upload a .ttf, .otf, .woff, or .woff2 file.`);
+      appToast(`Unsupported font format: .${extension}. Please upload a .ttf, .otf, .woff, or .woff2 file.`, "error");
       return;
     }
 
@@ -2770,10 +2772,10 @@ export default function App() {
       // Save to IDB (store metadata so we can set it back on load)
       await idbSet(`font_${file.name}`, { buffer, extension, name: fontName, weight: fontWeight, style: fontStyle });
       
-      alert(`Font "${fontName}" (${fontWeight}${fontStyle !== 'normal' ? ' ' + fontStyle : ''}) loaded successfully!`);
+      appToast(`Font "${fontName}" (${fontWeight}${fontStyle !== 'normal' ? ' ' + fontStyle : ''}) loaded successfully!`, "success");
     } catch (err) {
       console.error("Font loading failed:", err);
-      alert(`Failed to load font "${fontName}". It might be corrupted or in an incompatible format.`);
+      appToast(`Failed to load font "${fontName}". It might be corrupted or in an incompatible format.`, "error");
       // Clean up URL if loading fails
       URL.revokeObjectURL(fontUrl);
     }
@@ -2831,11 +2833,11 @@ export default function App() {
         setHistoryIndex(0);
         setCurrentView('editor');
       } else {
-        alert('Project data not found.');
+        appToast('Project data not found.', 'error');
       }
     } catch (err) {
       console.error("Error opening project:", err);
-      alert("Failed to load project from database.");
+      appToast("Failed to load project from database.", "error");
     }
   };
 
@@ -4599,11 +4601,11 @@ export default function App() {
                  );
                  await saveTextFileToDevice(`${fileName}.ass`, content);
                } else {
-                 alert('Project data not found.');
+                 appToast('Project data not found.', 'error');
                }
              } catch (err) {
                console.error("Error downloading project:", err);
-               alert("Failed to load project from database.");
+               appToast("Failed to load project from database.", "error");
              }
           }}
           onDeleteProject={async (id) => {
@@ -4706,11 +4708,11 @@ export default function App() {
                     return current;
                   });
                   setProjectToEditRaw(null);
-                  alert('Project updated successfully.');
+                  appToast('Project updated successfully.', 'success');
                 }
               } catch (e) {
                 console.error("Error saving raw project:", e);
-                alert("Failed to save changes.");
+                appToast("Failed to save changes.", "error");
               }
             }}
           />
@@ -6902,7 +6904,7 @@ export default function App() {
                         const targetSub = subtitles[targetIdx];
                         if (targetSub) stableSeek(targetSub.start);
                       } else {
-                        alert("Subtitle list khali hai! Pehle kripya subtitle add karein.");
+                        appToast("Subtitle list khali hai! Pehle kripya subtitle add karein.", "warning");
                         return;
                       }
                     }
@@ -8333,7 +8335,7 @@ export default function App() {
                             setEditingStyleIndex(styleIndex);
                          } else {
                             if (assStylesList.length > 0) setEditingStyleIndex(0);
-                            else alert("No styles defined in this file.");
+                            else appToast("No styles defined in this file.", "info");
                          }
                       }}
                       className="px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/10 rounded text-xs font-medium transition-colors"
@@ -8575,7 +8577,7 @@ export default function App() {
         customUser={customUser}
         projectsCount={projects.length}
         handleSignOut={handleCustomLogout}
-        showToast={(msg) => alert(msg)}
+        showToast={(msg) => appToast(msg)}
         onUpdateProfile={(updated) => setUserProfile(updated)}
         onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
       />
@@ -9102,6 +9104,7 @@ export default function App() {
       )}
 
       <OfflineIndicator />
+      <AppNotifyHost />
     </div>
   );
 }

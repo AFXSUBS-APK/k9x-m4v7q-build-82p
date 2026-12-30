@@ -4,6 +4,7 @@ import { ASSStyle, Subtitle, parseTime, stringifyASSStyles, parseASSStyles, pars
 import { GlobalPresets, saveGlobalPresets, SYSTEM_CPS, SYSTEM_TEMPLATES, SavedCPConfig, SavedGlobalPreset } from '../lib/globalPresets';
 import { TimeInput } from '../App';
 import { JassubWasmOverlay } from './JassubWasmOverlay';
+import { appToast, appConfirm } from '../lib/appNotify';
 import { StyleEditorModal } from './StyleEditorModal';
 import { CPEditorModal } from './CPEditorModal';
 import { Play, Pause, Plus, Trash2, Edit2, Check, X, Save, Type, Maximize2, LayoutTemplate, Undo2, Redo2, FileText, ArrowLeft, Text, Sliders, Lock, Unlock, Copy } from 'lucide-react';
@@ -175,9 +176,9 @@ export const GlobalPresetsManager: React.FC<GlobalPresetsManagerProps> = ({
       }
       
       setShowRawEditor(false);
-      alert('Raw ASS applied successfully!');
+      appToast('Raw ASS applied successfully!', 'success');
     } catch (error) {
-      alert('Error parsing ASS Format. Please check your syntax.');
+      appToast('Error parsing ASS Format. Please check your syntax.', 'error');
     }
   };
 
@@ -703,8 +704,14 @@ export const GlobalPresetsManager: React.FC<GlobalPresetsManagerProps> = ({
                <h3 className="text-xs font-semibold text-slate-300 pr-2">Saved C-P Configurations</h3>
              </div>
              <button
-               onClick={() => {
-                 if (confirm('Kya aap system presets ko reset karna chahte hain? Sabhi custom changes reset ho jayenge.')) {
+               onClick={async () => {
+                 const ok = await appConfirm('Kya aap system presets ko reset karna chahte hain? Sabhi custom changes reset ho jayenge.', {
+                   title: 'Reset System Presets',
+                   confirmText: 'Reset',
+                   cancelText: 'Cancel',
+                   destructive: true
+                 });
+                 if (ok) {
                    const savedCP = localStorage.getItem('afx_global_cps_v2');
                    if (savedCP) {
                      try {
@@ -718,8 +725,8 @@ export const GlobalPresetsManager: React.FC<GlobalPresetsManagerProps> = ({
                    } else {
                      saveCPsToStorage(SYSTEM_CPS.map(s => ({ ...s })));
                    }
-                   alert('System presets successfully reset ho gaye hain!');
-                   window.location.reload();
+                   appToast('System presets successfully reset ho gaye hain!', 'success');
+                   setTimeout(() => window.location.reload(), 600);
                  }
                }}
                className="text-[10px] text-amber-400 hover:text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded border border-amber-500/20 transition-colors cursor-pointer"
@@ -841,7 +848,7 @@ export const GlobalPresetsManager: React.FC<GlobalPresetsManagerProps> = ({
                                     lines: cp.lines || []
                                   };
                                   navigator.clipboard.writeText(JSON.stringify(snippet, null, 2));
-                                  alert(`"${cp.name}" ka design code clipboard par copy ho gaya hai! Is copy kiye code ko AI chat box mein paste kar dijiye.`);
+                                  appToast(`"${cp.name}" ka design code clipboard par copy ho gaya hai! Is copy kiye code ko AI chat box mein paste kar dijiye.`, 'success');
                                 }}
                                 className="p-1.5 text-emerald-400 hover:text-white hover:bg-emerald-500/20 rounded-lg transition-all flex items-center justify-center cursor-pointer"
                                 title="Copy JSON Code for Global App (AI)"

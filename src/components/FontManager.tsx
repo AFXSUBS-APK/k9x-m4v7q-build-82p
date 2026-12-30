@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { appToast } from '../lib/appNotify';
 import { 
   Type, 
   Upload, 
@@ -82,7 +83,7 @@ export function FontManager({
       if (file.name.match(/\.(ttf|otf|woff2|woff)$/i)) {
         await onUploadFontFile(file);
       } else {
-        alert('Unsupported font format. Please drop a valid TTF, OTF, WOFF or WOFF2 file.');
+        appToast('Unsupported font format. Please drop a valid TTF, OTF, WOFF or WOFF2 file.', 'error');
       }
     }
   };

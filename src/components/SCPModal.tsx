@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ASSStyle } from '../lib/subtitleUtils';
+import { appToast } from '../lib/appNotify';
 import { X, Save, Trash2, Check, LayoutTemplate, RefreshCw, Copy, Lock, Unlock } from 'lucide-react';
 
 interface SCPPreset {
@@ -358,9 +359,9 @@ export function SCPModal({ isOpen, onClose, currentStyle, globalPlayResX, global
                     if (pwd === 'RADHA9874') {
                       localStorage.setItem('afx_is_owner', 'true');
                       setIsOwner(true);
-                      alert("Owner mode successfully unlock ho gaya!");
+                      appToast("Owner mode successfully unlock ho gaya!", 'success');
                     } else if (pwd !== null) {
-                      alert("Galat password! Dubara koshish karein.");
+                      appToast("Galat password! Dubara koshish karein.", 'error');
                     }
                   }}
                   className="flex items-center gap-1 text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded font-mono hover:bg-amber-500/20 transition-colors cursor-pointer"
@@ -414,7 +415,7 @@ export function SCPModal({ isOpen, onClose, currentStyle, globalPlayResX, global
                           onClick={(e) => {
                             e.stopPropagation();
                             navigator.clipboard.writeText(JSON.stringify(preset, null, 2));
-                            alert(`"${preset.name}" preset ka setup successfully clipboard par copy ho gaya hai! Is code ko AI chat box mein paste kar dijiye taaki hum is use hamesha ke liye default system preset bana sakein.`);
+                            appToast(`"${preset.name}" preset ka setup successfully clipboard par copy ho gaya hai! Is code ko AI chat box mein paste kar dijiye taaki hum is use hamesha ke liye default system preset bana sakein.`, 'success');
                           }}
                           className="p-1.5 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-lg transition-colors shrink-0"
                         >

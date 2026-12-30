@@ -4,6 +4,7 @@ import { SavedCPConfig } from '../lib/globalPresets';
 import { X, Save, Plus, Trash2, LayoutGrid, Type, AlignLeft, RefreshCw, Layers, Copy } from 'lucide-react';
 import { motion } from 'motion/react';
 import { TimeInput } from '../App';
+import { appToast } from '../lib/appNotify';
 
 interface CPEditorModalProps {
   isOpen: boolean;
@@ -246,7 +247,7 @@ export function CPEditorModal({ isOpen, onClose, cpConfig, customFonts, onSave }
                       lines
                     };
                     navigator.clipboard.writeText(JSON.stringify(snippet, null, 2));
-                    alert(`"${name || cpConfig.name}" preset ka backup system code successfully clipboard par copy ho gaya hai! Is copied-code ko chat box mein paste kar dijiye taaki hum global system presets mein use save kar sakein.`);
+                    appToast(`"${name || cpConfig.name}" preset ka backup system code successfully clipboard par copy ho gaya hai! Is copied-code ko chat box mein paste kar dijiye taaki hum global system presets mein use save kar sakein.`, 'success');
                   }}
                   className="w-full py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-white font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 shadow-md shadow-cyan-500/10 cursor-pointer"
                 >

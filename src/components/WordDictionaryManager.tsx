@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { appConfirm } from '../lib/appNotify';
 import { 
   BookOpen, 
   Plus, 
@@ -250,8 +251,14 @@ export const WordDictionaryManager: React.FC<WordDictionaryManagerProps> = ({ on
     setTimeout(() => setStatusMsg(null), 3000);
   };
 
-  const handleResetDefaults = () => {
-    if (window.confirm('Kya aap sabhi custom word rules reset karke default dictionary restore karna chahte hain?')) {
+  const handleResetDefaults = async () => {
+    const ok = await appConfirm('Kya aap sabhi custom word rules reset karke default dictionary restore karna chahte hain?', {
+      title: 'Reset Dictionary',
+      confirmText: 'Reset',
+      cancelText: 'Cancel',
+      destructive: true
+    });
+    if (ok) {
       setPairs(DEFAULT_WORD_PAIRS);
       saveStoredCustomWordPairs(DEFAULT_WORD_PAIRS);
       setStatusMsg({ text: 'Dictionary default state par reset ho gayi.', type: 'success' });

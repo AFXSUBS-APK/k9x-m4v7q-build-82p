@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { appToast } from '../lib/appNotify';
 
 interface ColorPickerModalProps {
   initialColor: string; // e.g. "#FF0000"
@@ -190,7 +191,7 @@ export function ColorPickerModal({ initialColor, initialAlpha, onApply, onCancel
 
   const handleEyeDropper = async () => {
     if (!('EyeDropper' in window)) {
-      alert("EyeDropper is not supported by your browser.");
+      appToast("EyeDropper is not supported by your browser.", "warning");
       return;
     }
     try {
