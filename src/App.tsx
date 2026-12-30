@@ -6823,7 +6823,13 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={() => setIsGeometryModalOpen(true)}
+                  onClick={() => {
+                    if (editingIndex === null && subtitles.length > 0) {
+                      const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
+                      setEditingIndex(activeSubIdx !== -1 ? activeSubIdx : 0);
+                    }
+                    setIsGeometryModalOpen(true);
+                  }}
                   className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
                   <Crosshair className="w-4 h-4 text-amber-400" />
@@ -8666,20 +8672,40 @@ export default function App() {
       <VisualGeometryModal
         isOpen={isGeometryModalOpen}
         onClose={() => setIsGeometryModalOpen(false)}
-        activeSubtitle={editingIndex !== null ? subtitles[editingIndex] || null : null}
+        activeSubtitle={editingIndex !== null ? subtitles[editingIndex] || null : (subtitles[0] || null)}
         playResX={playResX}
         playResY={playResY}
         videoElement={videoRef.current}
         onApplyTag={(tag, mode) => {
-          if (editingIndex === null) return;
+          const targetIdx = editingIndex !== null ? editingIndex : (subtitles.length > 0 ? 0 : null);
+          if (targetIdx === null) return;
           const next = subtitles.map((sub, i) => {
-            if (i !== editingIndex) return sub;
-            const nextText = mode === 'replace_vector' ? tag : `${tag}${sub.text}`;
-            return { ...sub, text: nextText };
+            if (i !== targetIdx) return sub;
+            if (mode === 'replace_vector') {
+              return { ...sub, text: tag };
+            }
+            let cleaned = sub.text;
+            if (tag.includes('\\pos(') || tag.includes('\\move(')) {
+              cleaned = cleaned.replace(/\\(?:pos|move)\([^)]*\)/g, '').replace(/\\an\d+/g, '');
+            }
+            if (tag.includes('\\clip(') || tag.includes('\\iclip(')) {
+              cleaned = cleaned.replace(/\\i?clip\([^)]*\)/g, '');
+            }
+            if (tag.includes('\\org(') || tag.includes('\\frz')) {
+              cleaned = cleaned.replace(/\\org\([^)]*\)/g, '').replace(/\\frz?-?\d+(?:\.\d+)?/g, '');
+            }
+            if (tag.includes('\\frx') || tag.includes('\\fry')) {
+              cleaned = cleaned.replace(/\\fr[xy]-?\d+(?:\.\d+)?/g, '');
+            }
+            if (tag.includes('\\fscx') || tag.includes('\\fscy')) {
+              cleaned = cleaned.replace(/\\fsc[xy]\d+(?:\.\d+)?/g, '');
+            }
+            cleaned = cleaned.replace(/\{\s*\}/g, '');
+            return { ...sub, text: `${tag}${cleaned}` };
           });
           setSubtitles(next);
           pushToHistory(next);
-          setTelegramToast({ type: 'success', message: `Applied geometry tag to line #${editingIndex + 1}` });
+          setTelegramToast({ type: 'success', message: `Applied geometry tag to line #${targetIdx + 1}` });
           window.setTimeout(() => setTelegramToast(null), 3000);
         }}
       />

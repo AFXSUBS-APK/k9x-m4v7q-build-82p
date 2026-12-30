@@ -85,13 +85,58 @@ export function VisualGeometryModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    setPos({ x: Math.round(resX / 2), y: Math.round(resY * 0.85) });
-    setMoveStart({ x: Math.round(resX * 0.25), y: Math.round(resY * 0.78) });
-    setMoveEnd({ x: Math.round(resX * 0.75), y: Math.round(resY * 0.78) });
-    setClipA({ x: Math.round(resX * 0.2), y: Math.round(resY * 0.2) });
-    setClipB({ x: Math.round(resX * 0.8), y: Math.round(resY * 0.8) });
-    setOrg({ x: Math.round(resX / 2), y: Math.round(resY / 2) });
-  }, [isOpen, resX, resY]);
+    const txt = activeSubtitle?.text || '';
+
+    const posMatch = txt.match(/\\pos\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/);
+    setPos(
+      posMatch
+        ? { x: Math.round(Number(posMatch[1])), y: Math.round(Number(posMatch[2])) }
+        : { x: Math.round(resX / 2), y: Math.round(resY * 0.85) }
+    );
+
+    const moveMatch = txt.match(/\\move\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)(?:\s*,\s*(-?\d+)\s*,\s*(-?\d+))?\s*\)/);
+    if (moveMatch) {
+      setMoveStart({ x: Math.round(Number(moveMatch[1])), y: Math.round(Number(moveMatch[2])) });
+      setMoveEnd({ x: Math.round(Number(moveMatch[3])), y: Math.round(Number(moveMatch[4])) });
+      setMoveT1(moveMatch[5] ?? '');
+      setMoveT2(moveMatch[6] ?? '');
+    } else {
+      setMoveStart({ x: Math.round(resX * 0.25), y: Math.round(resY * 0.78) });
+      setMoveEnd({ x: Math.round(resX * 0.75), y: Math.round(resY * 0.78) });
+      setMoveT1('');
+      setMoveT2('');
+    }
+
+    const clipMatch = txt.match(/\\(i?clip)\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/);
+    if (clipMatch) {
+      setInverseClip(clipMatch[1] === 'iclip');
+      setClipA({ x: Math.round(Number(clipMatch[2])), y: Math.round(Number(clipMatch[3])) });
+      setClipB({ x: Math.round(Number(clipMatch[4])), y: Math.round(Number(clipMatch[5])) });
+    } else {
+      setClipA({ x: Math.round(resX * 0.2), y: Math.round(resY * 0.2) });
+      setClipB({ x: Math.round(resX * 0.8), y: Math.round(resY * 0.8) });
+    }
+
+    const orgMatch = txt.match(/\\org\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/);
+    setOrg(
+      orgMatch
+        ? { x: Math.round(Number(orgMatch[1])), y: Math.round(Number(orgMatch[2])) }
+        : { x: Math.round(resX / 2), y: Math.round(resY / 2) }
+    );
+
+    const frzMatch = txt.match(/\\frz?(-?\d+(?:\.\d+)?)/);
+    setRotZ(frzMatch ? Math.round(Number(frzMatch[1])) : 0);
+
+    const frxMatch = txt.match(/\\frx(-?\d+(?:\.\d+)?)/);
+    const fryMatch = txt.match(/\\fry(-?\d+(?:\.\d+)?)/);
+    setRotX(frxMatch ? Math.round(Number(frxMatch[1])) : 0);
+    setRotY(fryMatch ? Math.round(Number(fryMatch[1])) : 0);
+
+    const fscxMatch = txt.match(/\\fscx(\d+(?:\.\d+)?)/);
+    const fscyMatch = txt.match(/\\fscy(\d+(?:\.\d+)?)/);
+    setScaleX(fscxMatch ? Math.round(Number(fscxMatch[1])) : 100);
+    setScaleY(fscyMatch ? Math.round(Number(fscyMatch[1])) : 100);
+  }, [isOpen, activeSubtitle, resX, resY]);
 
   const buildAssPath = (pts: Point[], closed: boolean, bezier: boolean): string => {
     if (pts.length === 0) return '';
@@ -119,15 +164,15 @@ export function VisualGeometryModal({
 
   const generatedTag = useMemo(() => {
     if (tool === 'pos') {
-      return `{\\pos(${pos.x},${pos.y})}`;
+      return `{\\an5\\pos(${pos.x},${pos.y})}`;
     }
     if (tool === 'move') {
       const t1 = moveT1.trim();
       const t2 = moveT2.trim();
       if (t1 !== '' && t2 !== '') {
-        return `{\\move(${moveStart.x},${moveStart.y},${moveEnd.x},${moveEnd.y},${Math.round(Number(t1) || 0)},${Math.round(Number(t2) || 0)})}`;
+        return `{\\an5\\move(${moveStart.x},${moveStart.y},${moveEnd.x},${moveEnd.y},${Math.round(Number(t1) || 0)},${Math.round(Number(t2) || 0)})}`;
       }
-      return `{\\move(${moveStart.x},${moveStart.y},${moveEnd.x},${moveEnd.y})}`;
+      return `{\\an5\\move(${moveStart.x},${moveStart.y},${moveEnd.x},${moveEnd.y})}`;
     }
     if (tool === 'clip') {
       const x1 = Math.min(clipA.x, clipB.x);
@@ -572,74 +617,87 @@ export function VisualGeometryModal({
 
   return (
     <div
-      className="fixed inset-0 z-[150] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-[150] bg-[#070a10] sm:bg-black/85 sm:backdrop-blur-sm flex items-center justify-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl max-h-[94dvh] bg-[#0b0e14] border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+        className="w-full h-full sm:h-auto sm:max-w-5xl sm:max-h-[94dvh] bg-[#070a10] sm:bg-[#0b0e14] sm:border sm:border-white/10 sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-4 py-3 bg-[#090c12] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
-              <Crosshair className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-white">Visual Geometry &amp; Vector Studio</h2>
-              <p className="text-[10.5px] font-mono text-zinc-400">
-                PlayRes {resX}×{resY} • Click/drag directly on stage • PNG snapshot ready
-              </p>
+        {/* Clean App Top Bar */}
+        <div className="px-3 sm:px-4 py-2.5 bg-[#090d14] border-b border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-zinc-200 cursor-pointer shrink-0"
+              title="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-xs sm:text-sm font-bold text-white truncate">Geometry Studio</h2>
+                <span className="text-[9.5px] font-mono text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded-md shrink-0">
+                  {resX}×{resY}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setShowGrid((g) => !g)}
-              className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 cursor-pointer ${
+              className={`w-8 h-8 sm:w-auto sm:px-2.5 sm:h-8 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer ${
                 showGrid
                   ? 'bg-cyan-500/20 border-cyan-400/40 text-cyan-200'
                   : 'bg-white/[0.04] border-white/10 text-zinc-400'
               }`}
+              title="Toggle Grid"
             >
               <Grid className="w-3.5 h-3.5" />
-              Grid
+              <span className="hidden sm:inline">Grid</span>
             </button>
             {videoElement && (
               <button
                 type="button"
                 onClick={() => setUseVideoFrame((v) => !v)}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                className={`h-8 px-2.5 rounded-lg border text-[11px] font-semibold cursor-pointer ${
                   useVideoFrame
                     ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
                     : 'bg-white/[0.04] border-white/10 text-zinc-400'
                 }`}
               >
-                {useVideoFrame ? 'Video BG' : 'Checker BG'}
+                {useVideoFrame ? 'Video' : 'Grid BG'}
               </button>
             )}
             <button
               type="button"
               onClick={handleDownloadPng}
-              className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-white flex items-center gap-1 cursor-pointer"
-              title="Export current geometry canvas as PNG"
+              className="w-8 h-8 sm:w-auto sm:px-2.5 sm:h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-white flex items-center justify-center gap-1 cursor-pointer"
+              title="Export PNG Snapshot"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>PNG</span>
+              <span className="hidden sm:inline">PNG</span>
             </button>
             <button
               type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+              disabled={!activeSubtitle}
+              onClick={() => {
+                onApplyTag(generatedTag, tool === 'vector' ? 'replace_vector' : 'prepend');
+                onClose();
+              }}
+              className="h-8 px-3 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 text-xs font-extrabold flex items-center gap-1 cursor-pointer disabled:opacity-40"
             >
-              <X className="w-4 h-4" />
+              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Apply</span>
             </button>
           </div>
         </div>
 
-        {/* Tool Tabs with Official Aegisub PNG Icons */}
-        <div className="px-4 py-2 bg-[#090c12] border-b border-white/[0.06] flex flex-wrap items-center gap-1.5 shrink-0">
+        {/* Horizontal Scrollable App Tool Tabs */}
+        <div className="px-3 py-2 bg-[#090d14] border-b border-white/[0.06] flex items-center gap-1.5 overflow-x-auto touch-pan-x scrollbar-none shrink-0">
           {[
             { id: 'pos', label: 'Position \\pos', icon: Crosshair, aegi: 'visual_standard' },
             { id: 'move', label: 'Motion \\move', icon: MoveRight, aegi: 'visual_standard' },
@@ -658,7 +716,7 @@ export function VisualGeometryModal({
                 key={item.id}
                 type="button"
                 onClick={() => setTool(item.id as GeometryTool)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${
                   active
                     ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
                     : 'bg-white/[0.03] border-white/[0.06] text-zinc-400 hover:text-white'
