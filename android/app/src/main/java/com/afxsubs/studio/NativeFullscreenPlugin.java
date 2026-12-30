@@ -1,32 +1,48 @@
 package com.afxsubs.studio;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
 import android.app.RemoteAction;
+import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.database.Cursor;
 import android.graphics.drawable.Icon;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Rational;
 import android.view.WindowManager;
 import androidx.activity.result.ActivityResult;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import java.io.File;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executors;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
-@CapacitorPlugin(name = "NativeFullscreen")
+@CapacitorPlugin(
+    name = "NativeFullscreen",
+    permissions = {
+        @Permission(strings = { Manifest.permission.READ_MEDIA_VIDEO }, alias = "mediaVideo"),
+        @Permission(strings = { Manifest.permission.READ_EXTERNAL_STORAGE }, alias = "storage")
+    }
+)
 public class NativeFullscreenPlugin extends Plugin {
 
     @PluginMethod
@@ -263,5 +279,123 @@ public class NativeFullscreenPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Failed to save file: " + e.getMessage());
         }
+    }
+
+    private String getVideoPermissionAlias() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? "mediaVideo" : "storage";
+    }
+
+    @PluginMethod
+    public void scanVideos(PluginCall call) {
+        String alias = getVideoPermissionAlias();
+        if (getPermissionState(alias) != PermissionState.GRANTED) {
+            requestPermissionForAlias(alias, call, "handleMediaPermission");
+            return;
+        }
+        queryDeviceVideos(call);
+    }
+
+    @PermissionCallback
+    private void handleMediaPermission(PluginCall call) {
+        String alias = getVideoPermissionAlias();
+        if (getPermissionState(alias) == PermissionState.GRANTED) {
+            queryDeviceVideos(call);
+        } else {
+            JSObject ret = new JSObject();
+            ret.put("permissionDenied", true);
+            ret.put("videos", new JSArray());
+            call.resolve(ret);
+        }
+    }
+
+    private void queryDeviceVideos(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("Activity unavailable");
+            return;
+        }
+
+        Executors.newSingleThreadExecutor().execute(() -> {
+            JSArray videos = new JSArray();
+            String[] projection = new String[] {
+                MediaStore.Video.Media._ID,
+                MediaStore.Video.Media.DISPLAY_NAME,
+                MediaStore.Video.Media.DATA,
+                MediaStore.Video.Media.SIZE,
+                MediaStore.Video.Media.DURATION,
+                MediaStore.Video.Media.DATE_MODIFIED,
+                MediaStore.Video.Media.BUCKET_ID,
+                MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
+                MediaStore.Video.Media.WIDTH,
+                MediaStore.Video.Media.HEIGHT
+            };
+
+            try (Cursor cursor = activity.getContentResolver().query(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                projection,
+                null,
+                null,
+                MediaStore.Video.Media.DATE_MODIFIED + " DESC"
+            )) {
+                if (cursor != null) {
+                    int idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID);
+                    int nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME);
+                    int dataCol = cursor.getColumnIndex(MediaStore.Video.Media.DATA);
+                    int sizeCol = cursor.getColumnIndex(MediaStore.Video.Media.SIZE);
+                    int durCol = cursor.getColumnIndex(MediaStore.Video.Media.DURATION);
+                    int dateCol = cursor.getColumnIndex(MediaStore.Video.Media.DATE_MODIFIED);
+                    int bucketIdCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_ID);
+                    int bucketNameCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME);
+                    int widthCol = cursor.getColumnIndex(MediaStore.Video.Media.WIDTH);
+                    int heightCol = cursor.getColumnIndex(MediaStore.Video.Media.HEIGHT);
+
+                    while (cursor.moveToNext()) {
+                        long id = cursor.getLong(idCol);
+                        String name = cursor.getString(nameCol);
+                        String path = dataCol >= 0 ? cursor.getString(dataCol) : null;
+                        long size = sizeCol >= 0 ? cursor.getLong(sizeCol) : 0;
+                        long durationMs = durCol >= 0 ? cursor.getLong(durCol) : 0;
+                        long dateModified = dateCol >= 0 ? cursor.getLong(dateCol) : 0;
+                        String bucketId = bucketIdCol >= 0 ? cursor.getString(bucketIdCol) : null;
+                        String bucketName = bucketNameCol >= 0 ? cursor.getString(bucketNameCol) : null;
+                        int width = widthCol >= 0 ? cursor.getInt(widthCol) : 0;
+                        int height = heightCol >= 0 ? cursor.getInt(heightCol) : 0;
+
+                        if ((bucketName == null || bucketName.trim().isEmpty()) && path != null) {
+                            File parent = new File(path).getParentFile();
+                            bucketName = parent != null ? parent.getName() : "Internal Storage";
+                        }
+                        if (bucketName == null || bucketName.trim().isEmpty()) {
+                            bucketName = "Internal Storage";
+                        }
+                        if (bucketId == null || bucketId.trim().isEmpty()) {
+                            bucketId = bucketName;
+                        }
+
+                        Uri contentUri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
+
+                        JSObject item = new JSObject();
+                        item.put("id", String.valueOf(id));
+                        item.put("name", name != null ? name : ("video_" + id + ".mp4"));
+                        item.put("path", path != null ? path : "");
+                        item.put("contentUri", contentUri.toString());
+                        item.put("folderId", bucketId);
+                        item.put("folderName", bucketName);
+                        item.put("size", size);
+                        item.put("durationMs", durationMs);
+                        item.put("width", width);
+                        item.put("height", height);
+                        item.put("dateModified", dateModified);
+                        videos.put(item);
+                    }
+                }
+                JSObject ret = new JSObject();
+                ret.put("permissionDenied", false);
+                ret.put("videos", videos);
+                call.resolve(ret);
+            } catch (Exception e) {
+                call.reject("Failed to scan videos: " + e.getMessage());
+            }
+        });
     }
 }

@@ -108,6 +108,7 @@ const NativeFullscreen = registerPlugin<{
   setScreenBrightness: (options: { value: number }) => Promise<void>;
   setMediaVolume: (options: { value: number }) => Promise<void>;
   saveFile: (options: { fileName: string; content: string }) => Promise<{ saved?: boolean; cancelled?: boolean; uri?: string }>;
+  scanVideos: () => Promise<{ permissionDenied?: boolean; videos?: any[] }>;
 }>('NativeFullscreen');
 import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
 import { auth, db, googleProvider, OperationType, handleFirestoreError, withTimeout, isOwnerEmail, normalizeEmail, normalizePlan, isWriteQuotaExceeded, onQuotaStatusChange, resetWriteQuotaStatus, safeFirestoreWrite, isQuotaError, FIRESTORE_UPGRADE_URL } from './lib/firebase';
@@ -183,6 +184,7 @@ import { AssCodeEditorModal } from './components/AssCodeEditorModal';
 import { MainScreenGeometryStage, MainScreenGeometryBar, DirectGeometryState, buildDirectGeometryTag } from './components/MainScreenGeometryOverlay';
 import { AegisubSuiteModal, SuiteTab } from './components/AegisubSuiteModal';
 import { AppNotifyHost } from './components/AppNotifyHost';
+import { VideoLibraryModal, DeviceVideoItem } from './components/VideoLibraryModal';
 import { appToast } from './lib/appNotify';
 import { AegisubHotkeyMap, eventToAegisubKey, loadCustomHotkeys } from './lib/aegisubConfig';
 import { getAegisubIcon } from './lib/aegisubIcons';
@@ -1658,6 +1660,26 @@ export default function App() {
   const [isAegisubGridMode, setIsAegisubGridMode] = useState(false); // Default to false so Cards is always selected by default
   const [showAegisubWaveform, setShowAegisubWaveform] = useState(false);
   const [isTextSizeModalOpen, setIsTextSizeModalOpen] = useState(false);
+  const [isVideoLibraryOpen, setIsVideoLibraryOpen] = useState(false);
+
+  const openVideoPicker = useCallback(() => {
+    if (Capacitor.isNativePlatform()) {
+      setIsVideoLibraryOpen(true);
+    } else {
+      videoInputRef.current?.click();
+    }
+  }, []);
+
+  const handleSelectDeviceVideo = useCallback((video: DeviceVideoItem) => {
+    const playableUrl = video.path ? Capacitor.convertFileSrc(video.path) : video.contentUri;
+    setVideoUrl(playableUrl);
+    setVideoFile(null);
+    setVideoFileName(video.name);
+    setFfmpegWavePeaks(null);
+    setIsVideoLibraryOpen(false);
+    setCurrentView('editor');
+    appToast(`Video loaded: ${video.name}`, 'success');
+  }, []);
 
   const [globalPresets, setGlobalPresets] = useState<{ styles: ASSStyle[], lines: Subtitle[] } | null>(null);
 
@@ -3992,7 +4014,7 @@ export default function App() {
                     <motion.button 
                       variants={sidebarItemVariants}
                       whileTap={{ scale: 0.985 }}
-                      onClick={() => { videoInputRef.current?.click(); setCurrentView('editor'); setIsSidebarOpen(false); }} 
+                      onClick={() => { openVideoPicker(); setCurrentView('editor'); setIsSidebarOpen(false); }} 
                       className="flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium text-[#98a2b3] hover:text-white hover:bg-white/[0.04] transition-all duration-150 cursor-pointer text-left select-none group border border-transparent"
                     >
                       <div className="w-8 h-8 rounded-[10px] bg-[#0a221e] text-emerald-400 border border-[#1a5d4a]/70 flex items-center justify-center shrink-0">
@@ -5001,7 +5023,7 @@ export default function App() {
                 transition={{ duration: 0.55, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
                 whileHover={{ y: -4 }}
                 whileTap={{ scale: 0.985 }}
-                onClick={() => { videoInputRef.current?.click(); setCurrentView('editor'); }}
+                onClick={() => { openVideoPicker(); setCurrentView('editor'); }}
                 className="relative overflow-hidden bg-[#0b0e14] p-5 sm:p-6 rounded-[22px] border border-white/[0.08] hover:border-[#10b981]/55 active:border-[#10b981]/65 text-left transition-colors duration-250 group cursor-pointer flex flex-col justify-between min-h-[208px] sm:min-h-[224px] shadow-[0_12px_40px_rgba(0,0,0,0.45)] hover:shadow-[0_12px_44px_rgba(16,185,129,0.16)]"
               >
                 {/* Radial emerald hover/active wash */}
@@ -5440,7 +5462,7 @@ export default function App() {
                     </span>
                     <button 
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); videoInputRef.current?.click(); }}
+                      onClick={(e) => { e.stopPropagation(); openVideoPicker(); }}
                       className="absolute top-2.5 right-2.5 z-40 px-3 py-1 bg-cyan-500/90 hover:bg-cyan-400 text-white rounded-full text-[11px] font-bold shadow-lg shadow-cyan-500/20 transition-all cursor-pointer flex items-center gap-1"
                     >
                       <Video className="w-3 h-3" />
@@ -5879,7 +5901,7 @@ export default function App() {
                                       type="button"
                                       onClick={() => {
                                         setIsFullscreenMenuOpen(false);
-                                        videoInputRef.current?.click();
+                                        openVideoPicker();
                                       }}
                                       className="flex flex-col items-center gap-1.5 group cursor-pointer"
                                     >
@@ -9102,6 +9124,16 @@ export default function App() {
       )}
 
       <OfflineIndicator />
+      <VideoLibraryModal
+        isOpen={isVideoLibraryOpen}
+        onClose={() => setIsVideoLibraryOpen(false)}
+        onScanVideos={() => NativeFullscreen.scanVideos()}
+        onSelectVideo={handleSelectDeviceVideo}
+        onBrowseFile={() => {
+          setIsVideoLibraryOpen(false);
+          videoInputRef.current?.click();
+        }}
+      />
       <AppNotifyHost />
     </div>
   );
