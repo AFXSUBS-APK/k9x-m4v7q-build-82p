@@ -1657,9 +1657,6 @@ export default function App() {
   const [styleApplyFeedbackId, setStyleApplyFeedbackId] = useState<string | null>(null);
   const [isAegisubGridMode, setIsAegisubGridMode] = useState(false); // Default to false so Cards is always selected by default
   const [showAegisubWaveform, setShowAegisubWaveform] = useState(false);
-  const [isDraggingPos, setIsDraggingPos] = useState(false);
-  const [ballX, setBallX] = useState(1280 / 2);
-  const [ballY, setBallY] = useState(720 - 40);
   const [isTextSizeModalOpen, setIsTextSizeModalOpen] = useState(false);
 
   const [globalPresets, setGlobalPresets] = useState<{ styles: ASSStyle[], lines: Subtitle[] } | null>(null);
@@ -2256,86 +2253,6 @@ export default function App() {
   // Raw Editor State
   const [projectToEditRaw, setProjectToEditRaw] = useState<string | null>(null);
   const [rawProjectEditorContent, setRawProjectEditorContent] = useState('');
-
-  const isDraggingRef = useRef(false);
-  const dragBoxRef = useRef<HTMLDivElement>(null);
-
-  const handleBallMove = useCallback((clientX: number, clientY: number) => {
-    if (!dragBoxRef.current || editingIndex === null) return;
-    const rect = dragBoxRef.current.getBoundingClientRect();
-    
-    let relativeX = (clientX - rect.left) / rect.width;
-    let relativeY = (clientY - rect.top) / rect.height;
-
-    relativeX = Math.max(0, Math.min(1, relativeX));
-    relativeY = Math.max(0, Math.min(1, relativeY));
-
-    const actualX = relativeX * playResX;
-    const actualY = relativeY * playResY;
-
-    setBallX(actualX);
-    setBallY(actualY);
-
-    const sub = subtitles[editingIndex];
-    const newText = updatePosInText(sub.text, actualX, actualY);
-    updateSubtitle(editingIndex, { text: newText }, false);
-  }, [editingIndex, playResX, playResY, subtitles]);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    isDraggingRef.current = true;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    handleBallMove(e.clientX, e.clientY);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current) return;
-    e.preventDefault();
-    handleBallMove(e.clientX, e.clientY);
-  };
-
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current) return;
-    isDraggingRef.current = false;
-    e.currentTarget.releasePointerCapture(e.pointerId);
-    pushToHistory(subtitles);
-  };
-
-  // Synchronize ball position with current selected subtitle text / style alignment
-  useEffect(() => {
-    if (editingIndex !== null && subtitles[editingIndex]) {
-      const sub = subtitles[editingIndex];
-      const parsed = parseASSTags(sub.text, wrapStyle);
-      if (parsed.styles?.position) {
-        setBallX(parsed.styles.position.x);
-        setBallY(parsed.styles.position.y);
-      } else {
-        const style = assStylesList.find(s => s.name === sub.style);
-        const alignment = style?.alignment ?? 2;
-        const marginL = sub.marginL || style?.marginL || 10;
-        const marginR = sub.marginR || style?.marginR || 10;
-        const marginV = sub.marginV || style?.marginV || 10;
-
-        let defaultX = playResX / 2;
-        let defaultY = playResY - marginV;
-
-        if ([1, 4, 7].includes(alignment)) {
-          defaultX = marginL;
-        } else if ([3, 6, 9].includes(alignment)) {
-          defaultX = playResX - marginR;
-        }
-
-        if ([7, 8, 9].includes(alignment)) {
-          defaultY = marginV;
-        } else if ([4, 5, 6].includes(alignment)) {
-          defaultY = playResY / 2;
-        }
-
-        setBallX(defaultX);
-        setBallY(defaultY);
-      }
-    }
-  }, [editingIndex, playResX, playResY, assStylesList, wrapStyle]);
 
   // --- Refs ---
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -5466,7 +5383,6 @@ export default function App() {
             return (
               <>
               <div 
-                data-dragging={isDraggingPos ? 'true' : undefined}
                 className="subtitle-preview-canvas relative z-10 flex items-center justify-center transition-transform duration-300 origin-center overflow-hidden shrink-0"
                 style={wrapperStyle}
               >
@@ -6683,68 +6599,6 @@ export default function App() {
           </div>
         )}
 
-        {/* DRAG POSITION CONTROLLER WINDOW */}
-        {isDraggingPos && editingIndex !== null && (
-          <div className="w-full px-4 mt-2">
-            <div className="afx-studio-card afx-studio-card-cyan p-4 max-w-sm mx-auto flex flex-col items-center gap-3">
-              <div className="flex items-center justify-between w-full">
-                <span className="text-xs font-semibold text-cyan-300">Drag Subtitle Position</span>
-                <button 
-                  onClick={() => setIsDraggingPos(false)} 
-                  className="text-[#98a2b3] hover:text-white p-1.5 hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              
-              <div 
-                ref={dragBoxRef}
-                className="relative bg-black/60 border border-white/[0.1] rounded-xl overflow-hidden cursor-crosshair touch-none select-none"
-                style={{
-                  width: '280px',
-                  height: `${280 * (playResY / playResX)}px`,
-                }}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-              >
-                {/* Visual Grid Lines inside mini-preview */}
-                <div className="absolute inset-0 grid grid-cols-4 grid-rows-4 opacity-[0.05] pointer-events-none">
-                  <div className="border-r border-b border-white" />
-                  <div className="border-r border-b border-white" />
-                  <div className="border-r border-b border-white" />
-                  <div className="border-b border-white" />
-                  <div className="border-r border-b border-white" />
-                  <div className="border-r border-b border-white" />
-                  <div className="border-r border-b border-white" />
-                  <div className="border-b border-white" />
-                  <div className="border-r border-b border-white" />
-                  <div className="border-r border-b border-white" />
-                  <div className="border-r border-b border-white" />
-                  <div className="border-b border-white" />
-                  <div className="border-r border-white" />
-                  <div className="border-r border-white" />
-                  <div className="border-r border-white" />
-                </div>
-
-                {/* The ball / handle */}
-                <div 
-                  className="absolute w-5 h-5 bg-gradient-to-r from-cyan-400 to-cyan-500 rounded-full border-2 border-white shadow-[0_0_12px_rgba(6,182,212,0.8)] -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-all duration-75"
-                  style={{
-                    left: `${(ballX / playResX) * 100}%`,
-                    top: `${(ballY / playResY) * 100}%`,
-                  }}
-                />
-              </div>
-
-              <div className="flex justify-between w-full items-center text-[11px] font-mono tabular-nums text-[#8b95a7] px-1 select-none">
-                <span>X: <span className="text-cyan-300 font-semibold">{Math.round(ballX)}</span> / {playResX}px</span>
-                <span>Y: <span className="text-cyan-300 font-semibold">{Math.round(ballY)}</span> / {playResY}px</span>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* INLINE SUBTITLE SIZE CONTROLLER WINDOW */}
         <TextSizeModal
           isOpen={isTextSizeModalOpen}
@@ -7024,37 +6878,6 @@ export default function App() {
                 >
                   <Type className="w-4 h-4 text-cyan-400" />
                   <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Text Size</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    let targetIdx = editingIndex;
-                    if (targetIdx === null) {
-                      if (subtitles.length > 0) {
-                        const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
-                        targetIdx = activeSubIdx !== -1 ? activeSubIdx : 0;
-                        setEditingIndex(targetIdx);
-                        const targetSub = subtitles[targetIdx];
-                        if (targetSub) stableSeek(targetSub.start);
-                      } else {
-                        appToast("Subtitle list khali hai! Pehle kripya subtitle add karein.", "warning");
-                        return;
-                      }
-                    }
-                    setIsDraggingPos(prev => !prev);
-                  }}
-                  className={cn(
-                    "min-w-[54px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
-                    subtitles.length === 0
-                      ? "opacity-45 cursor-not-allowed bg-white/[0.03] border-white/[0.06] text-zinc-500"
-                      : isDraggingPos
-                        ? "bg-cyan-500/25 border-cyan-400/60 text-cyan-200"
-                        : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
-                  )}
-                >
-                  <Move className="w-4 h-4 text-cyan-400" />
-                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Drag Pos</span>
                 </button>
 
                 <button
@@ -8459,7 +8282,7 @@ export default function App() {
 
       {/* Editor Overlay */}
       <AnimatePresence>
-        {editingIndex !== null && showTextEditor && !isDraggingPos && subtitles[editingIndex] && (
+        {editingIndex !== null && showTextEditor && subtitles[editingIndex] && (
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
