@@ -5232,14 +5232,6 @@ export default function App() {
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => setIsSidebarOpen(true)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer shrink-0"
-                title="Open Menu"
-              >
-                <Menu className="w-4 h-4" />
-              </button>
               <span className="text-xs sm:text-sm font-bold text-white truncate">
                 {projects.find(p => p.id === activeProjectId)?.name || videoFileName || 'AFXSUBS Studio'}
               </span>
@@ -6807,6 +6799,16 @@ export default function App() {
           <div className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 overflow-x-auto touch-pan-x scrollbar-none border-b border-white/[0.06]">
             {editorToolTab === 'edit' && (
               <>
+                <button
+                  type="button"
+                  onClick={() => setIsSidebarOpen(true)}
+                  className="min-w-[52px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+                  title="Open Menu"
+                >
+                  <Menu className="w-4 h-4" />
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Menu</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={addSubtitle}
