@@ -43,21 +43,19 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    const cleanUser = sanitizeUsername(username);
-    if (!cleanUser || cleanUser.length < 3) {
-      setErrorMessage("Username kam se kam 3 characters ka hona chahiye (letters, numbers ya _).");
-      return;
-    }
-
-    if (!password || password.length < 4) {
-      setErrorMessage("Password kam se kam 4 characters ka hona chahiye!");
-      return;
-    }
-
     if (mode === 'register') {
+      const cleanUser = sanitizeUsername(username);
+      if (!cleanUser || cleanUser.length < 3) {
+        setErrorMessage("Username kam se kam 3 characters ka hona chahiye (letters, numbers ya _).");
+        return;
+      }
       const cleanContact = contact.trim();
       if (!cleanContact || cleanContact.length < 5) {
         setErrorMessage("Kripya apna Gmail ya Mobile Number enter karein!");
+        return;
+      }
+      if (!password || password.length < 4) {
+        setErrorMessage("Password kam se kam 4 characters ka hona chahiye!");
         return;
       }
       if (password !== confirmPassword) {
@@ -67,7 +65,7 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
 
       setLoading(true);
       try {
-        const res = await registerAccount(cleanUser, password, cleanContact);
+        const res = await registerAccount(username.trim(), password, cleanContact);
         if (res.success && res.user) {
           setSuccessMessage(res.message);
           setTimeout(() => {
@@ -82,10 +80,20 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
         setLoading(false);
       }
     } else {
-      // Login
+      // Login with Username, Gmail, or Mobile Number
+      const cleanId = username.trim();
+      if (!cleanId) {
+        setErrorMessage("Kripya apna Username, Gmail ya Mobile Number enter karein!");
+        return;
+      }
+      if (!password || password.length < 4) {
+        setErrorMessage("Password kam se kam 4 characters ka hona chahiye!");
+        return;
+      }
+
       setLoading(true);
       try {
-        const res = await loginAccount(cleanUser, password);
+        const res = await loginAccount(cleanId, password);
         if (res.success && res.user) {
           setSuccessMessage(res.message);
           setTimeout(() => {
@@ -146,7 +154,7 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
             SEROXSUB Account
           </h2>
           <p className="text-xs text-zinc-400 mt-1 font-medium">
-            Bina Gmail ke apna Username & Password banayein
+            Username, Gmail ya Mobile Number se login karein
           </p>
         </div>
 
@@ -217,10 +225,10 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          {/* Username Input */}
+          {/* Username / Gmail / Mobile Input */}
           <div>
             <label className="block text-[11px] font-bold text-zinc-300 uppercase tracking-wider mb-1.5">
-              Username
+              {mode === 'login' ? 'Username / Gmail / Mobile Number' : 'Username'}
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
@@ -229,15 +237,24 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
               <input
                 type="text"
                 value={username}
-                onChange={e => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                placeholder="Jaise: rahul123, sub_master"
+                onChange={e =>
+                  setUsername(
+                    mode === 'register'
+                      ? e.target.value.replace(/[^a-zA-Z0-9_]/g, '')
+                      : e.target.value
+                  )
+                }
+                placeholder={mode === 'login' ? 'Username, name@gmail.com ya 9876543210' : 'Jaise: SOLO, Rahul_123'}
                 className="w-full bg-[#121624] border border-white/10 rounded-xl pl-10 pr-3 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500 transition-colors"
-                autoCapitalize="none"
                 autoComplete="username"
                 required
               />
             </div>
-            <p className="text-[10px] text-zinc-500 mt-1">Sirf letters, numbers aur _ allow hain</p>
+            <p className="text-[10px] text-zinc-500 mt-1">
+              {mode === 'login'
+                ? 'Username (CAPS/small), Gmail ya Mobile Number teeno chalenge'
+                : 'Capital/Small letters, numbers aur _ allow hain'}
+            </p>
           </div>
 
           {/* Gmail / Mobile Number (Only in Register mode) */}

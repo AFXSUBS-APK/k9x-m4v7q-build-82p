@@ -57,6 +57,21 @@ export function sanitizeUsername(raw: string): string {
   return raw.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
 }
 
+export function sanitizeDisplayUsername(raw: string): string {
+  return raw.trim().replace(/[^a-zA-Z0-9_]/g, '');
+}
+
+export function normalizeContactKey(rawContact: string): string {
+  const trimmed = (rawContact || '').trim().toLowerCase();
+  if (!trimmed) return '';
+  if (trimmed.includes('@')) {
+    const cleanedEmail = trimmed.replace(/\s+/g, '');
+    return /^[a-z0-9_\-.@]+$/.test(cleanedEmail) ? cleanedEmail : '';
+  }
+  const digits = trimmed.replace(/\D/g, '');
+  return digits.length >= 6 ? digits : '';
+}
+
 const STORAGE_KEY = 'afx_active_custom_user';
 
 export function getStoredUser(): UserAccount | null {
@@ -94,12 +109,13 @@ export async function registerAccount(
   }
 
   const contact = (rawContact || '').trim();
+  const displayUsername = sanitizeDisplayUsername(rawUsername) || username;
   const passwordHash = await hashPassword(rawPassword);
   const nowIso = new Date().toISOString();
   const resolvedPlan = isOwnerEmail(contact) ? 'ULTRA' : 'FREE';
   const newUser: UserAccount = {
     username,
-    displayName: username,
+    displayName: displayUsername,
     contact,
     passwordHash,
     plan: resolvedPlan,
@@ -113,12 +129,19 @@ export async function registerAccount(
     if (existingSnap.exists()) {
       return { 
         success: false, 
-        message: `Username "${username}" pehle se maujood hai! Kripya koi doosra username chunein ya Login karein.` 
+        message: `Username "${displayUsername}" pehle se maujood hai! Kripya koi doosra username chunein ya Login karein.` 
       };
     }
 
     if (!isWriteQuotaExceeded()) {
       await withTimeout(setDoc(userRef, newUser), 4500);
+      const contactKey = normalizeContactKey(contact);
+      if (contactKey && contactKey !== username) {
+        void withTimeout(
+          setDoc(doc(db, 'sub_accounts', contactKey), { username: contactKey, linkedUsername: username }),
+          3500
+        ).catch(() => {});
+      }
     }
 
     saveLocalAccount(newUser);
@@ -162,33 +185,64 @@ export async function registerAccount(
 }
 
 /**
- * Login using Username and Password (Bina Gmail ke)
+ * Login using Username, Gmail, or Mobile Number + Password
  */
 export async function loginAccount(
-  rawUsername: string,
+  rawIdentifier: string,
   rawPassword: string
 ): Promise<{ success: boolean; message: string; user?: UserAccount }> {
-  const username = sanitizeUsername(rawUsername);
-  if (!username) {
-    return { success: false, message: 'Kripya apna Username enter karein!' };
+  const trimmedId = (rawIdentifier || '').trim();
+  const username = sanitizeUsername(trimmedId);
+  const contactKey = normalizeContactKey(trimmedId);
+  if (!trimmedId || (!username && !contactKey)) {
+    return { success: false, message: 'Kripya apna Username, Gmail ya Mobile Number enter karein!' };
   }
   if (!rawPassword) {
     return { success: false, message: 'Kripya apna Password enter karein!' };
   }
 
-  try {
-    const userRef = doc(db, 'sub_accounts', username);
-    const snap = await withTimeout(getDoc(userRef), 4000);
+  const findInLocalMap = (): UserAccount | undefined => {
+    const map = getLocalAccountsMap();
+    if (username && map[username]) return map[username];
+    const lower = trimmedId.toLowerCase();
+    return Object.values(map).find((acc) => {
+      const c = (acc.contact || '').trim().toLowerCase();
+      if (!c) return false;
+      if (c === lower) return true;
+      return Boolean(contactKey && normalizeContactKey(c) === contactKey);
+    });
+  };
 
-    let data: UserAccount | undefined = snap.exists() ? (snap.data() as UserAccount) : undefined;
+  try {
+    let resolvedUsername = username;
+    let data: UserAccount | undefined;
+
+    // 1) Try direct contact lookup first if input looks like Gmail or Mobile Number
+    if (contactKey && (trimmedId.includes('@') || /^\+?[0-9\s-]{6,}$/.test(trimmedId))) {
+      const ptrSnap = await withTimeout(getDoc(doc(db, 'sub_accounts', contactKey)), 4000).catch(() => null);
+      if (ptrSnap && ptrSnap.exists()) {
+        const ptrData = ptrSnap.data() as any;
+        if (ptrData?.linkedUsername) {
+          resolvedUsername = ptrData.linkedUsername;
+        }
+      }
+    }
+
+    // 2) Fetch main account doc by resolvedUsername
+    const userRef = resolvedUsername ? doc(db, 'sub_accounts', resolvedUsername) : null;
+    const snap = userRef ? await withTimeout(getDoc(userRef), 4000) : null;
+    data = snap && snap.exists() ? (snap.data() as UserAccount) : undefined;
+
+    // 3) Fallback to local cache
     if (!data) {
-      data = getLocalAccountsMap()[username];
+      data = findInLocalMap();
+      if (data) resolvedUsername = data.username;
     }
 
     if (!data) {
       return { 
         success: false, 
-        message: `Username "${username}" nahi mila! Kripya spelling check karein ya "Naya Account / Register" par click karein.` 
+        message: `"${trimmedId}" se koi account nahi mila! Kripya check karein ya "Naya Account / Register" par click karein.` 
       };
     }
 
@@ -207,11 +261,18 @@ export async function loginAccount(
       lastLoginAt: nowIso
     };
 
-    // Update lastLoginAt in background (skip when quota exceeded)
-    if (snap.exists() && !isWriteQuotaExceeded()) {
+    // Update lastLoginAt & ensure contact pointer exists in background
+    if (snap && snap.exists() && userRef && !isWriteQuotaExceeded()) {
       withTimeout(updateDoc(userRef, { lastLoginAt: nowIso }), 3500).catch((err) => {
-        handleFirestoreError(err, OperationType.UPDATE, `sub_accounts/${username}`);
+        handleFirestoreError(err, OperationType.UPDATE, `sub_accounts/${resolvedUsername}`);
       });
+      const userContactKey = normalizeContactKey(data.contact || '');
+      if (userContactKey && userContactKey !== data.username) {
+        void withTimeout(
+          setDoc(doc(db, 'sub_accounts', userContactKey), { username: userContactKey, linkedUsername: data.username }),
+          3500
+        ).catch(() => {});
+      }
     }
 
     saveLocalAccount(updatedUser);
@@ -223,7 +284,7 @@ export async function loginAccount(
       user: updatedUser 
     };
   } catch (err: any) {
-    const localUser = getLocalAccountsMap()[username];
+    const localUser = findInLocalMap();
     if (localUser) {
       const incomingHash = await hashPassword(rawPassword);
       if (localUser.passwordHash !== incomingHash) {
