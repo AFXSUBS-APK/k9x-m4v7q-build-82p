@@ -154,6 +154,8 @@ interface DualLanguageCompareViewProps {
   onCloseControls?: () => void;
   scrollAnchorIdx?: number | null;
   onVisibleIndexChange?: (idx: number) => void;
+  autoFollowActiveLine?: boolean;
+  isPlaying?: boolean;
 }
 
 interface TrackMatchEntry {
@@ -714,6 +716,8 @@ export const DualLanguageCompareView = memo(({
   onCloseControls,
   scrollAnchorIdx = null,
   onVisibleIndexChange,
+  autoFollowActiveLine = false,
+  isPlaying = false,
 }: DualLanguageCompareViewProps) => {
   const [filter, setFilter] = useState<CompareFilter>('all');
   const [preserveTags, setPreserveTags] = useState(true);
@@ -726,6 +730,29 @@ export const DualLanguageCompareView = memo(({
   const textareaMapRef = useRef<Map<number, HTMLTextAreaElement>>(new Map());
   const dualListRef = useRef<HTMLDivElement>(null);
   const didInitialScrollRef = useRef(false);
+  const lastFollowedIdxRef = useRef<number>(-1);
+
+  const activePlayingIdx = useMemo(
+    () => subtitles.findIndex((s) => smoothTime >= s.start && smoothTime <= s.end),
+    [subtitles, smoothTime]
+  );
+
+  useEffect(() => {
+    if (!autoFollowActiveLine || activePlayingIdx < 0) return;
+    if (!isPlaying && lastFollowedIdxRef.current === activePlayingIdx) return;
+    if (lastFollowedIdxRef.current === activePlayingIdx) return;
+    lastFollowedIdxRef.current = activePlayingIdx;
+    const container = dualListRef.current;
+    if (!container) return;
+    const rowEl = container.querySelector(`[data-sub-idx="${activePlayingIdx}"]`) as HTMLElement | null;
+    if (rowEl) {
+      const targetTop = Math.max(
+        0,
+        (rowEl.offsetTop - container.offsetTop) - (container.clientHeight / 2) + (rowEl.offsetHeight / 2)
+      );
+      container.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }
+  }, [autoFollowActiveLine, activePlayingIdx, isPlaying]);
 
   const registerTextarea = useCallback((idx: number, el: HTMLTextAreaElement | null) => {
     if (el) {

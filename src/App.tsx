@@ -2356,6 +2356,18 @@ export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollAnchorIdx, setScrollAnchorIdx] = useState<number | null>(null);
+  const [autoFollowActiveLine, setAutoFollowActiveLine] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('afx_auto_follow_active_line') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const lastFollowedCardIdxRef = useRef<number>(-1);
+  const activePlayingCardIdx = useMemo(
+    () => subtitles.findIndex((s) => smoothTime >= s.start && smoothTime <= s.end),
+    [subtitles, smoothTime]
+  );
   const currentViewSubMode = isTimelineMode
     ? 'timeline'
     : dualPaneMode
@@ -2394,6 +2406,23 @@ export default function App() {
     }
     return editingIndex;
   }, [editingIndex]);
+
+  useEffect(() => {
+    if (currentViewSubMode !== 'cards' || !autoFollowActiveLine || activePlayingCardIdx < 0) return;
+    if (!isPlaying && lastFollowedCardIdxRef.current === activePlayingCardIdx) return;
+    if (lastFollowedCardIdxRef.current === activePlayingCardIdx) return;
+    lastFollowedCardIdxRef.current = activePlayingCardIdx;
+    const container = listRef.current;
+    if (!container) return;
+    const rowEl = container.querySelector(`[data-sub-idx="${activePlayingCardIdx}"]`) as HTMLElement | null;
+    if (rowEl) {
+      const targetTop = Math.max(
+        0,
+        (rowEl.offsetTop - container.offsetTop) - (container.clientHeight / 2) + (rowEl.offsetHeight / 2)
+      );
+      container.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }
+  }, [currentViewSubMode, autoFollowActiveLine, activePlayingCardIdx, isPlaying]);
 
   useEffect(() => {
     const prevMode = prevViewSubModeRef.current;
@@ -6812,6 +6841,34 @@ export default function App() {
                   <Search className="w-4 h-4" />
                   <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Find</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoFollowActiveLine((prev) => {
+                      const next = !prev;
+                      try {
+                        localStorage.setItem('afx_auto_follow_active_line', next ? '1' : '0');
+                      } catch {}
+                      if (next) {
+                        lastFollowedCardIdxRef.current = -1;
+                        appToast('Auto-Follow ON: Video ke sath active line auto-scroll hogi.', 'info');
+                      } else {
+                        appToast('Auto-Follow OFF', 'info');
+                      }
+                      return next;
+                    });
+                  }}
+                  className={cn(
+                    "min-w-[54px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer",
+                    autoFollowActiveLine
+                      ? "bg-emerald-500/20 border-emerald-400/55 text-emerald-300"
+                      : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
+                  )}
+                >
+                  <Crosshair className="w-4 h-4" />
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Follow</span>
+                </button>
               </>
             )}
 
@@ -7274,6 +7331,8 @@ export default function App() {
               onCloseControls={() => setIsDualCompareOptionsOpen(false)}
               scrollAnchorIdx={scrollAnchorIdx}
               onVisibleIndexChange={setScrollAnchorIdx}
+              autoFollowActiveLine={autoFollowActiveLine}
+              isPlaying={isPlaying}
             />
           ) : isAegisubGridMode ? (
             /* COMPACT EXCEL LAYOUT AEGISUB GRID */
@@ -7289,6 +7348,8 @@ export default function App() {
               onUpdateGender={stableUpdateGender}
               scrollAnchorIdx={scrollAnchorIdx}
               onVisibleIndexChange={setScrollAnchorIdx}
+              autoFollowActiveLine={autoFollowActiveLine}
+              isPlaying={isPlaying}
             />
           ) : (
             /* STANDARD COMFORTABLE SELECTION CARDS */

@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useRef, useCallback } from 'react';
+import React, { memo, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Subtitle, formatTime } from '../lib/subtitleUtils';
 import { AlertTriangle, Clock, Play, FileSpreadsheet } from 'lucide-react';
 
@@ -14,6 +14,8 @@ interface AegisubSpreadsheetGridProps {
   onUpdateGender?: (idx: number, gender: 'male' | 'female' | 'other') => void;
   scrollAnchorIdx?: number | null;
   onVisibleIndexChange?: (idx: number) => void;
+  autoFollowActiveLine?: boolean;
+  isPlaying?: boolean;
 }
 
 export const AegisubSpreadsheetGrid = memo(({
@@ -27,11 +29,36 @@ export const AegisubSpreadsheetGrid = memo(({
   searchQuery,
   onUpdateGender,
   scrollAnchorIdx = null,
-  onVisibleIndexChange
+  onVisibleIndexChange,
+  autoFollowActiveLine = false,
+  isPlaying = false
 }: AegisubSpreadsheetGridProps) => {
 
   const gridBodyRef = useRef<HTMLDivElement>(null);
   const didInitialScrollRef = useRef(false);
+  const lastFollowedIdxRef = useRef<number>(-1);
+
+  const activePlayingIdx = useMemo(
+    () => subtitles.findIndex((s) => smoothTime >= s.start && smoothTime <= s.end),
+    [subtitles, smoothTime]
+  );
+
+  useEffect(() => {
+    if (!autoFollowActiveLine || activePlayingIdx < 0) return;
+    if (!isPlaying && lastFollowedIdxRef.current === activePlayingIdx) return;
+    if (lastFollowedIdxRef.current === activePlayingIdx) return;
+    lastFollowedIdxRef.current = activePlayingIdx;
+    const container = gridBodyRef.current;
+    if (!container) return;
+    const rowEl = container.querySelector(`[data-sub-idx="${activePlayingIdx}"]`) as HTMLElement | null;
+    if (rowEl) {
+      const targetTop = Math.max(
+        0,
+        (rowEl.offsetTop - container.offsetTop) - (container.clientHeight / 2) + (rowEl.offsetHeight / 2)
+      );
+      container.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }
+  }, [autoFollowActiveLine, activePlayingIdx, isPlaying]);
 
   useEffect(() => {
     if (didInitialScrollRef.current) return;
