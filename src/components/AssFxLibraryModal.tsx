@@ -79,7 +79,7 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
   const [isPlayingPreview, setIsPlayingPreview] = useState(true);
   const [previewProgressMs, setPreviewProgressMs] = useState(0);
   const [showRawTagPreview, setShowRawTagPreview] = useState(false);
-  const [showFxSettings, setShowFxSettings] = useState(true);
+  const [showFxSettings, setShowFxSettings] = useState(false);
 
   const effectiveIdx =
     selectedIndex !== null && subtitles[selectedIndex]
@@ -226,26 +226,26 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
       className="fixed inset-x-0 bottom-0 z-[135] flex justify-center pointer-events-none"
     >
       <div
-        className="pointer-events-auto w-full sm:max-w-2xl max-h-[58dvh] sm:max-h-[56dvh] bg-[#090d14]/98 backdrop-blur-xl border-t sm:border border-white/12 rounded-t-3xl sm:rounded-3xl sm:mb-3 shadow-[0_-18px_50px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col"
+        className="pointer-events-auto w-full sm:max-w-2xl max-h-[54dvh] sm:max-h-[52dvh] bg-[#090d14]/98 backdrop-blur-xl border-t sm:border border-white/10 rounded-t-2xl sm:rounded-2xl sm:mb-3 shadow-[0_-16px_44px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* App Top Bar */}
-        <div className="px-3.5 py-2.5 bg-[#0c111b] border-b border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
+        {/* Slim App Top Bar */}
+        <div className="px-3 py-2 bg-[#0c111b] border-b border-white/[0.06] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-zinc-200 shrink-0 cursor-pointer"
+              className="w-7 h-7 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-zinc-200 shrink-0 cursor-pointer"
               aria-label="Back"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-3.5 h-3.5" />
             </button>
             <div className="min-w-0">
-              <h2 className="text-xs sm:text-sm font-bold text-white truncate flex items-center gap-1.5">
-                <Wand2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <h2 className="text-xs font-bold text-white truncate flex items-center gap-1.5 leading-tight">
+                <Wand2 className="w-3 h-3 text-cyan-400 shrink-0" />
                 <span>Animation &amp; Karaoke FX</span>
               </h2>
-              <p className="text-[10px] text-cyan-300/85 truncate">
+              <p className="text-[9.5px] text-cyan-300/80 truncate leading-tight">
                 {selectedPreset.name}
                 {targetSubtitle && effectiveIdx !== null ? ` • Line #${effectiveIdx + 1}` : ''}
               </p>
@@ -257,44 +257,44 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
               type="button"
               onClick={() => setShowFxSettings((s) => !s)}
               className={cn(
-                'h-8 px-2.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors',
+                'h-7 px-2 rounded-lg border text-[10.5px] font-semibold flex items-center gap-1 cursor-pointer transition-colors',
                 showFxSettings
                   ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
                   : 'bg-white/[0.05] border-white/10 text-zinc-300'
               )}
-              title="Toggle Speed & Color Options"
+              title="Speed, Color & Target"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <SlidersHorizontal className="w-3 h-3" />
               <span>Options</span>
             </button>
             <button
               type="button"
               onClick={() => setShowRawTagPreview((v) => !v)}
               className={cn(
-                'w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors',
+                'w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer transition-colors',
                 showRawTagPreview
                   ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
                   : 'bg-white/[0.05] border-white/10 text-zinc-400 hover:text-white'
               )}
               title="Show generated ASS tag"
             >
-              <Code2 className="w-3.5 h-3.5" />
+              <Code2 className="w-3 h-3" />
             </button>
           </div>
         </div>
 
-        {/* Slim Playback Scrubber driving the real main video screen above */}
-        <div className="px-3 py-1.5 bg-[#080b12] border-b border-white/[0.06] flex items-center gap-2 shrink-0">
+        {/* Slim Playback Scrubber */}
+        <div className="px-3 py-1 bg-[#080b12] border-b border-white/[0.05] flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setIsPlayingPreview((p) => !p)}
-            className="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/15 text-cyan-300 flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-6 h-6 rounded-full bg-white/[0.07] hover:bg-white/15 text-cyan-300 flex items-center justify-center shrink-0 cursor-pointer"
             title={isPlayingPreview ? 'Pause' : 'Play'}
           >
             {isPlayingPreview ? (
-              <Pause className="w-3.5 h-3.5" />
+              <Pause className="w-3 h-3" />
             ) : (
-              <Play className="w-3.5 h-3.5 fill-current" />
+              <Play className="w-3 h-3 fill-current" />
             )}
           </button>
           <button
@@ -303,10 +303,10 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
               setPreviewProgressMs(0);
               setIsPlayingPreview(true);
             }}
-            className="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/15 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-6 h-6 rounded-full bg-white/[0.07] hover:bg-white/15 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer"
             title="Replay"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3 h-3" />
           </button>
           <input
             type="range"
@@ -320,28 +320,28 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
             }}
             className="flex-1 accent-cyan-400 cursor-pointer h-1"
           />
-          <span className="font-mono text-[10px] tabular-nums text-zinc-400 shrink-0">
+          <span className="font-mono text-[9.5px] tabular-nums text-zinc-400 shrink-0">
             {formatTime(currentPreviewSec, 'ass')}
           </span>
         </div>
 
         {showRawTagPreview && (
-          <div className="px-3 py-1.5 bg-[#05080f] border-b border-white/[0.05] font-mono text-[10px] text-cyan-300/85 truncate shrink-0">
+          <div className="px-3 py-1 bg-[#05080f] border-b border-white/[0.05] font-mono text-[9.5px] text-cyan-300/85 truncate shrink-0">
             {previewSub.text}
           </div>
         )}
 
-        {/* Category Pills */}
-        <div className="px-3 py-2 bg-[#0a0f18] border-b border-white/[0.06] flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
+        {/* Slim Category Pills */}
+        <div className="px-3 py-1.5 bg-[#0a0f18] border-b border-white/[0.05] flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => setCategory(cat.id)}
               className={cn(
-                'px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer',
+                'px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer',
                 category === cat.id
-                  ? 'bg-cyan-500 text-slate-950 font-bold shadow-sm'
+                  ? 'bg-cyan-500 text-slate-950 font-bold'
                   : 'bg-white/[0.05] text-zinc-300 hover:bg-white/[0.1]'
               )}
             >
@@ -350,9 +350,9 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
           ))}
         </div>
 
-        {/* Presets Grid (Scrollable App Tiles) */}
-        <div className="flex-1 overflow-y-auto p-3 custom-scrollbar">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        {/* Compact Presets Grid */}
+        <div className="flex-1 overflow-y-auto p-2.5 custom-scrollbar">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
             {filteredPresets.map((preset) => {
               const isSelected = preset.id === selectedPreset.id;
               return (
@@ -367,34 +367,34 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
                     }
                   }}
                   className={cn(
-                    'text-left p-2.5 rounded-2xl border transition-all flex flex-col gap-1.5 cursor-pointer active:scale-[0.98]',
+                    'text-left p-2 rounded-xl border transition-all flex flex-col gap-1 cursor-pointer active:scale-[0.98]',
                     isSelected
-                      ? 'bg-cyan-500/[0.12] border-cyan-400/65 shadow-[0_0_0_1px_rgba(34,211,238,0.2)]'
+                      ? 'bg-cyan-500/[0.12] border-cyan-400/60'
                       : 'bg-[#0f1521] hover:bg-[#141c2c] border-white/[0.07]'
                   )}
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <div
-                      className={cn(
-                        'w-7 h-7 rounded-xl flex items-center justify-center shrink-0',
-                        isSelected
-                          ? 'bg-cyan-500/20 text-cyan-300'
-                          : 'bg-white/[0.05] text-zinc-400'
-                      )}
-                    >
-                      {getCategoryIcon(preset.category)}
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={cn(
+                          'w-5 h-5 rounded-md flex items-center justify-center shrink-0',
+                          isSelected
+                            ? 'bg-cyan-500/20 text-cyan-300'
+                            : 'bg-white/[0.05] text-zinc-400'
+                        )}
+                      >
+                        {getCategoryIcon(preset.category)}
+                      </span>
+                      <span className="text-[11px] font-bold text-white leading-tight truncate">
+                        {preset.name}
+                      </span>
                     </div>
                     {isSelected && (
-                      <span className="w-5 h-5 rounded-full bg-cyan-500 text-slate-950 flex items-center justify-center shrink-0">
-                        <Check className="w-3 h-3 stroke-[3]" />
-                      </span>
+                      <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0 stroke-[2.5]" />
                     )}
                   </div>
 
-                  <div className="text-xs font-bold text-white leading-tight truncate mt-0.5">
-                    {preset.name}
-                  </div>
-                  <p className="text-[10px] leading-snug text-zinc-400 line-clamp-2">
+                  <p className="text-[9.5px] leading-snug text-zinc-400 line-clamp-1">
                     {preset.shortDesc}
                   </p>
                 </button>
@@ -403,20 +403,20 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
           </div>
         </div>
 
-        {/* Compact Bottom Options & Apply Bar */}
-        <div className="bg-[#0c111b] border-t border-white/[0.08] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col gap-2.5 shrink-0">
+        {/* Slim Bottom Options & Apply Bar */}
+        <div className="bg-[#0c111b] border-t border-white/[0.07] px-3 pt-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] flex flex-col gap-2 shrink-0">
           {showFxSettings && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
               {/* Row 1: Speed + Color */}
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center bg-[#070a10] border border-white/[0.08] rounded-xl p-0.5">
+                <div className="flex items-center bg-[#070a10] border border-white/[0.08] rounded-lg p-0.5">
                   {SPEED_OPTIONS.map((opt) => (
                     <button
                       key={opt.label}
                       type="button"
                       onClick={() => setSpeedMultiplier(opt.value)}
                       className={cn(
-                        'px-2.5 py-1 rounded-lg text-[10.5px] font-semibold transition-colors cursor-pointer',
+                        'px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer',
                         speedMultiplier === opt.value
                           ? 'bg-white/14 text-white'
                           : 'text-zinc-400 hover:text-zinc-200'
@@ -427,16 +427,16 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   {FX_ACCENT_PALETTE.map((swatch) => (
                     <button
                       key={swatch.hex}
                       type="button"
                       onClick={() => setAccentHex(swatch.hex)}
                       className={cn(
-                        'w-6 h-6 rounded-full border transition-transform cursor-pointer',
+                        'w-5 h-5 rounded-full border transition-transform cursor-pointer',
                         accentHex.toLowerCase() === swatch.hex.toLowerCase()
-                          ? 'border-white scale-110 ring-2 ring-white/30'
+                          ? 'border-white scale-110 ring-1 ring-white/40'
                           : 'border-white/20'
                       )}
                       style={{ backgroundColor: swatch.hex }}
@@ -445,7 +445,7 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
                     />
                   ))}
                   <label
-                    className="w-6 h-6 rounded-full border border-white/20 bg-white/[0.06] flex items-center justify-center text-[11px] font-bold text-zinc-300 cursor-pointer overflow-hidden relative"
+                    className="w-5 h-5 rounded-full border border-white/20 bg-white/[0.06] flex items-center justify-center text-[10px] font-bold text-zinc-300 cursor-pointer overflow-hidden relative"
                     title="Custom color"
                   >
                     <span>+</span>
@@ -460,13 +460,13 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
               </div>
 
               {/* Row 2: Target Scope */}
-              <div className="grid grid-cols-3 bg-[#070a10] border border-white/[0.08] rounded-xl p-0.5 gap-0.5">
+              <div className="grid grid-cols-3 bg-[#070a10] border border-white/[0.08] rounded-lg p-0.5 gap-0.5">
                 <button
                   type="button"
                   disabled={!targetSubtitle}
                   onClick={() => setScope('selected')}
                   className={cn(
-                    'py-1.5 px-2 rounded-lg text-[10.5px] font-semibold transition-colors truncate disabled:opacity-35 cursor-pointer',
+                    'py-1 px-1.5 rounded-md text-[10px] font-semibold transition-colors truncate disabled:opacity-35 cursor-pointer',
                     scope === 'selected' ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-400'
                   )}
                 >
@@ -477,7 +477,7 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
                   disabled={!targetSubtitle}
                   onClick={() => setScope('same-style')}
                   className={cn(
-                    'py-1.5 px-2 rounded-lg text-[10.5px] font-semibold transition-colors truncate disabled:opacity-35 cursor-pointer',
+                    'py-1 px-1.5 rounded-md text-[10px] font-semibold transition-colors truncate disabled:opacity-35 cursor-pointer',
                     scope === 'same-style' ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-400'
                   )}
                 >
@@ -488,7 +488,7 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
                   disabled={subtitles.length === 0}
                   onClick={() => setScope('all')}
                   className={cn(
-                    'py-1.5 px-2 rounded-lg text-[10.5px] font-semibold transition-colors truncate disabled:opacity-35 cursor-pointer',
+                    'py-1 px-1.5 rounded-md text-[10px] font-semibold transition-colors truncate disabled:opacity-35 cursor-pointer',
                     scope === 'all' ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-400'
                   )}
                 >
@@ -498,7 +498,7 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
             </div>
           )}
 
-          {/* Action Buttons */}
+          {/* Slim Action Buttons */}
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -507,9 +507,9 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
                 onStripFx(scope);
                 onClose();
               }}
-              className="px-3.5 py-2.5 rounded-xl bg-rose-500/12 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-35 transition-colors shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-rose-500/12 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-[11px] font-semibold flex items-center gap-1 disabled:opacity-35 transition-colors shrink-0 cursor-pointer"
             >
-              <Eraser className="w-3.5 h-3.5" />
+              <Eraser className="w-3 h-3" />
               <span>Strip ({scopeCount})</span>
             </button>
 
@@ -520,9 +520,9 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
                 onApplyPreset(selectedPreset, scope, applyOptions);
                 onClose();
               }}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer shadow-lg shadow-cyan-500/20"
+              className="flex-1 py-1.5 px-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
             >
-              <Wand2 className="w-3.5 h-3.5" />
+              <Wand2 className="w-3 h-3" />
               <span>Apply to {scopeCount} {scopeCount === 1 ? 'Line' : 'Lines'}</span>
             </button>
           </div>
