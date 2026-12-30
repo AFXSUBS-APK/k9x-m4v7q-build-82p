@@ -171,7 +171,9 @@ import {
   setStoredUser, 
   saveProjectToCloud, 
   fetchUserProjectsFromCloud, 
-  deleteProjectFromCloud 
+  deleteProjectFromCloud,
+  saveCustomUserTelegramPrefs,
+  fetchCustomUserProfile
 } from './lib/userAccountAuth';
 import { UserAuthModal } from './components/UserAuthModal';
 import { TelegramSendModal, TelegramPrefs, getStoredTelegramPrefs, saveStoredTelegramPrefs, buildTelegramCaption } from './components/TelegramSendModal';
@@ -703,11 +705,39 @@ export default function App() {
     }
   }, []);
 
+  const hydrateCustomUserTelegramPrefs = useCallback((u: UserAccount | null | undefined) => {
+    const tp = u?.telegramPrefs;
+    if (!tp) return;
+    const localPrefs = getStoredTelegramPrefs();
+    const fmt = tp.format;
+    saveStoredTelegramPrefs({
+      botToken: typeof tp.botToken === 'string' && tp.botToken.trim() ? tp.botToken.trim() : localPrefs.botToken,
+      channelId: typeof tp.channelId === 'string' && tp.channelId.trim() ? tp.channelId.trim() : localPrefs.channelId,
+      format: fmt === 'ass' || fmt === 'srt' || fmt === 'vtt' || fmt === 'original' ? fmt : localPrefs.format,
+      captionTemplate: typeof tp.captionTemplate === 'string' && tp.captionTemplate ? tp.captionTemplate : localPrefs.captionTemplate
+    });
+  }, []);
+
   useEffect(() => {
-    if (customUser?.username) {
-      syncCloudProjects(customUser.username);
-    }
-  }, [customUser?.username, syncCloudProjects]);
+    if (!customUser?.username) return;
+    const uname = customUser.username;
+    syncCloudProjects(uname);
+    hydrateCustomUserTelegramPrefs(customUser);
+
+    // Fetch latest custom user profile (contact/plan/telegramPrefs) from Firestore
+    fetchCustomUserProfile(uname).then((fresh) => {
+      if (!fresh) return;
+      setCustomUser(fresh);
+      if (fresh.telegramPrefs) {
+        hydrateCustomUserTelegramPrefs(fresh);
+      } else {
+        const localPrefs = getStoredTelegramPrefs();
+        if (localPrefs.botToken || localPrefs.channelId || localPrefs.captionTemplate) {
+          void saveCustomUserTelegramPrefs(uname, localPrefs);
+        }
+      }
+    });
+  }, [customUser?.username, syncCloudProjects, hydrateCustomUserTelegramPrefs]);
 
   const handleCustomLogout = () => {
     setStoredUser(null);
@@ -8615,6 +8645,9 @@ export default function App() {
         }}
         onSendCurrentProject={sendCurrentProjectToTelegram}
         onPersistToCloud={async (prefs) => {
+          if (customUser?.username) {
+            await saveCustomUserTelegramPrefs(customUser.username, prefs);
+          }
           if (!firebaseUser || isWriteQuotaExceeded()) return;
           const privateRef = doc(db, 'users', firebaseUser.uid, 'private', 'telegram');
           await safeFirestoreWrite(
@@ -8941,6 +8974,7 @@ export default function App() {
         canClose={true}
         onClose={() => setIsUserAuthOpen(false)}
         onSuccess={(user) => {
+          hydrateCustomUserTelegramPrefs(user);
           setCustomUser(user);
           setIsUserAuthOpen(false);
         }}

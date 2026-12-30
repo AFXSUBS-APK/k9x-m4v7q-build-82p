@@ -3,6 +3,14 @@ import { db, OperationType, handleFirestoreError, withTimeout, isWriteQuotaExcee
 import { Project, Subtitle, ASSStyle } from './subtitleUtils';
 import { get, set as idbSet, del } from 'idb-keyval';
 
+export interface CustomUserTelegramPrefs {
+  botToken: string;
+  channelId: string;
+  format: 'original' | 'ass' | 'srt' | 'vtt';
+  captionTemplate: string;
+  updatedAt?: string;
+}
+
 export interface UserAccount {
   username: string; // e.g. "rahul123"
   displayName: string;
@@ -11,6 +19,7 @@ export interface UserAccount {
   plan: 'FREE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'ULTRA';
   createdAt: string;
   lastLoginAt: string;
+  telegramPrefs?: CustomUserTelegramPrefs;
 }
 
 const LOCAL_ACCOUNTS_KEY = 'afx_local_sub_accounts_v1';
@@ -343,5 +352,70 @@ export async function deleteProjectFromCloud(username: string, projectId: string
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `sub_accounts/${clean}/projects/${projectId}`);
     return false;
+  }
+}
+
+/**
+ * Save Telegram settings to Cloud Firestore for a custom username account
+ */
+export async function saveCustomUserTelegramPrefs(
+  username: string,
+  prefs: CustomUserTelegramPrefs
+): Promise<boolean> {
+  const clean = sanitizeUsername(username);
+  if (!clean) return false;
+
+  const cleanPrefs: CustomUserTelegramPrefs = {
+    botToken: (prefs.botToken || '').slice(0, 150),
+    channelId: (prefs.channelId || '').slice(0, 120),
+    format: prefs.format === 'ass' || prefs.format === 'srt' || prefs.format === 'vtt' || prefs.format === 'original' ? prefs.format : 'original',
+    captionTemplate: (prefs.captionTemplate || '').slice(0, 300),
+    updatedAt: new Date().toISOString()
+  };
+
+  // Update local cache immediately
+  const localMap = getLocalAccountsMap();
+  if (localMap[clean]) {
+    const updatedLocal = { ...localMap[clean], telegramPrefs: cleanPrefs };
+    saveLocalAccount(updatedLocal);
+  }
+  const active = getStoredUser();
+  if (active && active.username === clean) {
+    setStoredUser({ ...active, telegramPrefs: cleanPrefs });
+  }
+
+  if (isWriteQuotaExceeded()) return false;
+  try {
+    const userRef = doc(db, 'sub_accounts', clean);
+    await withTimeout(
+      setDoc(userRef, { username: clean, telegramPrefs: cleanPrefs }, { merge: true }),
+      4500
+    );
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `sub_accounts/${clean}`);
+    return false;
+  }
+}
+
+/**
+ * Fetch latest custom account document (contact, plan, telegramPrefs) from Cloud Firestore
+ */
+export async function fetchCustomUserProfile(username: string): Promise<UserAccount | null> {
+  const clean = sanitizeUsername(username);
+  if (!clean) return null;
+  try {
+    const userRef = doc(db, 'sub_accounts', clean);
+    const snap = await withTimeout(getDoc(userRef), 4000);
+    if (!snap.exists()) return null;
+    const data = snap.data() as UserAccount;
+    saveLocalAccount(data);
+    const active = getStoredUser();
+    if (active && active.username === clean) {
+      setStoredUser(data);
+    }
+    return data;
+  } catch {
+    return null;
   }
 }
