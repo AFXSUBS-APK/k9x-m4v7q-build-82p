@@ -2356,6 +2356,32 @@ export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollAnchorIdx, setScrollAnchorIdx] = useState<number | null>(null);
+  const pendingProjectResumeIdxRef = useRef<number | null>(null);
+  const cardScrollSaveTimerRef = useRef<number | null>(null);
+
+  const getSavedProjectLine = useCallback((projId: string): number | null => {
+    try {
+      const raw = localStorage.getItem('afx_last_line_by_project_v1');
+      if (!raw) return null;
+      const map = JSON.parse(raw);
+      const val = map?.[projId];
+      return typeof val === 'number' && Number.isFinite(val) && val >= 0 ? val : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const saveProjectLine = useCallback((projId: string, idx: number) => {
+    if (!projId || idx < 0 || !Number.isFinite(idx)) return;
+    try {
+      const raw = localStorage.getItem('afx_last_line_by_project_v1');
+      const map = raw ? JSON.parse(raw) : {};
+      map[projId] = idx;
+      localStorage.setItem('afx_last_line_by_project_v1', JSON.stringify(map));
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
   const [autoFollowActiveLine, setAutoFollowActiveLine] = useState<boolean>(() => {
     try {
       return localStorage.getItem('afx_auto_follow_active_line') === '1';
@@ -2406,6 +2432,30 @@ export default function App() {
     }
     return editingIndex;
   }, [editingIndex]);
+
+  useEffect(() => {
+    if (!activeProjectId) return;
+    const idxToSave = editingIndex ?? scrollAnchorIdx;
+    if (idxToSave !== null && idxToSave >= 0) {
+      saveProjectLine(activeProjectId, idxToSave);
+    }
+  }, [activeProjectId, editingIndex, scrollAnchorIdx, saveProjectLine]);
+
+  useEffect(() => {
+    if (currentView !== 'editor') return;
+    const resumeIdx = pendingProjectResumeIdxRef.current;
+    if (resumeIdx === null) return;
+    pendingProjectResumeIdxRef.current = null;
+    if (currentViewSubMode !== 'cards') return;
+    requestAnimationFrame(() => {
+      const container = listRef.current;
+      if (!container) return;
+      const rowEl = container.querySelector(`[data-sub-idx="${resumeIdx}"]`) as HTMLElement | null;
+      if (rowEl) {
+        container.scrollTop = Math.max(0, rowEl.offsetTop - container.offsetTop - 8);
+      }
+    });
+  }, [currentView, currentViewSubMode, subtitles.length]);
 
   useEffect(() => {
     if (currentViewSubMode !== 'cards' || !autoFollowActiveLine || activePlayingCardIdx < 0) return;
@@ -2867,6 +2917,20 @@ export default function App() {
         setSubtitles(openedSubs);
         setHistory([openedSubs]);
         setHistoryIndex(0);
+        const savedLine = getSavedProjectLine(id);
+        const clampedLine =
+          savedLine !== null && openedSubs.length > 0
+            ? Math.min(savedLine, openedSubs.length - 1)
+            : null;
+        if (clampedLine !== null) {
+          setScrollAnchorIdx(clampedLine);
+          setEditingIndex(clampedLine);
+          pendingProjectResumeIdxRef.current = clampedLine;
+        } else {
+          setScrollAnchorIdx(null);
+          setEditingIndex(null);
+          pendingProjectResumeIdxRef.current = null;
+        }
         setCurrentView('editor');
       } else {
         appToast('Project data not found.', 'error');
@@ -7353,7 +7417,35 @@ export default function App() {
             />
           ) : (
             /* STANDARD COMFORTABLE SELECTION CARDS */
-            <div ref={listRef} className="flex flex-col gap-1.5 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+            <div
+              ref={listRef}
+              onScroll={() => {
+                if (!activeProjectId) return;
+                if (cardScrollSaveTimerRef.current !== null) {
+                  window.clearTimeout(cardScrollSaveTimerRef.current);
+                }
+                cardScrollSaveTimerRef.current = window.setTimeout(() => {
+                  const container = listRef.current;
+                  if (!container) return;
+                  const threshold = container.scrollTop + container.offsetTop + 16;
+                  const rows = container.querySelectorAll<HTMLElement>('[data-sub-idx]');
+                  for (let i = 0; i < rows.length; i++) {
+                    const el = rows[i];
+                    if (el.offsetTop + el.offsetHeight > threshold) {
+                      const idxAttr = el.getAttribute('data-sub-idx');
+                      if (idxAttr !== null) {
+                        const parsed = parseInt(idxAttr, 10);
+                        if (!Number.isNaN(parsed)) {
+                          saveProjectLine(activeProjectId, parsed);
+                        }
+                      }
+                      break;
+                    }
+                  }
+                }, 250);
+              }}
+              className="flex flex-col gap-1.5 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar"
+            >
               {subtitles.length === 0 && (
                 <div className="py-20 flex flex-col items-center justify-center text-gray-600 gap-4">
                   <div className="w-16 h-16 rounded-full border-2 border-dashed border-white/10 flex items-center justify-center">
