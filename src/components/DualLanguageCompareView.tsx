@@ -152,6 +152,8 @@ interface DualLanguageCompareViewProps {
   onDismissNotice?: () => void;
   isControlsOpen?: boolean;
   onCloseControls?: () => void;
+  scrollAnchorIdx?: number | null;
+  onVisibleIndexChange?: (idx: number) => void;
 }
 
 interface TrackMatchEntry {
@@ -290,6 +292,7 @@ const CompareRow = memo(({
 
   return (
     <div
+      data-sub-idx={idx}
       onClick={() => {
         onSelect(idx);
         onSeek(sub.start);
@@ -709,6 +712,8 @@ export const DualLanguageCompareView = memo(({
   onDismissNotice,
   isControlsOpen = false,
   onCloseControls,
+  scrollAnchorIdx = null,
+  onVisibleIndexChange,
 }: DualLanguageCompareViewProps) => {
   const [filter, setFilter] = useState<CompareFilter>('all');
   const [preserveTags, setPreserveTags] = useState(true);
@@ -719,6 +724,8 @@ export const DualLanguageCompareView = memo(({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaMapRef = useRef<Map<number, HTMLTextAreaElement>>(new Map());
+  const dualListRef = useRef<HTMLDivElement>(null);
+  const didInitialScrollRef = useRef(false);
 
   const registerTextarea = useCallback((idx: number, el: HTMLTextAreaElement | null) => {
     if (el) {
@@ -800,6 +807,43 @@ export const DualLanguageCompareView = memo(({
       return true;
     });
   }, [rowModels, filter, searchQuery]);
+
+  useEffect(() => {
+    if (didInitialScrollRef.current) return;
+    const targetIdx = scrollAnchorIdx ?? editingIndex;
+    if (targetIdx === null || targetIdx === undefined) {
+      didInitialScrollRef.current = true;
+      return;
+    }
+    const raf = requestAnimationFrame(() => {
+      const container = dualListRef.current;
+      if (!container) return;
+      const rowEl = container.querySelector(`[data-sub-idx="${targetIdx}"]`) as HTMLElement | null;
+      if (rowEl) {
+        container.scrollTop = Math.max(0, rowEl.offsetTop - container.offsetTop - 8);
+      }
+      didInitialScrollRef.current = true;
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [scrollAnchorIdx, editingIndex, visibleRows.length]);
+
+  const handleDualScroll = useCallback(() => {
+    const container = dualListRef.current;
+    if (!container || !onVisibleIndexChange) return;
+    const threshold = container.scrollTop + container.offsetTop + 16;
+    const rows = container.querySelectorAll<HTMLElement>('[data-sub-idx]');
+    for (let i = 0; i < rows.length; i++) {
+      const el = rows[i];
+      if (el.offsetTop + el.offsetHeight > threshold) {
+        const idxAttr = el.getAttribute('data-sub-idx');
+        if (idxAttr !== null) {
+          const parsed = parseInt(idxAttr, 10);
+          if (!Number.isNaN(parsed)) onVisibleIndexChange(parsed);
+        }
+        break;
+      }
+    }
+  }, [onVisibleIndexChange]);
 
   const focusRow = useCallback((targetIdx: number) => {
     const targetSub = subtitles[targetIdx];
@@ -1188,7 +1232,11 @@ export const DualLanguageCompareView = memo(({
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-2 max-h-[620px] overflow-y-auto pr-1 custom-scrollbar">
+        <div
+          ref={dualListRef}
+          onScroll={handleDualScroll}
+          className="flex flex-col gap-2 max-h-[620px] overflow-y-auto pr-1 custom-scrollbar"
+        >
           {visibleRows.length === 0 ? (
             <div className="py-14 px-4 text-center flex flex-col items-center gap-2 afx-studio-panel">
               <p className="text-sm text-zinc-300 font-medium">Is filter mein koi line nahi mili</p>

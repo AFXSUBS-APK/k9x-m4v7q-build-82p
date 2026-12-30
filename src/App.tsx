@@ -317,6 +317,7 @@ const SubtitleRow = memo(({
   return (
     <motion.div 
       initial={false}
+      data-sub-idx={idx}
       className={cn(
         "group relative bg-[#0b0e14] rounded-[18px] p-3 sm:p-3.5 border transition-all duration-200 cursor-pointer flex flex-col gap-2 shadow-[0_6px_22px_rgba(0,0,0,0.28)]",
         isActive ? "border-cyan-400/50 bg-[#0d1522] shadow-[0_8px_28px_rgba(34,211,238,0.1)]" : "border-white/[0.07] hover:border-white/[0.14] hover:bg-[#0e121b]",
@@ -2352,6 +2353,55 @@ export default function App() {
   const videoInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const [scrollAnchorIdx, setScrollAnchorIdx] = useState<number | null>(null);
+  const prevDualModeRef = useRef(dualPaneMode);
+
+  const captureVisibleCardIndex = useCallback((): number | null => {
+    const container = listRef.current;
+    if (!container) return editingIndex;
+    const cTop = container.offsetTop;
+    const sTop = container.scrollTop;
+    const cHeight = container.clientHeight;
+    if (editingIndex !== null) {
+      const selectedEl = container.querySelector(`[data-sub-idx="${editingIndex}"]`) as HTMLElement | null;
+      if (selectedEl) {
+        const relTop = selectedEl.offsetTop - cTop;
+        if (relTop + selectedEl.offsetHeight > sTop && relTop < sTop + cHeight) {
+          return editingIndex;
+        }
+      }
+    }
+    const rows = container.querySelectorAll<HTMLElement>('[data-sub-idx]');
+    for (let i = 0; i < rows.length; i++) {
+      const el = rows[i];
+      if ((el.offsetTop - cTop) + el.offsetHeight > sTop + 16) {
+        const idxAttr = el.getAttribute('data-sub-idx');
+        if (idxAttr !== null) {
+          const parsed = parseInt(idxAttr, 10);
+          if (!Number.isNaN(parsed)) return parsed;
+        }
+        break;
+      }
+    }
+    return editingIndex;
+  }, [editingIndex]);
+
+  useEffect(() => {
+    const wasDual = prevDualModeRef.current;
+    prevDualModeRef.current = dualPaneMode;
+    if (wasDual && !dualPaneMode && !isTimelineMode && !isAegisubGridMode) {
+      const targetIdx = scrollAnchorIdx ?? editingIndex;
+      if (targetIdx === null || targetIdx === undefined) return;
+      requestAnimationFrame(() => {
+        const container = listRef.current;
+        if (!container) return;
+        const rowEl = container.querySelector(`[data-sub-idx="${targetIdx}"]`) as HTMLElement | null;
+        if (rowEl) {
+          container.scrollTop = Math.max(0, rowEl.offsetTop - container.offsetTop - 8);
+        }
+      });
+    }
+  }, [dualPaneMode, isTimelineMode, isAegisubGridMode, scrollAnchorIdx, editingIndex]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -6685,6 +6735,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
+                    if (!dualPaneMode && !isTimelineMode && !isAegisubGridMode) {
+                      const anchor = captureVisibleCardIndex();
+                      if (anchor !== null) setScrollAnchorIdx(anchor);
+                    }
                     setIsTimelineMode(false);
                     setIsAegisubGridMode(false);
                     setDualPaneMode(!dualPaneMode);
@@ -7198,6 +7252,8 @@ export default function App() {
               onDismissNotice={() => setCompareNotice(null)}
               isControlsOpen={isDualCompareOptionsOpen}
               onCloseControls={() => setIsDualCompareOptionsOpen(false)}
+              scrollAnchorIdx={scrollAnchorIdx}
+              onVisibleIndexChange={setScrollAnchorIdx}
             />
           ) : isAegisubGridMode ? (
             /* COMPACT EXCEL LAYOUT AEGISUB GRID */
