@@ -178,7 +178,7 @@ import { TelegramSendModal, TelegramPrefs, getStoredTelegramPrefs, saveStoredTel
 import { FFmpegStudioModal } from './components/FFmpegStudioModal';
 import { AutomationStudioModal } from './components/AutomationStudioModal';
 import { AssCodeEditorModal } from './components/AssCodeEditorModal';
-import { VisualGeometryModal } from './components/VisualGeometryModal';
+import { MainScreenGeometryStage, MainScreenGeometryBar, DirectGeometryState, buildDirectGeometryTag } from './components/MainScreenGeometryOverlay';
 import { AegisubSuiteModal, SuiteTab } from './components/AegisubSuiteModal';
 import { AegisubHotkeyMap, eventToAegisubKey, loadCustomHotkeys } from './lib/aegisubConfig';
 import { getAegisubIcon } from './lib/aegisubIcons';
@@ -1283,6 +1283,106 @@ export default function App() {
   const [isPopupPlay, setIsPopupPlay] = useState(false);
   const [editorToolTab, setEditorToolTab] = useState<'edit' | 'timing' | 'style' | 'pro' | 'export'>('edit');
   const [isTimelineMode, setIsTimelineMode] = useState(false);
+  const [directGeoState, setDirectGeoState] = useState<DirectGeometryState>({
+    tool: 'pos',
+    pos: { x: 640, y: 612 },
+    moveStart: { x: 320, y: 560 },
+    moveEnd: { x: 960, y: 560 },
+    clipA: { x: 256, y: 144 },
+    clipB: { x: 1024, y: 576 },
+    inverseClip: false,
+    org: { x: 640, y: 360 },
+    rotZ: 0,
+    rotX: 0,
+    rotY: 0,
+    scaleX: 100,
+    scaleY: 100,
+    vectorPoints: [],
+    vectorClosed: true,
+    vectorBezier: false,
+  });
+
+  const openDirectGeometry = () => {
+    if (isGeometryModalOpen) {
+      setIsGeometryModalOpen(false);
+      return;
+    }
+    let targetIdx = editingIndex;
+    if (targetIdx === null && subtitles.length > 0) {
+      const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
+      targetIdx = activeSubIdx !== -1 ? activeSubIdx : 0;
+      setEditingIndex(targetIdx);
+      if (subtitles[targetIdx]) stableSeek(subtitles[targetIdx].start);
+    }
+    const resX = playResX > 0 ? playResX : 1280;
+    const resY = playResY > 0 ? playResY : 720;
+    const txt = (targetIdx !== null && subtitles[targetIdx]?.text) || '';
+    const posM = txt.match(/\\pos\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/);
+    const moveM = txt.match(/\\move\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+    const clipM = txt.match(/\\(i?clip)\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/);
+    const orgM = txt.match(/\\org\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/);
+    const frzM = txt.match(/\\frz?(-?\d+(?:\.\d+)?)/);
+    const frxM = txt.match(/\\frx(-?\d+(?:\.\d+)?)/);
+    const fryM = txt.match(/\\fry(-?\d+(?:\.\d+)?)/);
+    const fscxM = txt.match(/\\fscx(\d+(?:\.\d+)?)/);
+    const fscyM = txt.match(/\\fscy(\d+(?:\.\d+)?)/);
+    setDirectGeoState({
+      tool: 'pos',
+      pos: posM ? { x: Math.round(Number(posM[1])), y: Math.round(Number(posM[2])) } : { x: Math.round(resX / 2), y: Math.round(resY * 0.85) },
+      moveStart: moveM ? { x: Math.round(Number(moveM[1])), y: Math.round(Number(moveM[2])) } : { x: Math.round(resX * 0.25), y: Math.round(resY * 0.78) },
+      moveEnd: moveM ? { x: Math.round(Number(moveM[3])), y: Math.round(Number(moveM[4])) } : { x: Math.round(resX * 0.75), y: Math.round(resY * 0.78) },
+      clipA: clipM ? { x: Math.round(Number(clipM[2])), y: Math.round(Number(clipM[3])) } : { x: Math.round(resX * 0.2), y: Math.round(resY * 0.2) },
+      clipB: clipM ? { x: Math.round(Number(clipM[4])), y: Math.round(Number(clipM[5])) } : { x: Math.round(resX * 0.8), y: Math.round(resY * 0.8) },
+      inverseClip: clipM ? clipM[1] === 'iclip' : false,
+      org: orgM ? { x: Math.round(Number(orgM[1])), y: Math.round(Number(orgM[2])) } : { x: Math.round(resX / 2), y: Math.round(resY / 2) },
+      rotZ: frzM ? Math.round(Number(frzM[1])) : 0,
+      rotX: frxM ? Math.round(Number(frxM[1])) : 0,
+      rotY: fryM ? Math.round(Number(fryM[1])) : 0,
+      scaleX: fscxM ? Math.round(Number(fscxM[1])) : 100,
+      scaleY: fscyM ? Math.round(Number(fscyM[1])) : 100,
+      vectorPoints: [],
+      vectorClosed: true,
+      vectorBezier: false,
+    });
+    setIsGeometryModalOpen(true);
+  };
+
+  const handleDirectGeometryChange = (next: DirectGeometryState) => {
+    const toolChangedOnly = next.tool !== directGeoState.tool;
+    setDirectGeoState(next);
+    if (toolChangedOnly) return;
+
+    const targetIdx = editingIndex !== null ? editingIndex : (subtitles.length > 0 ? 0 : null);
+    if (targetIdx === null) return;
+    const resX = playResX > 0 ? playResX : 1280;
+    const resY = playResY > 0 ? playResY : 720;
+    const tag = buildDirectGeometryTag(next, resX, resY);
+    const updated = subtitles.map((sub, i) => {
+      if (i !== targetIdx) return sub;
+      if (next.tool === 'vector') {
+        return { ...sub, text: tag };
+      }
+      let cleaned = sub.text;
+      if (tag.includes('\\pos(') || tag.includes('\\move(')) {
+        cleaned = cleaned.replace(/\\(?:pos|move)\([^)]*\)/g, '').replace(/\\an\d+/g, '');
+      }
+      if (tag.includes('\\clip(') || tag.includes('\\iclip(')) {
+        cleaned = cleaned.replace(/\\i?clip\([^)]*\)/g, '');
+      }
+      if (tag.includes('\\org(') || tag.includes('\\frz')) {
+        cleaned = cleaned.replace(/\\org\([^)]*\)/g, '').replace(/\\frz?-?\d+(?:\.\d+)?/g, '');
+      }
+      if (tag.includes('\\frx') || tag.includes('\\fry')) {
+        cleaned = cleaned.replace(/\\fr[xy]-?\d+(?:\.\d+)?/g, '');
+      }
+      if (tag.includes('\\fscx') || tag.includes('\\fscy')) {
+        cleaned = cleaned.replace(/\\fsc[xy]\d+(?:\.\d+)?/g, '');
+      }
+      cleaned = cleaned.replace(/\{\s*\}/g, '');
+      return { ...sub, text: `${tag}${cleaned}` };
+    });
+    setSubtitles(updated);
+  };
   const [showDialogueSearchBar, setShowDialogueSearchBar] = useState(false);
   const [repeatMode, setRepeatMode] = useState<'order' | 'loop_one' | 'shuffle' | 'loop_all' | 'off'>('order');
   const [videoBrightness, setVideoBrightness] = useState<number>(50);
@@ -5267,6 +5367,16 @@ export default function App() {
                     )}
                   </div>
                 </div>
+
+                {/* Direct On-Video Visual Geometry & Vector Stage */}
+                {isGeometryModalOpen && !isFullscreen && !isInPip && (
+                  <MainScreenGeometryStage
+                    state={directGeoState}
+                    resX={playResX > 0 ? playResX : 1280}
+                    resY={playResY > 0 ? playResY : 720}
+                    onChange={handleDirectGeometryChange}
+                  />
+                )}
               </div>
 
                 {/* Active Subtitle HUD Overlay (Spans full container) */}
@@ -6823,14 +6933,13 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    if (editingIndex === null && subtitles.length > 0) {
-                      const activeSubIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
-                      setEditingIndex(activeSubIdx !== -1 ? activeSubIdx : 0);
-                    }
-                    setIsGeometryModalOpen(true);
-                  }}
-                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  onClick={openDirectGeometry}
+                  className={cn(
+                    "min-w-[54px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
+                    isGeometryModalOpen
+                      ? "bg-amber-500/20 border-amber-400/55 text-amber-200"
+                      : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
+                  )}
                 >
                   <Crosshair className="w-4 h-4 text-amber-400" />
                   <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Geometry</span>
@@ -6934,6 +7043,19 @@ export default function App() {
             ))}
           </div>
         </section>
+        )}
+
+        {/* Direct On-Screen Geometry Controls Bar */}
+        {isGeometryModalOpen && (
+          <MainScreenGeometryBar
+            state={directGeoState}
+            lineNumber={editingIndex !== null ? editingIndex + 1 : (subtitles.length > 0 ? 1 : null)}
+            onChange={handleDirectGeometryChange}
+            onClose={() => {
+              pushToHistory(subtitles);
+              setIsGeometryModalOpen(false);
+            }}
+          />
         )}
 
         {/* Subtitle List */}
@@ -8669,46 +8791,7 @@ export default function App() {
         }}
       />
 
-      <VisualGeometryModal
-        isOpen={isGeometryModalOpen}
-        onClose={() => setIsGeometryModalOpen(false)}
-        activeSubtitle={editingIndex !== null ? subtitles[editingIndex] || null : (subtitles[0] || null)}
-        playResX={playResX}
-        playResY={playResY}
-        videoElement={videoRef.current}
-        onApplyTag={(tag, mode) => {
-          const targetIdx = editingIndex !== null ? editingIndex : (subtitles.length > 0 ? 0 : null);
-          if (targetIdx === null) return;
-          const next = subtitles.map((sub, i) => {
-            if (i !== targetIdx) return sub;
-            if (mode === 'replace_vector') {
-              return { ...sub, text: tag };
-            }
-            let cleaned = sub.text;
-            if (tag.includes('\\pos(') || tag.includes('\\move(')) {
-              cleaned = cleaned.replace(/\\(?:pos|move)\([^)]*\)/g, '').replace(/\\an\d+/g, '');
-            }
-            if (tag.includes('\\clip(') || tag.includes('\\iclip(')) {
-              cleaned = cleaned.replace(/\\i?clip\([^)]*\)/g, '');
-            }
-            if (tag.includes('\\org(') || tag.includes('\\frz')) {
-              cleaned = cleaned.replace(/\\org\([^)]*\)/g, '').replace(/\\frz?-?\d+(?:\.\d+)?/g, '');
-            }
-            if (tag.includes('\\frx') || tag.includes('\\fry')) {
-              cleaned = cleaned.replace(/\\fr[xy]-?\d+(?:\.\d+)?/g, '');
-            }
-            if (tag.includes('\\fscx') || tag.includes('\\fscy')) {
-              cleaned = cleaned.replace(/\\fsc[xy]\d+(?:\.\d+)?/g, '');
-            }
-            cleaned = cleaned.replace(/\{\s*\}/g, '');
-            return { ...sub, text: `${tag}${cleaned}` };
-          });
-          setSubtitles(next);
-          pushToHistory(next);
-          setTelegramToast({ type: 'success', message: `Applied geometry tag to line #${targetIdx + 1}` });
-          window.setTimeout(() => setTelegramToast(null), 3000);
-        }}
-      />
+      {/* Geometry Studio now renders directly on the main video screen */}
 
       <AegisubSuiteModal
         isOpen={isAegisubSuiteOpen}
