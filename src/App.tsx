@@ -1347,7 +1347,11 @@ export default function App() {
     setIsGeometryModalOpen(true);
   };
 
-  const handleDirectGeometryChange = (next: DirectGeometryState) => {
+  const handleDirectGeometryPreview = (next: DirectGeometryState) => {
+    setDirectGeoState(next);
+  };
+
+  const commitDirectGeometry = (next: DirectGeometryState) => {
     const toolChangedOnly = next.tool !== directGeoState.tool;
     setDirectGeoState(next);
     if (toolChangedOnly) return;
@@ -5372,9 +5376,11 @@ export default function App() {
                 {isGeometryModalOpen && !isFullscreen && !isInPip && (
                   <MainScreenGeometryStage
                     state={directGeoState}
+                    previewText={stripASSTags((editingIndex !== null ? subtitles[editingIndex]?.text : subtitles[0]?.text) || '')}
                     resX={playResX > 0 ? playResX : 1280}
                     resY={playResY > 0 ? playResY : 720}
-                    onChange={handleDirectGeometryChange}
+                    onChange={handleDirectGeometryPreview}
+                    onCommit={commitDirectGeometry}
                   />
                 )}
               </div>
@@ -7050,7 +7056,7 @@ export default function App() {
           <MainScreenGeometryBar
             state={directGeoState}
             lineNumber={editingIndex !== null ? editingIndex + 1 : (subtitles.length > 0 ? 1 : null)}
-            onChange={handleDirectGeometryChange}
+            onChange={commitDirectGeometry}
             onClose={() => {
               pushToHistory(subtitles);
               setIsGeometryModalOpen(false);

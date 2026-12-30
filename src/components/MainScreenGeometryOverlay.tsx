@@ -86,14 +86,18 @@ export function buildDirectGeometryTag(state: DirectGeometryState, resX: number,
 
 interface StageProps {
   state: DirectGeometryState;
+  previewText?: string;
   resX: number;
   resY: number;
   onChange: (next: DirectGeometryState) => void;
+  onCommit?: (next: DirectGeometryState) => void;
 }
 
-export const MainScreenGeometryStage: React.FC<StageProps> = ({ state, resX, resY, onChange }) => {
+export const MainScreenGeometryStage: React.FC<StageProps> = ({ state, previewText, resX, resY, onChange, onCommit }) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const dragHandleRef = useRef<string | null>(null);
+  const latestStateRef = useRef<DirectGeometryState>(state);
+  latestStateRef.current = state;
 
   const toResPoint = (clientX: number, clientY: number): GeoPoint => {
     const el = stageRef.current;
@@ -106,24 +110,27 @@ export const MainScreenGeometryStage: React.FC<StageProps> = ({ state, resX, res
 
   const dist = (a: GeoPoint, b: GeoPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  const applyPoint = (handle: string, pt: GeoPoint) => {
-    if (handle === 'pos') onChange({ ...state, pos: pt });
-    else if (handle === 'moveStart') onChange({ ...state, moveStart: pt });
-    else if (handle === 'moveEnd') onChange({ ...state, moveEnd: pt });
-    else if (handle === 'clipA') onChange({ ...state, clipA: pt });
-    else if (handle === 'clipB') onChange({ ...state, clipB: pt });
-    else if (handle === 'org') onChange({ ...state, org: pt });
-    else if (handle === 'rotatexy') {
-      onChange({
-        ...state,
+  const buildNextState = (handle: string, pt: GeoPoint): DirectGeometryState => {
+    const cur = latestStateRef.current;
+    if (handle === 'pos') return { ...cur, pos: pt };
+    if (handle === 'moveStart') return { ...cur, moveStart: pt };
+    if (handle === 'moveEnd') return { ...cur, moveEnd: pt };
+    if (handle === 'clipA') return { ...cur, clipA: pt };
+    if (handle === 'clipB') return { ...cur, clipB: pt };
+    if (handle === 'org') return { ...cur, org: pt };
+    if (handle === 'rotatexy') {
+      return {
+        ...cur,
         rotY: Math.round(((pt.x - resX / 2) / (resX / 2)) * 65),
         rotX: Math.round(((resY / 2 - pt.y) / (resY / 2)) * 65),
-      });
-    } else if (handle === 'scale') {
+      };
+    }
+    if (handle === 'scale') {
       const nx = Math.max(20, Math.min(300, Math.round((pt.x / (resX / 2)) * 100)));
       const ny = Math.max(20, Math.min(300, Math.round((pt.y / (resY / 2)) * 100)));
-      onChange({ ...state, scaleX: nx, scaleY: ny });
+      return { ...cur, scaleX: nx, scaleY: ny };
     }
+    return cur;
   };
 
   const pctX = (x: number) => `${(x / resX) * 100}%`;
@@ -141,7 +148,9 @@ export const MainScreenGeometryStage: React.FC<StageProps> = ({ state, resX, res
         e.stopPropagation();
         const pt = toResPoint(e.clientX, e.clientY);
         if (state.tool === 'vector' || state.tool === 'vector_clip') {
-          onChange({ ...state, vectorPoints: [...state.vectorPoints, pt] });
+          const next = { ...state, vectorPoints: [...state.vectorPoints, pt] };
+          onChange(next);
+          if (onCommit) onCommit(next);
           return;
         }
         try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
@@ -152,19 +161,31 @@ export const MainScreenGeometryStage: React.FC<StageProps> = ({ state, resX, res
           handle = dist(pt, state.clipA) < dist(pt, state.clipB) ? 'clipA' : 'clipB';
         }
         dragHandleRef.current = handle;
-        applyPoint(handle, pt);
+        const next = buildNextState(handle, pt);
+        latestStateRef.current = next;
+        onChange(next);
       }}
       onPointerMove={(e) => {
         if (!dragHandleRef.current) return;
         e.stopPropagation();
-        applyPoint(dragHandleRef.current, toResPoint(e.clientX, e.clientY));
+        const next = buildNextState(dragHandleRef.current, toResPoint(e.clientX, e.clientY));
+        latestStateRef.current = next;
+        onChange(next);
       }}
       onPointerUp={(e) => {
         e.stopPropagation();
+        if (dragHandleRef.current && onCommit) {
+          onCommit(latestStateRef.current);
+        }
         dragHandleRef.current = null;
         try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
       }}
-      onPointerCancel={() => { dragHandleRef.current = null; }}
+      onPointerCancel={() => {
+        if (dragHandleRef.current && onCommit) {
+          onCommit(latestStateRef.current);
+        }
+        dragHandleRef.current = null;
+      }}
       onClick={(e) => e.stopPropagation()}
       className="absolute inset-0 z-[35] touch-none select-none cursor-crosshair"
     >
@@ -210,13 +231,20 @@ export const MainScreenGeometryStage: React.FC<StageProps> = ({ state, resX, res
         )}
       </svg>
 
-      {/* Interactive Handles */}
+      {/* Interactive Handles + Instant 60fps Text Preview */}
       {state.tool === 'pos' && (
         <div
           style={{ left: pctX(state.pos.x), top: pctY(state.pos.y) }}
-          className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 border-white bg-cyan-400/80 shadow-[0_0_16px_rgba(34,211,238,0.9)] pointer-events-none flex items-center justify-center"
+          className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center"
         >
-          <div className="w-1.5 h-1.5 rounded-full bg-zinc-950" />
+          <div className="w-6 h-6 rounded-full border-2 border-white bg-cyan-400/80 shadow-[0_0_16px_rgba(34,211,238,0.9)] flex items-center justify-center">
+            <div className="w-1.5 h-1.5 rounded-full bg-zinc-950" />
+          </div>
+          {previewText && (
+            <span className="mt-1 px-1.5 py-0.5 rounded bg-black/65 text-[10px] font-semibold text-cyan-200 whitespace-nowrap max-w-[180px] truncate">
+              {previewText}
+            </span>
+          )}
         </div>
       )}
 
