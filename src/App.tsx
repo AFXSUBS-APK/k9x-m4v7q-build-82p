@@ -1670,6 +1670,70 @@ export default function App() {
     }
   }, []);
 
+  const [linkedVideosMap, setLinkedVideosMap] = useState<Record<string, { projectId: string; videoName: string; videoPath?: string; contentUri?: string; hasBlob?: boolean; updatedAt: number }>>(() => {
+    try {
+      const raw = localStorage.getItem('afx_linked_project_videos_v1');
+      const list = raw ? JSON.parse(raw) : [];
+      const map: Record<string, any> = {};
+      if (Array.isArray(list)) {
+        for (const item of list) {
+          if (item?.projectId) map[item.projectId] = item;
+        }
+      }
+      return map;
+    } catch {
+      return {};
+    }
+  });
+
+  const saveLinkedVideoForProject = useCallback(async (
+    projId: string,
+    info: { videoName: string; videoPath?: string; contentUri?: string; fileBlob?: File | null }
+  ) => {
+    if (!projId || !info.videoName) return;
+    try {
+      const raw = localStorage.getItem('afx_linked_project_videos_v1');
+      const list: Array<{ projectId: string; videoName: string; videoPath?: string; contentUri?: string; hasBlob?: boolean; updatedAt: number }> =
+        raw ? JSON.parse(raw) : [];
+      const filtered = Array.isArray(list) ? list.filter((x) => x.projectId !== projId) : [];
+
+      let hasBlob = false;
+      if (info.fileBlob && info.fileBlob.size <= 350 * 1024 * 1024) {
+        try {
+          await idbSet(`afx_proj_video_blob_${projId}`, info.fileBlob);
+          hasBlob = true;
+        } catch {
+          hasBlob = false;
+        }
+      }
+
+      const nextEntry = {
+        projectId: projId,
+        videoName: info.videoName,
+        videoPath: info.videoPath || '',
+        contentUri: info.contentUri || '',
+        hasBlob,
+        updatedAt: Date.now()
+      };
+
+      const updated = [nextEntry, ...filtered];
+      const kept = updated.slice(0, 12);
+      const evicted = updated.slice(12);
+      for (const old of evicted) {
+        if (old?.projectId) {
+          del(`afx_proj_video_blob_${old.projectId}`).catch(() => {});
+        }
+      }
+
+      localStorage.setItem('afx_linked_project_videos_v1', JSON.stringify(kept));
+      const nextMap: Record<string, typeof nextEntry> = {};
+      for (const item of kept) nextMap[item.projectId] = item;
+      setLinkedVideosMap(nextMap);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   const handleSelectDeviceVideo = useCallback((video: DeviceVideoItem) => {
     const playableUrl = video.path ? Capacitor.convertFileSrc(video.path) : video.contentUri;
     setVideoUrl(playableUrl);
@@ -1678,8 +1742,15 @@ export default function App() {
     setFfmpegWavePeaks(null);
     setIsVideoLibraryOpen(false);
     setCurrentView('editor');
+    if (activeProjectId) {
+      void saveLinkedVideoForProject(activeProjectId, {
+        videoName: video.name,
+        videoPath: video.path,
+        contentUri: video.contentUri
+      });
+    }
     appToast(`Video loaded: ${video.name}`, 'success');
-  }, []);
+  }, [activeProjectId, saveLinkedVideoForProject]);
 
   const [globalPresets, setGlobalPresets] = useState<{ styles: ASSStyle[], lines: Subtitle[] } | null>(null);
 
@@ -2728,6 +2799,13 @@ export default function App() {
     setVideoFile(file);
     setVideoFileName(file.name);
     setFfmpegWavePeaks(null);
+    if (activeProjectId) {
+      void saveLinkedVideoForProject(activeProjectId, {
+        videoName: file.name,
+        videoPath: (file as any).path || '',
+        fileBlob: Capacitor.isNativePlatform() && (file as any).path ? null : file
+      });
+    }
   };
 
   const processFontFile = async (file: File) => {
@@ -2870,6 +2948,31 @@ export default function App() {
           setEditingIndex(null);
           pendingProjectResumeIdxRef.current = null;
         }
+
+        // Restore linked video for this project (if saved within the 12-project cache)
+        const linkedVid = linkedVideosMap[id];
+        if (linkedVid) {
+          if (linkedVid.videoPath) {
+            setVideoUrl(Capacitor.convertFileSrc(linkedVid.videoPath));
+            setVideoFile(null);
+            setVideoFileName(linkedVid.videoName);
+            setFfmpegWavePeaks(null);
+          } else if (linkedVid.contentUri) {
+            setVideoUrl(linkedVid.contentUri);
+            setVideoFile(null);
+            setVideoFileName(linkedVid.videoName);
+            setFfmpegWavePeaks(null);
+          } else if (linkedVid.hasBlob) {
+            const cachedBlob = await get(`afx_proj_video_blob_${id}`).catch(() => null);
+            if (cachedBlob) {
+              setVideoUrl(URL.createObjectURL(cachedBlob));
+              setVideoFile(cachedBlob);
+              setVideoFileName(linkedVid.videoName);
+              setFfmpegWavePeaks(null);
+            }
+          }
+        }
+
         setCurrentView('editor');
       } else {
         appToast('Project data not found.', 'error');
@@ -4906,6 +5009,12 @@ export default function App() {
                           <div className="text-[9.5px] leading-none text-zinc-500 mt-0.5">
                             {proj.subtitleCount ?? 0} lines · {proj.lastModified ? new Date(proj.lastModified).toLocaleDateString() : 'Saved'}
                           </div>
+                          {linkedVideosMap[proj.id] && (
+                            <div className="text-[9.5px] leading-none text-emerald-400/90 mt-1 truncate flex items-center gap-1">
+                              <Video className="w-2.5 h-2.5 shrink-0" />
+                              <span className="truncate">{linkedVideosMap[proj.id].videoName}</span>
+                            </div>
+                          )}
                         </div>
                       </div>
                       <ArrowUpRight className="w-4 h-4 text-zinc-500 shrink-0" />
