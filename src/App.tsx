@@ -185,7 +185,7 @@ import { MainScreenGeometryStage, MainScreenGeometryBar, DirectGeometryState, bu
 import { AegisubSuiteModal, SuiteTab } from './components/AegisubSuiteModal';
 import { AppNotifyHost } from './components/AppNotifyHost';
 import { VideoLibraryModal, DeviceVideoItem } from './components/VideoLibraryModal';
-import { appToast } from './lib/appNotify';
+import { appToast, appConfirm } from './lib/appNotify';
 import { AegisubHotkeyMap, eventToAegisubKey, loadCustomHotkeys } from './lib/aegisubConfig';
 import { getAegisubIcon } from './lib/aegisubIcons';
 import { importEBU3264, importEncore, importMicroDVD, importPlainText, importSSA, importTTXT, importTranStation } from './lib/aegisubFormats';
@@ -3941,8 +3941,24 @@ export default function App() {
       setEditingIndex(idx);
       setShowTextEditor(false);
   });
-  const stableDelete = useStableCallback((idx: number) => {
-      deleteSubtitle(idx);
+  const stableDelete = useStableCallback(async (idx: number) => {
+      const targetSub = subtitles[idx];
+      const preview = (targetSub?.text || '').replace(/\{[^}]*\}/g, '').replace(/\\N/g, ' ').trim();
+      const shortPreview = preview.length > 60 ? `${preview.slice(0, 60)}...` : preview;
+      const ok = await appConfirm(
+        shortPreview
+          ? `Line #${idx + 1} ("${shortPreview}") ko delete karein?`
+          : `Line #${idx + 1} ko delete karein?`,
+        {
+          title: 'Delete Subtitle Line',
+          confirmText: 'Delete',
+          cancelText: 'Cancel',
+          destructive: true
+        }
+      );
+      if (ok) {
+        deleteSubtitle(idx);
+      }
   });
   const stableDuplicate = useStableCallback((idx: number) => {
       setDuplicateModalIndex(idx);
