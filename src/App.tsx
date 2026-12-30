@@ -1347,8 +1347,15 @@ export default function App() {
     setIsGeometryModalOpen(true);
   };
 
+  const geoThrottleRef = useRef<number>(0);
+
   const handleDirectGeometryPreview = (next: DirectGeometryState) => {
     setDirectGeoState(next);
+    const now = performance.now();
+    if (now - geoThrottleRef.current >= 55) {
+      geoThrottleRef.current = now;
+      commitDirectGeometry(next);
+    }
   };
 
   const commitDirectGeometry = (next: DirectGeometryState) => {
@@ -1368,7 +1375,7 @@ export default function App() {
       }
       let cleaned = sub.text;
       if (tag.includes('\\pos(') || tag.includes('\\move(')) {
-        cleaned = cleaned.replace(/\\(?:pos|move)\([^)]*\)/g, '').replace(/\\an\d+/g, '');
+        cleaned = cleaned.replace(/\\(?:pos|move)\([^)]*\)/g, '');
       }
       if (tag.includes('\\clip(') || tag.includes('\\iclip(')) {
         cleaned = cleaned.replace(/\\i?clip\([^)]*\)/g, '');

@@ -53,8 +53,8 @@ export function buildDirectAssPath(pts: GeoPoint[], closed: boolean, bezier: boo
 
 export function buildDirectGeometryTag(state: DirectGeometryState, resX: number, resY: number): string {
   const { tool, pos, moveStart, moveEnd, clipA, clipB, inverseClip, org, rotZ, rotX, rotY, scaleX, scaleY, vectorPoints, vectorClosed, vectorBezier } = state;
-  if (tool === 'pos') return `{\\an5\\pos(${pos.x},${pos.y})}`;
-  if (tool === 'move') return `{\\an5\\move(${moveStart.x},${moveStart.y},${moveEnd.x},${moveEnd.y})}`;
+  if (tool === 'pos') return `{\\pos(${pos.x},${pos.y})}`;
+  if (tool === 'move') return `{\\move(${moveStart.x},${moveStart.y},${moveEnd.x},${moveEnd.y})}`;
   if (tool === 'clip') {
     const x1 = Math.min(clipA.x, clipB.x);
     const y1 = Math.min(clipA.y, clipB.y);
@@ -231,20 +231,13 @@ export const MainScreenGeometryStage: React.FC<StageProps> = ({ state, previewTe
         )}
       </svg>
 
-      {/* Interactive Handles + Instant 60fps Text Preview */}
+      {/* Interactive Handles */}
       {state.tool === 'pos' && (
         <div
           style={{ left: pctX(state.pos.x), top: pctY(state.pos.y) }}
-          className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center"
+          className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 border-white bg-cyan-400/80 shadow-[0_0_16px_rgba(34,211,238,0.9)] pointer-events-none flex items-center justify-center"
         >
-          <div className="w-6 h-6 rounded-full border-2 border-white bg-cyan-400/80 shadow-[0_0_16px_rgba(34,211,238,0.9)] flex items-center justify-center">
-            <div className="w-1.5 h-1.5 rounded-full bg-zinc-950" />
-          </div>
-          {previewText && (
-            <span className="mt-1 px-1.5 py-0.5 rounded bg-black/65 text-[10px] font-semibold text-cyan-200 whitespace-nowrap max-w-[180px] truncate">
-              {previewText}
-            </span>
-          )}
+          <div className="w-1.5 h-1.5 rounded-full bg-zinc-950" />
         </div>
       )}
 
