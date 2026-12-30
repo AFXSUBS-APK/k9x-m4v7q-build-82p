@@ -1685,6 +1685,7 @@ export default function App() {
       return {};
     }
   });
+  const pendingVideoLinkRef = useRef<{ videoName: string; videoPath?: string; contentUri?: string; fileBlob?: File | null } | null>(null);
 
   const saveLinkedVideoForProject = useCallback(async (
     projId: string,
@@ -1742,12 +1743,15 @@ export default function App() {
     setFfmpegWavePeaks(null);
     setIsVideoLibraryOpen(false);
     setCurrentView('editor');
+    const info = {
+      videoName: video.name,
+      videoPath: video.path,
+      contentUri: video.contentUri
+    };
     if (activeProjectId) {
-      void saveLinkedVideoForProject(activeProjectId, {
-        videoName: video.name,
-        videoPath: video.path,
-        contentUri: video.contentUri
-      });
+      void saveLinkedVideoForProject(activeProjectId, info);
+    } else {
+      pendingVideoLinkRef.current = info;
     }
     appToast(`Video loaded: ${video.name}`, 'success');
   }, [activeProjectId, saveLinkedVideoForProject]);
@@ -2799,12 +2803,15 @@ export default function App() {
     setVideoFile(file);
     setVideoFileName(file.name);
     setFfmpegWavePeaks(null);
+    const info = {
+      videoName: file.name,
+      videoPath: (file as any).path || '',
+      fileBlob: Capacitor.isNativePlatform() && (file as any).path ? null : file
+    };
     if (activeProjectId) {
-      void saveLinkedVideoForProject(activeProjectId, {
-        videoName: file.name,
-        videoPath: (file as any).path || '',
-        fileBlob: Capacitor.isNativePlatform() && (file as any).path ? null : file
-      });
+      void saveLinkedVideoForProject(activeProjectId, info);
+    } else {
+      pendingVideoLinkRef.current = info;
     }
   };
 
@@ -2949,28 +2956,56 @@ export default function App() {
           pendingProjectResumeIdxRef.current = null;
         }
 
-        // Restore linked video for this project (if saved within the 12-project cache)
-        const linkedVid = linkedVideosMap[id];
-        if (linkedVid) {
-          if (linkedVid.videoPath) {
-            setVideoUrl(Capacitor.convertFileSrc(linkedVid.videoPath));
+        // Restore linked video for this project (read fresh from localStorage so it is never stale)
+        let freshLinkedVid = linkedVideosMap[id];
+        try {
+          const raw = localStorage.getItem('afx_linked_project_videos_v1');
+          const list = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(list)) {
+            const found = list.find((x: any) => x?.projectId === id);
+            if (found) freshLinkedVid = found;
+          }
+        } catch {}
+
+        if (freshLinkedVid) {
+          if (freshLinkedVid.videoPath) {
+            setVideoUrl(Capacitor.convertFileSrc(freshLinkedVid.videoPath));
             setVideoFile(null);
-            setVideoFileName(linkedVid.videoName);
+            setVideoFileName(freshLinkedVid.videoName);
             setFfmpegWavePeaks(null);
-          } else if (linkedVid.contentUri) {
-            setVideoUrl(linkedVid.contentUri);
+          } else if (freshLinkedVid.contentUri) {
+            setVideoUrl(freshLinkedVid.contentUri);
             setVideoFile(null);
-            setVideoFileName(linkedVid.videoName);
+            setVideoFileName(freshLinkedVid.videoName);
             setFfmpegWavePeaks(null);
-          } else if (linkedVid.hasBlob) {
+          } else if (freshLinkedVid.hasBlob) {
             const cachedBlob = await get(`afx_proj_video_blob_${id}`).catch(() => null);
             if (cachedBlob) {
               setVideoUrl(URL.createObjectURL(cachedBlob));
               setVideoFile(cachedBlob);
-              setVideoFileName(linkedVid.videoName);
+              setVideoFileName(freshLinkedVid.videoName);
               setFfmpegWavePeaks(null);
             }
+          } else if (Capacitor.isNativePlatform() && freshLinkedVid.videoName) {
+            // Fallback for large files picked via system picker: resolve path by filename from MediaStore
+            const scanRes = await NativeFullscreen.scanVideos().catch(() => null);
+            const match = scanRes?.videos?.find((v: any) => v?.name === freshLinkedVid.videoName);
+            if (match?.path || match?.contentUri) {
+              const playable = match.path ? Capacitor.convertFileSrc(match.path) : match.contentUri;
+              setVideoUrl(playable);
+              setVideoFile(null);
+              setVideoFileName(freshLinkedVid.videoName);
+              setFfmpegWavePeaks(null);
+              void saveLinkedVideoForProject(id, {
+                videoName: freshLinkedVid.videoName,
+                videoPath: match.path,
+                contentUri: match.contentUri
+              });
+            }
           }
+        } else if (pendingVideoLinkRef.current) {
+          void saveLinkedVideoForProject(id, pendingVideoLinkRef.current);
+          pendingVideoLinkRef.current = null;
         }
 
         setCurrentView('editor');
