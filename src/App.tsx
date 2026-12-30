@@ -1654,6 +1654,7 @@ export default function App() {
   const [mergeModalStartIndex, setMergeModalStartIndex] = useState<number | null>(null);
   const [duplicateModalIndex, setDuplicateModalIndex] = useState<number | null>(null);
   const [isAssFxModalOpen, setIsAssFxModalOpen] = useState(false);
+  const [fxLivePreview, setFxLivePreview] = useState<{ sub: Subtitle; time: number } | null>(null);
   const [copiedSubtitleStyle, setCopiedSubtitleStyle] = useState<CopiedSubtitleVisualStyle | null>(null);
   const [styleCopyFeedbackId, setStyleCopyFeedbackId] = useState<string | null>(null);
   const [styleApplyFeedbackId, setStyleApplyFeedbackId] = useState<string | null>(null);
@@ -5640,11 +5641,30 @@ export default function App() {
                     className="relative pointer-events-none w-full h-full"
                   >
                     <JassubWasmOverlay
-                      assContent={jassubAssContent}
-                      currentTime={smoothTime}
+                      assContent={
+                        fxLivePreview
+                          ? stringifyASS(
+                              assHeader,
+                              stringifyASSStyles(
+                                assStylesList.map((st) => ({
+                                  ...st,
+                                  fontName: globalFontOverride || st.fontName,
+                                  fontSize: Math.max(1, Number((st.fontSize * Math.min(2.4, Math.max(subScale * 1.8, 1.8))).toFixed(2))),
+                                }))
+                              ),
+                              [fxLivePreview.sub],
+                              playResX,
+                              playResY,
+                              layoutResX,
+                              layoutResY,
+                              wrapStyle
+                            )
+                          : jassubAssContent
+                      }
+                      currentTime={fxLivePreview ? fxLivePreview.time : smoothTime}
                       width={wrapperW}
                       height={wrapperH}
-                      videoElement={videoUrl ? videoRef.current : null}
+                      videoElement={fxLivePreview ? null : (videoUrl ? videoRef.current : null)}
                       onStatusChange={handleJassubStatusChange}
                     />
 
@@ -8985,36 +9005,23 @@ export default function App() {
 
       <AssFxLibraryModal
         isOpen={isAssFxModalOpen}
-        onClose={() => setIsAssFxModalOpen(false)}
+        onClose={() => {
+          setIsAssFxModalOpen(false);
+          setFxLivePreview(null);
+        }}
         subtitles={subtitles}
         selectedIndex={editingIndex}
         playResX={playResX}
         playResY={playResY}
         onApplyPreset={handleApplyAssFx}
         onStripFx={handleStripAssFx}
-        renderPreview={(previewSub, previewTime, stageWidth, stageHeight) => (
-          <JassubWasmOverlay
-            assContent={stringifyASS(
-              assHeader,
-              stringifyASSStyles(
-                assStylesList.map((st) => ({
-                  ...st,
-                  fontName: globalFontOverride || st.fontName,
-                  fontSize: Math.max(1, Number((st.fontSize * Math.min(2.4, Math.max(subScale * 1.8, 1.8))).toFixed(2))),
-                }))
-              ),
-              [previewSub],
-              playResX,
-              playResY,
-              layoutResX,
-              layoutResY,
-              wrapStyle
-            )}
-            currentTime={previewTime}
-            width={stageWidth}
-            height={stageHeight}
-          />
-        )}
+        onPreviewChange={(sub, time) => {
+          if (!sub) {
+            setFxLivePreview(null);
+          } else {
+            setFxLivePreview({ sub, time });
+          }
+        }}
       />
 
       <FFmpegStudioModal

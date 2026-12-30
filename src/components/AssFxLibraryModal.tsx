@@ -42,12 +42,7 @@ interface AssFxLibraryModalProps {
     options: AssFxApplyOptions
   ) => void;
   onStripFx: (scope: FxApplyScope) => void;
-  renderPreview: (
-    previewSub: Subtitle,
-    previewTime: number,
-    stageWidth: number,
-    stageHeight: number
-  ) => React.ReactNode;
+  onPreviewChange?: (previewSub: Subtitle | null, previewTimeSec: number) => void;
 }
 
 const CATEGORIES: { id: 'all' | AssFxCategory; label: string }[] = [
@@ -74,7 +69,7 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
   playResY,
   onApplyPreset,
   onStripFx,
-  renderPreview,
+  onPreviewChange,
 }) => {
   const [category, setCategory] = useState<'all' | AssFxCategory>('all');
   const [selectedPresetId, setSelectedPresetId] = useState<string>(ASS_FX_PRESETS[0].id);
@@ -85,9 +80,6 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
   const [previewProgressMs, setPreviewProgressMs] = useState(0);
   const [showRawTagPreview, setShowRawTagPreview] = useState(false);
   const [showFxSettings, setShowFxSettings] = useState(true);
-
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [stageDims, setStageDims] = useState({ width: 560, height: 156 });
 
   const effectiveIdx =
     selectedIndex !== null && subtitles[selectedIndex]
@@ -156,22 +148,6 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
 
   const previewDurationMs = Math.max(1000, Math.round((previewSub.end - previewSub.start) * 1000));
 
-  // Measure preview stage dimensions cleanly
-  useEffect(() => {
-    if (!isOpen) return;
-    const updateDims = () => {
-      if (stageRef.current) {
-        const rect = stageRef.current.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-          setStageDims({ width: rect.width, height: rect.height });
-        }
-      }
-    };
-    updateDims();
-    window.addEventListener('resize', updateDims);
-    return () => window.removeEventListener('resize', updateDims);
-  }, [isOpen]);
-
   // Reset preview loop whenever preset or options change
   useEffect(() => {
     setPreviewProgressMs(0);
@@ -202,9 +178,25 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
     return () => cancelAnimationFrame(frameId);
   }, [isOpen, isPlayingPreview, previewDurationMs]);
 
-  if (!isOpen) return null;
-
   const currentPreviewSec = Math.min(previewDurationMs, previewProgressMs) / 1000;
+
+  // Sync live preview subtitle & time directly to the real main video screen
+  useEffect(() => {
+    if (!onPreviewChange) return;
+    if (!isOpen) {
+      onPreviewChange(null, 0);
+      return;
+    }
+    onPreviewChange(previewSub, currentPreviewSec);
+  }, [isOpen, previewSub, currentPreviewSec, onPreviewChange]);
+
+  useEffect(() => {
+    return () => {
+      if (onPreviewChange) onPreviewChange(null, 0);
+    };
+  }, [onPreviewChange]);
+
+  if (!isOpen) return null;
   const scopeCount =
     scope === 'selected'
       ? targetSubtitle
@@ -231,15 +223,14 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[135] bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
-      onClick={onClose}
+      className="fixed inset-x-0 bottom-0 z-[135] flex justify-center pointer-events-none"
     >
       <div
-        className="w-full sm:max-w-2xl h-[100dvh] sm:h-auto sm:max-h-[90dvh] bg-[#090d14] sm:border sm:border-white/10 sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+        className="pointer-events-auto w-full sm:max-w-2xl max-h-[58dvh] sm:max-h-[56dvh] bg-[#090d14]/98 backdrop-blur-xl border-t sm:border border-white/12 rounded-t-3xl sm:rounded-3xl sm:mb-3 shadow-[0_-18px_50px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* App Top Bar */}
-        <div className="px-3.5 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-3 bg-[#0c111b] border-b border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
+        <div className="px-3.5 py-2.5 bg-[#0c111b] border-b border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -250,15 +241,14 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-white truncate flex items-center gap-1.5">
+              <h2 className="text-xs sm:text-sm font-bold text-white truncate flex items-center gap-1.5">
                 <Wand2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <span>Animation &amp; Karaoke FX</span>
               </h2>
-              {targetSubtitle && effectiveIdx !== null && (
-                <p className="text-[10.5px] text-zinc-400 truncate">
-                  Line #{effectiveIdx + 1} • {targetSubtitle.style}
-                </p>
-              )}
+              <p className="text-[10px] text-cyan-300/85 truncate">
+                {selectedPreset.name}
+                {targetSubtitle && effectiveIdx !== null ? ` • Line #${effectiveIdx + 1}` : ''}
+              </p>
             </div>
           </div>
 
@@ -293,73 +283,53 @@ export const AssFxLibraryModal: React.FC<AssFxLibraryModalProps> = ({
           </div>
         </div>
 
-        {/* Pinned Live Preview Stage */}
-        <div className="bg-[#05070c] border-b border-white/[0.07] shrink-0">
-          <div
-            ref={stageRef}
-            className="relative w-full h-[132px] sm:h-[158px] bg-[radial-gradient(ellipse_at_center,_rgba(30,41,59,0.45)_0%,_rgba(5,7,13,1)_78%)] overflow-hidden flex items-center justify-center select-none"
+        {/* Slim Playback Scrubber driving the real main video screen above */}
+        <div className="px-3 py-1.5 bg-[#080b12] border-b border-white/[0.06] flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsPlayingPreview((p) => !p)}
+            className="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/15 text-cyan-300 flex items-center justify-center shrink-0 cursor-pointer"
+            title={isPlayingPreview ? 'Pause' : 'Play'}
           >
-            <div className="relative w-full h-full pointer-events-none">
-              {renderPreview(
-                previewSub,
-                currentPreviewSec,
-                stageDims.width,
-                stageDims.height
-              )}
-            </div>
-            <div className="absolute top-2 left-3 px-2 py-0.5 rounded-full bg-black/50 border border-white/10 text-[10px] font-semibold text-zinc-200 pointer-events-none">
-              {selectedPreset.name}
-            </div>
-            <div className="absolute top-2 right-3 px-2 py-0.5 rounded-full bg-black/50 font-mono text-[10px] tabular-nums text-zinc-400 pointer-events-none">
-              {formatTime(currentPreviewSec, 'ass')}
-            </div>
-          </div>
-
-          {/* Slim Playback Scrubber */}
-          <div className="px-3 py-1.5 bg-[#080b12] border-t border-white/[0.05] flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsPlayingPreview((p) => !p)}
-              className="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/15 text-cyan-300 flex items-center justify-center shrink-0 cursor-pointer"
-              title={isPlayingPreview ? 'Pause' : 'Play'}
-            >
-              {isPlayingPreview ? (
-                <Pause className="w-3.5 h-3.5" />
-              ) : (
-                <Play className="w-3.5 h-3.5 fill-current" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPreviewProgressMs(0);
-                setIsPlayingPreview(true);
-              }}
-              className="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/15 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer"
-              title="Replay"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={previewDurationMs}
-              step={20}
-              value={Math.min(previewDurationMs, previewProgressMs)}
-              onChange={(e) => {
-                setIsPlayingPreview(false);
-                setPreviewProgressMs(parseInt(e.target.value, 10));
-              }}
-              className="flex-1 accent-cyan-400 cursor-pointer h-1"
-            />
-          </div>
-
-          {showRawTagPreview && (
-            <div className="px-3 py-1.5 bg-[#05080f] border-t border-white/[0.05] font-mono text-[10px] text-cyan-300/85 truncate">
-              {previewSub.text}
-            </div>
-          )}
+            {isPlayingPreview ? (
+              <Pause className="w-3.5 h-3.5" />
+            ) : (
+              <Play className="w-3.5 h-3.5 fill-current" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPreviewProgressMs(0);
+              setIsPlayingPreview(true);
+            }}
+            className="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/15 text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer"
+            title="Replay"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={previewDurationMs}
+            step={20}
+            value={Math.min(previewDurationMs, previewProgressMs)}
+            onChange={(e) => {
+              setIsPlayingPreview(false);
+              setPreviewProgressMs(parseInt(e.target.value, 10));
+            }}
+            className="flex-1 accent-cyan-400 cursor-pointer h-1"
+          />
+          <span className="font-mono text-[10px] tabular-nums text-zinc-400 shrink-0">
+            {formatTime(currentPreviewSec, 'ass')}
+          </span>
         </div>
+
+        {showRawTagPreview && (
+          <div className="px-3 py-1.5 bg-[#05080f] border-b border-white/[0.05] font-mono text-[10px] text-cyan-300/85 truncate shrink-0">
+            {previewSub.text}
+          </div>
+        )}
 
         {/* Category Pills */}
         <div className="px-3 py-2 bg-[#0a0f18] border-b border-white/[0.06] flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
