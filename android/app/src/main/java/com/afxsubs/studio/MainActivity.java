@@ -126,6 +126,28 @@ public class MainActivity extends BridgeActivity {
         handleIncomingVideoIntent(intent);
     }
 
+    @Override
+    public void onPause() {
+        if (!isPipMode && getBridge() != null) {
+            getBridge().triggerWindowJSEvent("nativeAppPause", "{}");
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (getBridge() != null) {
+            if (getBridge().getWebView() != null) {
+                getBridge().getWebView().onResume();
+                getBridge().getWebView().resumeTimers();
+            }
+            if (!isPipMode) {
+                getBridge().triggerWindowJSEvent("nativeAppResume", "{}");
+            }
+        }
+    }
+
     private void handleIncomingVideoIntent(Intent intent) {
         if (intent == null) return;
         String action = intent.getAction();

@@ -3824,6 +3824,90 @@ export default function App() {
     };
   }, [isFullscreen, isMobilePortraitViewport]);
 
+  // Recover Android WebView <video> MediaCodec surface after switching apps & returning
+  const bgVideoStateRef = useRef<{ time: number; wasPlaying: boolean; leftAt: number } | null>(null);
+  useEffect(() => {
+    let resumeTimer: number | null = null;
+
+    const snapshotAndPauseForBg = () => {
+      if (isInPip) return;
+      const vid = videoRef.current;
+      if (!vid || !videoUrl) return;
+      if (!bgVideoStateRef.current) {
+        bgVideoStateRef.current = {
+          time: Number.isFinite(vid.currentTime) ? vid.currentTime : 0,
+          wasPlaying: !vid.paused && !vid.ended,
+          leftAt: Date.now()
+        };
+      }
+      if (!vid.paused) {
+        try { vid.pause(); } catch {}
+      }
+    };
+
+    const recoverVideoOnReturn = () => {
+      if (isInPip) return;
+      if (resumeTimer) window.clearTimeout(resumeTimer);
+      resumeTimer = window.setTimeout(() => {
+        const vid = videoRef.current;
+        const snap = bgVideoStateRef.current;
+        bgVideoStateRef.current = null;
+        if (!vid || !videoUrl) return;
+
+        const targetTime = snap ? snap.time : (Number.isFinite(vid.currentTime) ? vid.currentTime : 0);
+        const shouldPlay = snap ? snap.wasPlaying : false;
+        const awayMs = snap ? Date.now() - snap.leftAt : 0;
+
+        const needsSurfaceReset =
+          vid.readyState < 2 ||
+          !!vid.error ||
+          (Capacitor.isNativePlatform() && awayMs > 1000);
+
+        if (needsSurfaceReset) {
+          const onMeta = () => {
+            vid.removeEventListener('loadedmetadata', onMeta);
+            try {
+              if (targetTime > 0 && Number.isFinite(targetTime)) {
+                vid.currentTime = targetTime;
+              }
+            } catch {}
+            if (shouldPlay) {
+              vid.play().catch(() => {});
+            }
+          };
+          vid.addEventListener('loadedmetadata', onMeta);
+          try {
+            vid.load();
+          } catch {}
+        } else {
+          try {
+            if (targetTime > 0 && Math.abs(vid.currentTime - targetTime) > 0.15) {
+              vid.currentTime = targetTime;
+            }
+          } catch {}
+          if (shouldPlay) {
+            vid.play().catch(() => {});
+          }
+        }
+      }, 150);
+    };
+
+    const onVisChange = () => {
+      if (document.hidden) snapshotAndPauseForBg();
+      else recoverVideoOnReturn();
+    };
+
+    document.addEventListener('visibilitychange', onVisChange);
+    window.addEventListener('nativeAppPause', snapshotAndPauseForBg);
+    window.addEventListener('nativeAppResume', recoverVideoOnReturn);
+    return () => {
+      if (resumeTimer) window.clearTimeout(resumeTimer);
+      document.removeEventListener('visibilitychange', onVisChange);
+      window.removeEventListener('nativeAppPause', snapshotAndPauseForBg);
+      window.removeEventListener('nativeAppResume', recoverVideoOnReturn);
+    };
+  }, [videoUrl, isInPip]);
+
   const enterPopupPlay = async () => {
     if (isFullscreen) {
       await toggleFullscreen();
