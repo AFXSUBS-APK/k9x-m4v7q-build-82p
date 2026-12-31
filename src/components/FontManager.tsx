@@ -232,178 +232,153 @@ export function FontManager({
       {/* Grid Layout: Playgrounds & Font List */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
         {/* Playgrounds Configuration Column */}
-        <div className={cn("md:col-span-5 flex-col gap-4", mobileTab === 'showcase' ? "flex" : "hidden md:flex")}>
+        <div className={cn("md:col-span-5 flex-col gap-3", mobileTab === 'showcase' ? "flex" : "hidden md:flex")}>
           
-          {/* Active Font Showcase Card */}
-          <div className="afx-studio-card afx-studio-card-violet p-4 sm:p-6 flex flex-col gap-3.5 sm:gap-4 select-none">
-            <div className="flex items-center justify-between select-none">
-              <span className="text-[11px] font-semibold text-violet-300 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" /> Live Showcase
-              </span>
-              <span className="text-[11px] text-[#7e8a9f] font-medium">Selected</span>
+          {/* Clean Apple/Google Fonts Style Specimen Card */}
+          <div className="bg-[#0b0f17] border border-white/[0.08] rounded-2xl p-4 flex flex-col gap-3.5 select-none">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-white tracking-tight truncate">{selectedFont}</h3>
+              <button
+                type="button"
+                onClick={() => setGlobalFontOverride(globalFontOverride === selectedFont ? null : selectedFont)}
+                className={cn(
+                  "px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer border shrink-0",
+                  globalFontOverride === selectedFont
+                    ? "bg-cyan-500 text-slate-950 border-cyan-400 font-bold"
+                    : "bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 border-white/[0.08]"
+                )}
+              >
+                {globalFontOverride === selectedFont ? 'Active' : 'Use Font'}
+              </button>
             </div>
 
-            <div className="flex flex-col">
-              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight break-words font-sans">{selectedFont}</h3>
-              <p className="text-[11px] text-[#6f7a8e] mt-0.5">Glyph shape profile</p>
-            </div>
-
-            {/* Giant Aa Display */}
-            <div className="bg-[#070a10] rounded-2xl p-4 sm:p-5 border border-white/[0.06] flex flex-col gap-2 items-center justify-center text-center overflow-hidden min-h-[100px] sm:min-h-[112px]">
+            {/* Clean AaZz + Active Phrase */}
+            <div className="py-3 border-y border-white/[0.06] flex flex-col items-center text-center gap-2 overflow-hidden">
               <span 
                 style={{ 
                   fontFamily: `'${selectedFont}', sans-serif`, 
                   fontWeight: fontPreviewBold ? 'bold' : 'normal',
                   fontStyle: fontPreviewItalic ? 'italic' : 'normal'
                 }}
-                className="text-white text-4xl sm:text-6xl break-all select-all leading-none tracking-tighter"
+                className="text-white text-5xl sm:text-6xl select-all leading-none tracking-tight"
               >
                 AaZz
               </span>
-              <span className="text-[10px] text-[#647084] font-mono">
-                Interactive Rendering
+              <span 
+                style={{ 
+                  fontFamily: `'${selectedFont}', sans-serif`, 
+                  fontSize: `${Math.min(fontPreviewSize, 24)}px`, 
+                  fontWeight: fontPreviewBold ? 'bold' : 'normal',
+                  fontStyle: fontPreviewItalic ? 'italic' : 'normal'
+                }}
+                className="text-cyan-300 break-words leading-snug w-full"
+              >
+                {fontPreviewText || 'The quick brown fox jumps over the lazy dog'}
               </span>
             </div>
 
-            {/* Live Character Sets Grid */}
-            <div className="grid grid-cols-1 gap-2.5 bg-[#070a10] rounded-2xl p-3.5 border border-white/[0.06]">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] font-medium text-violet-300/80">Uppercase</span>
+            {/* Minimalist Character Sets */}
+            <div className="flex flex-col gap-2 text-xs">
+              <div>
+                <span className="text-[10px] font-medium text-zinc-500">Uppercase</span>
                 <p 
                   style={{ fontFamily: `'${selectedFont}', sans-serif` }}
-                  className="text-white text-xs tracking-wide break-words leading-relaxed select-all mt-0.5"
+                  className="text-zinc-200 tracking-wide break-words leading-relaxed select-all"
                 >
                   A B C D E F G H I J K L M N O P Q R S T U V W X Y Z
                 </p>
               </div>
-              <div className="border-t border-white/[0.05]" />
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] font-medium text-violet-300/80">Lowercase</span>
+              <div className="border-t border-white/[0.05] pt-1.5">
+                <span className="text-[10px] font-medium text-zinc-500">Lowercase</span>
                 <p 
                   style={{ fontFamily: `'${selectedFont}', sans-serif` }}
-                  className="text-white text-xs tracking-wide break-words leading-relaxed select-all mt-0.5"
+                  className="text-zinc-200 tracking-wide break-words leading-relaxed select-all"
                 >
                   a b c d e f g h i j k l m n o p q r s t u v w x y z
                 </p>
               </div>
-              <div className="border-t border-white/[0.05]" />
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] font-medium text-violet-300/80">Numbers &amp; Symbols</span>
+              <div className="border-t border-white/[0.05] pt-1.5">
+                <span className="text-[10px] font-medium text-zinc-500">Numbers &amp; Symbols</span>
                 <p 
                   style={{ fontFamily: `'${selectedFont}', sans-serif` }}
-                  className="text-white text-xs tracking-wide break-words leading-relaxed select-all mt-0.5"
+                  className="text-zinc-200 tracking-wide break-words leading-relaxed select-all"
                 >
                   0 1 2 3 4 5 6 7 8 9 ? ! @ # $ % &amp; * ( )
                 </p>
               </div>
             </div>
-
-            {/* Custom Phrase visualizer */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-medium text-[#7e8a9f]">Active Phrase Preview</span>
-              <div className="bg-[#070a10] rounded-2xl p-4 border border-white/[0.06] max-h-[140px] min-h-[70px] flex items-center justify-start overflow-y-auto overflow-x-hidden">
-                <span 
-                  style={{ 
-                    fontFamily: `'${selectedFont}', sans-serif`, 
-                    fontSize: `${fontPreviewSize}px`, 
-                    fontWeight: fontPreviewBold ? 'bold' : 'normal',
-                    fontStyle: fontPreviewItalic ? 'italic' : 'normal'
-                  }}
-                  className="text-cyan-300 break-words leading-snug w-full"
-                >
-                  {fontPreviewText || 'The quick brown fox jumps over the lazy dog'}
-                </span>
-              </div>
-            </div>
           </div>
 
-          {/* Real-time Settings Playground */}
-          <div className="afx-studio-panel p-4 sm:p-6 flex flex-col gap-4">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2 select-none">
-              <Sparkles className="w-4 h-4 text-violet-300" />
-              <span>Preview Controls</span>
-            </h3>
-
-            {/* Editable Sentences */}
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-[#8b95a7]">Sample Phrase</label>
-              <input 
-                type="text" 
-                value={fontPreviewText}
-                onChange={(e) => setFontPreviewText(e.target.value)}
-                placeholder="Set custom subtitle phrase..."
-                className="w-full afx-studio-input px-3.5 py-2.5 text-xs sm:text-sm"
-              />
-            </div>
+          {/* Slim Preview Controls */}
+          <div className="bg-[#0b0f17] border border-white/[0.08] rounded-2xl p-3.5 flex flex-col gap-3">
+            <input 
+              type="text" 
+              value={fontPreviewText}
+              onChange={(e) => setFontPreviewText(e.target.value)}
+              placeholder="Type custom preview text..."
+              className="w-full bg-[#070a10] border border-white/[0.08] focus:border-cyan-500/45 rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 outline-none"
+            />
 
             {/* Type Controllers */}
-            <div className="flex items-center justify-between gap-4 mt-1">
-              <div className="flex items-center gap-1 bg-[#070a10] border border-white/[0.07] rounded-xl p-1 shrink-0">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1 bg-[#070a10] border border-white/[0.07] rounded-xl p-0.5 shrink-0">
                 <button 
                   onClick={() => setFontPreviewBold(!fontPreviewBold)}
                   className={cn(
-                    "w-9 h-9 rounded-lg flex items-center justify-center transition-all cursor-pointer",
-                    fontPreviewBold ? 'bg-[#0a202b] text-cyan-300 border border-cyan-500/40 font-bold' : 'text-[#8b95a7] hover:text-white hover:bg-white/[0.04]'
+                    "w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer",
+                    fontPreviewBold ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-zinc-400 hover:text-white'
                   )}
                   title="Force Bold"
                 >
-                  <Bold className="w-4 h-4" />
+                  <Bold className="w-3.5 h-3.5" />
                 </button>
                 <button 
                   onClick={() => setFontPreviewItalic(!fontPreviewItalic)}
                   className={cn(
-                    "w-9 h-9 rounded-lg flex items-center justify-center transition-all cursor-pointer",
-                    fontPreviewItalic ? 'bg-cyan-500 text-white font-bold shadow-md shadow-cyan-500/20' : 'text-gray-400 hover:text-white hover:bg-white/[0.04]'
+                    "w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer",
+                    fontPreviewItalic ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-zinc-400 hover:text-white'
                   )}
                   title="Force Italic"
                 >
-                  <Italic className="w-4 h-4" />
+                  <Italic className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               {/* Slider font size */}
-              <div className="flex-1 flex flex-col gap-1.5">
-                <div className="flex justify-between items-center text-[10px] uppercase font-bold text-gray-400 px-1">
-                  <span>Size</span>
-                  <span className="text-cyan-400 font-mono font-black">{fontPreviewSize}px</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input 
-                    type="range"
-                    min="14"
-                    max="64"
-                    value={fontPreviewSize}
-                    onChange={(e) => setFontPreviewSize(Number(e.target.value))}
-                    className="flex-1 accent-cyan-500 bg-white/5 h-1.5 rounded-lg appearance-none cursor-pointer"
-                  />
-                </div>
+              <div className="flex-1 flex items-center gap-2.5">
+                <input 
+                  type="range"
+                  min="14"
+                  max="64"
+                  value={fontPreviewSize}
+                  onChange={(e) => setFontPreviewSize(Number(e.target.value))}
+                  className="flex-1 accent-cyan-400 bg-white/5 h-1 rounded-lg appearance-none cursor-pointer"
+                />
+                <span className="text-[11px] text-cyan-300 font-mono font-bold w-9 text-right">{fontPreviewSize}px</span>
               </div>
             </div>
           </div>
 
-          {/* Drag-and-Drop Uploader Widget */}
+          {/* Compact Uploader Widget */}
           <div 
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
             className={cn(
-              "border border-dashed rounded-[18px] sm:rounded-[22px] p-5 sm:p-6 flex flex-col items-center justify-center text-center cursor-pointer select-none transition-all duration-200 min-h-[144px] sm:min-h-[164px] relative group overflow-hidden",
+              "border border-dashed rounded-2xl p-4 flex items-center gap-3 cursor-pointer select-none transition-all",
               isDragging 
-                ? "border-violet-400 bg-[#17112e]/60 shadow-[0_0_30px_rgba(139,92,246,0.2)]" 
-                : "border-white/[0.12] bg-[#0b0e14] hover:border-violet-400/50 hover:bg-[#0e121b]"
+                ? "border-cyan-400 bg-cyan-500/10" 
+                : "border-white/[0.12] bg-[#0b0f17] hover:border-cyan-400/45"
             )}
           >
-            <div className="w-12 h-12 rounded-[14px] bg-[#17112e] border border-[#4c328a]/70 flex items-center justify-center mb-3 transition-transform duration-200 group-hover:scale-105">
-              <Upload className="w-5 h-5 text-[#a78bfa]" />
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/12 border border-cyan-500/25 flex items-center justify-center shrink-0">
+              <Upload className="w-4 h-4 text-cyan-300" />
             </div>
-            
-            <h4 className="text-white font-semibold text-sm tracking-tight mb-1 select-none">
-              Drag &amp; Drop Font Files
-            </h4>
-            <p className="text-xs text-[#8b95a7] max-w-xs leading-relaxed select-none px-4">
-              Supports .TTF, .OTF, .WOFF, .WOFF2 — click to browse.
-            </p>
+            <div className="min-w-0">
+              <h4 className="text-white font-semibold text-xs truncate">Import Font File</h4>
+              <p className="text-[10.5px] text-zinc-400 truncate">.TTF, .OTF, .WOFF, .WOFF2</p>
+            </div>
           </div>
         </div>
 
