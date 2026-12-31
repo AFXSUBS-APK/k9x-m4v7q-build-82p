@@ -5403,6 +5403,11 @@ export default function App() {
                         captureAndSaveVideoThumb(e.currentTarget, activeProjectId);
                       }
                     }}
+                    onCanPlay={(e) => {
+                      if (activeProjectId && !linkedVideosMap[activeProjectId]?.thumbnail) {
+                        captureAndSaveVideoThumb(e.currentTarget, activeProjectId);
+                      }
+                    }}
                     onPlay={() => {
                       setIsPlaying(true);
                       if (useExternalAudio && externalAudioRef.current && videoRef.current) {
