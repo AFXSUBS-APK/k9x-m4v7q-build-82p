@@ -189,20 +189,6 @@ export function FontManager({
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setShowLiveShowcase(prev => !prev)}
-            className={cn(
-              "h-8 px-2.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer",
-              showLiveShowcase
-                ? "bg-violet-500/20 border-violet-400/50 text-violet-300"
-                : "bg-white/[0.05] border-white/[0.08] text-zinc-300 hover:text-white"
-            )}
-            title="Toggle Live Showcase & Controls"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Preview</span>
-          </button>
-          <button
-            type="button"
             onClick={() => setShowHardsubTip(prev => !prev)}
             className={cn(
               "w-8 h-8 rounded-xl border flex items-center justify-center text-xs font-bold transition-colors cursor-pointer",
