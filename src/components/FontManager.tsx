@@ -161,15 +161,15 @@ export function FontManager({
       {/* Clean Flat App Header */}
       <div className="flex items-center justify-between gap-2 px-0.5 pt-1">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-full bg-cyan-400 flex items-center justify-center shrink-0">
-            <Languages className="w-4 h-4 text-[#070a10]" strokeWidth={2.2} />
+          <div className="w-9 h-9 rounded-xl bg-cyan-500/12 border border-cyan-500/25 flex items-center justify-center shrink-0">
+            <Languages className="w-4 h-4 text-cyan-300" strokeWidth={2.1} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-extrabold tracking-tight text-white truncate">
+              <h2 className="text-base font-extrabold tracking-tight text-white truncate">
                 Fonts
               </h2>
-              <span className="text-[11px] font-mono font-bold text-cyan-300 bg-[#121722] border border-white/[0.08] px-2.5 py-0.5 rounded-full shrink-0">
+              <span className="text-[10.5px] font-mono font-bold text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full shrink-0">
                 {customFonts.length}
               </span>
             </div>
@@ -188,8 +188,8 @@ export function FontManager({
             className={cn(
               "w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer",
               showHardsubTip
-                ? "bg-cyan-500/15 border-cyan-400/50 text-cyan-300"
-                : "bg-[#121418] border-white/[0.1] text-white hover:border-cyan-400/40"
+                ? "bg-cyan-500/15 border-cyan-400/45 text-cyan-300"
+                : "bg-[#121622] border-white/[0.1] text-zinc-300 hover:text-cyan-300 hover:border-cyan-500/35"
             )}
             title="Font Usage & Export Note"
           >
@@ -198,9 +198,9 @@ export function FontManager({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="h-9 px-3.5 rounded-full bg-cyan-400 hover:bg-cyan-300 text-[#070a10] text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+            className="h-9 px-3.5 rounded-full bg-[#141824] hover:bg-[#1a2030] border border-white/[0.12] hover:border-cyan-400/40 text-white text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <Plus className="w-3.5 h-3.5 text-cyan-300 stroke-[2.3]" />
             <span>Add Font</span>
           </button>
         </div>
