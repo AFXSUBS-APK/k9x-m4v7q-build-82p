@@ -141,36 +141,38 @@ export function FontManager({
         className="hidden" 
       />
 
-      {/* Compact App Header */}
-      <div className="bg-[#0b0f17] border border-white/[0.08] rounded-2xl p-3.5 sm:p-5 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#241020] border border-pink-500/35 flex items-center justify-center shrink-0">
-            <Languages className="w-5 h-5 text-pink-300" strokeWidth={2.1} />
+      {/* Clean Flat App Header */}
+      <div className="flex items-center justify-between gap-2 px-0.5 pt-1">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+            <Languages className="w-4 h-4 text-cyan-300" strokeWidth={2.1} />
           </div>
-          <div className="flex flex-col min-w-0">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-xl font-bold tracking-tight text-white truncate">
-                Font Manager
+              <h2 className="text-base font-extrabold tracking-tight text-white truncate">
+                Fonts
               </h2>
               <span className="text-[10px] font-mono font-bold text-cyan-300 bg-cyan-500/12 border border-cyan-500/25 px-2 py-0.5 rounded-full shrink-0">
                 {customFonts.length}
               </span>
             </div>
-            <span className="text-[11px] sm:text-xs text-[#8b95a7] truncate">
-              {globalFontOverride ? `Active: ${globalFontOverride}` : 'Tap any font to preview or override'}
-            </span>
+            {globalFontOverride && (
+              <p className="text-[10.5px] text-cyan-400 truncate leading-tight">
+                Active: {globalFontOverride}
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setShowHardsubTip(prev => !prev)}
             className={cn(
-              "w-9 h-9 rounded-xl border flex items-center justify-center text-xs font-bold transition-colors cursor-pointer",
+              "w-8 h-8 rounded-xl border flex items-center justify-center text-xs font-bold transition-colors cursor-pointer",
               showHardsubTip
                 ? "bg-amber-500/20 border-amber-400/50 text-amber-300"
-                : "bg-white/[0.04] border-white/[0.08] text-zinc-400 hover:text-amber-300"
+                : "bg-white/[0.05] border-white/[0.08] text-zinc-400 hover:text-amber-300"
             )}
             title="Hardsub Font Compatibility Note"
           >
@@ -179,9 +181,9 @@ export function FontManager({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="h-9 px-3 sm:px-4 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-600 hover:from-violet-400 hover:to-fuchsia-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-violet-500/20 active:scale-95 transition-all cursor-pointer"
+            className="h-8 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Add Font</span>
           </button>
         </div>
@@ -407,22 +409,20 @@ export function FontManager({
 
         {/* Available Font List Column */}
         <div className={cn("md:col-span-7 flex-col gap-3.5", mobileTab === 'fonts' ? "flex" : "hidden md:flex")}>
-          {/* List Search Header */}
-          <div className="bg-[#0b0f17] border border-white/[0.08] rounded-2xl p-2.5 sm:p-3.5">
-            <div className="relative w-full">
-              <Search className="w-4 h-4 text-[#647084] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input 
-                type="text"
-                placeholder="Search fonts or tags..."
-                value={fontSearchQuery}
-                onChange={(e) => setFontSearchQuery(e.target.value)}
-                className="w-full h-10 bg-[#070a10] border border-white/[0.07] focus:border-cyan-500/40 rounded-xl pl-10 pr-4 text-xs sm:text-sm text-white outline-none"
-              />
-            </div>
+          {/* Clean Search Bar */}
+          <div className="relative w-full">
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input 
+              type="text"
+              placeholder="Search fonts or tags..."
+              value={fontSearchQuery}
+              onChange={(e) => setFontSearchQuery(e.target.value)}
+              className="w-full h-10 bg-[#0b0f17] border border-white/[0.08] focus:border-cyan-500/45 rounded-xl pl-10 pr-4 text-xs sm:text-sm text-white placeholder:text-zinc-500 outline-none"
+            />
           </div>
 
-          {/* Cards list */}
-          <div className="flex flex-col gap-3 md:max-h-[620px] md:overflow-y-auto custom-scrollbar pb-4 px-0.5">
+          {/* Compact App Font Cards */}
+          <div className="flex flex-col gap-2.5 md:max-h-[620px] md:overflow-y-auto custom-scrollbar pb-4">
             {filteredFonts.map((font) => {
               const isActiveOverride = font === globalFontOverride;
               const tags = fontTags[font] || [];
@@ -432,58 +432,61 @@ export function FontManager({
                   key={font} 
                   onClick={() => setSelectedFontState(font)}
                   className={cn(
-                    "afx-studio-card shrink-0 p-4 sm:p-5 flex flex-col gap-3.5 cursor-pointer w-full group/font",
+                    "rounded-2xl border shrink-0 p-3.5 flex flex-col gap-2.5 cursor-pointer w-full transition-colors",
                     isActiveOverride 
-                      ? "afx-studio-card-cyan border-cyan-400/50 bg-[#0d1522]" 
+                      ? "border-cyan-400/55 bg-[#0d1624]" 
                       : isSelected 
-                        ? "afx-studio-card-violet border-violet-400/50 bg-[#101220]"
-                        : "hover:border-white/[0.15]"
+                        ? "border-white/20 bg-[#101522]"
+                        : "border-white/[0.08] bg-[#0b0f17] hover:border-white/[0.15]"
                   )}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-[12px] bg-[#070a10] border border-white/[0.08] flex items-center justify-center text-[#c7d0dd] font-bold font-mono text-xs shrink-0">
+                  <div className="flex items-center justify-between gap-2 w-full">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        style={{ fontFamily: `'${font}', sans-serif` }}
+                        className="w-9 h-9 rounded-xl bg-[#070a10] border border-white/[0.08] flex items-center justify-center text-white font-bold text-sm shrink-0"
+                      >
                         Aa
                       </div>
                       <div className="flex flex-col min-w-0">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <h4 className="font-semibold text-white text-sm sm:text-[15px] tracking-tight truncate">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <h4 className="font-bold text-white text-xs sm:text-sm tracking-tight truncate">
                             {font}
                           </h4>
                           {isActiveOverride && (
-                            <span className="text-[11px] font-semibold text-cyan-300 shrink-0">· Active</span>
+                            <span className="px-1.5 py-0.5 rounded-md bg-cyan-500/15 text-[9.5px] font-bold text-cyan-300 shrink-0">
+                              Active
+                            </span>
                           )}
                         </div>
-                        <span className="text-[11px] text-[#6f7a8e]">TrueType Outlines</span>
+                        <span className="text-[10px] text-zinc-500">TrueType / OpenType</span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0 md:self-center">
-                      {/* Active Select Action */}
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button 
                         onClick={(e) => {
                           e.stopPropagation();
                           setGlobalFontOverride(isActiveOverride ? null : font);
                         }}
                         className={cn(
-                          "px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-all duration-200 cursor-pointer border select-none whitespace-nowrap shrink-0",
+                          "px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer border whitespace-nowrap",
                           isActiveOverride
-                            ? "bg-cyan-500/12 text-cyan-300 border-cyan-500/35 hover:bg-cyan-500/20"
-                            : "bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 border-white/[0.08] hover:border-white/[0.16]"
+                            ? "bg-cyan-500 text-slate-950 border-cyan-400 font-bold"
+                            : "bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 border-white/[0.08]"
                         )}
                       >
-                        {isActiveOverride ? "Disable" : "Override"}
+                        {isActiveOverride ? "Active" : "Use"}
                       </button>
 
-                      {/* Delete Font Action */}
                       {!DEFAULT_SYSTEM_FONTS.includes(font) && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             onDeleteFont(font);
                           }}
-                          className="p-1.5 sm:p-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-xl active:scale-95 transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0"
-                          title="Delete Font from Workspace"
+                          className="w-7 h-7 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-lg active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0"
+                          title="Delete Font"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -491,16 +494,16 @@ export function FontManager({
                     </div>
                   </div>
 
-                  {/* High Quality Real Typography Render Box */}
-                  <div className="bg-[#070a10] rounded-xl p-5 border border-white/[0.07] min-h-[90px] flex items-center justify-start overflow-hidden">
+                  {/* Clean Typography Preview Strip */}
+                  <div className="bg-[#070a10] rounded-xl px-3 py-2.5 border border-white/[0.06] flex items-center overflow-hidden">
                     <span
                       style={{
                         fontFamily: `'${font}', sans-serif`,
-                        fontSize: `${fontPreviewSize}px`,
+                        fontSize: `${Math.min(fontPreviewSize, 24)}px`,
                         fontWeight: fontPreviewBold ? 'bold' : 'normal',
                         fontStyle: fontPreviewItalic ? 'italic' : 'normal'
                       }}
-                      className="text-white break-all leading-normal"
+                      className="text-zinc-100 break-words leading-snug"
                     >
                       {fontPreviewText}
                     </span>
