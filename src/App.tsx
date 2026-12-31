@@ -1686,6 +1686,7 @@ export default function App() {
   const [isTextSizeModalOpen, setIsTextSizeModalOpen] = useState(false);
   const [isVideoLibraryOpen, setIsVideoLibraryOpen] = useState(false);
   const [isVideoUrlModalOpen, setIsVideoUrlModalOpen] = useState(false);
+  const [isAnimationModalOpen, setIsAnimationModalOpen] = useState(false);
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [isResolvingVideoUrl, setIsResolvingVideoUrl] = useState(false);
   const [bufferedPercent, setBufferedPercent] = useState(0);
@@ -7747,6 +7748,20 @@ export default function App() {
 
                 <button
                   type="button"
+                  onClick={() => setIsAnimationModalOpen(true)}
+                  className={cn(
+                    "min-w-[58px] h-[44px] px-2.5 rounded-lg border flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer",
+                    isAnimationModalOpen
+                      ? "bg-cyan-500/20 border-cyan-400/50 text-cyan-300"
+                      : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200"
+                  )}
+                >
+                  <Zap className="w-4 h-4 text-cyan-400" />
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Animation</span>
+                </button>
+
+                <button
+                  type="button"
                   disabled={subtitles.length === 0}
                   onClick={() => {
                     let targetIdx = editingIndex;
@@ -9535,6 +9550,44 @@ export default function App() {
         onClose={() => setShowTReplaceModal(false)}
         onApply={handleTReplaceApply}
       />
+
+      {isAnimationModalOpen && (
+        <div
+          className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setIsAnimationModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#0b0f17] border border-white/[0.1] rounded-t-3xl sm:rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center">
+                  <Zap className="w-4 h-4 text-cyan-300" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">Animation</h3>
+                  <p className="text-[11px] text-zinc-400">Anime subtitle animation presets</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAnimationModalOpen(false)}
+                className="w-8 h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="bg-[#090d15] border border-white/[0.07] rounded-2xl py-8 px-4 text-center">
+              <p className="text-xs font-semibold text-zinc-300 mb-1">Ready for your Anime Presets</p>
+              <p className="text-[11px] text-zinc-500">
+                Tell the assistant which anime &amp; animations you want to add here.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {isVideoUrlModalOpen && (
         <div
