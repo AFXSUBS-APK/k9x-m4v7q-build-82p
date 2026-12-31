@@ -14,7 +14,8 @@ import {
   FileText, 
   ChevronRight, 
   Languages,
-  Eye
+  Eye,
+  Info
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../lib/utils';
@@ -191,14 +192,14 @@ export function FontManager({
             type="button"
             onClick={() => setShowHardsubTip(prev => !prev)}
             className={cn(
-              "w-8 h-8 rounded-xl border flex items-center justify-center text-xs font-bold transition-colors cursor-pointer",
+              "w-8 h-8 rounded-xl border flex items-center justify-center transition-colors cursor-pointer",
               showHardsubTip
-                ? "bg-amber-500/20 border-amber-400/50 text-amber-300"
-                : "bg-white/[0.05] border-white/[0.08] text-zinc-400 hover:text-amber-300"
+                ? "bg-cyan-500/20 border-cyan-400/50 text-cyan-300"
+                : "bg-[#161b26] border-white/[0.08] text-zinc-400 hover:text-cyan-300 hover:border-cyan-500/30"
             )}
-            title="Hardsub Font Compatibility Note"
+            title="Font Usage & Export Note"
           >
-            i
+            <Info className="w-4 h-4" />
           </button>
           <button
             type="button"
@@ -213,13 +214,18 @@ export function FontManager({
 
       {/* Collapsible Hardsub Compatibility Tip */}
       {showHardsubTip && (
-        <div className="bg-amber-500/10 border border-amber-500/25 rounded-2xl p-3.5 text-left select-none">
-          <h4 className="text-xs font-semibold text-amber-300 mb-1">
-            Hardsub Font Compatibility Note
-          </h4>
-          <p className="text-[11.5px] text-[#c7d0dd] leading-relaxed">
-            Browser me uploaded fonts web player preview ke liye use hote hain. Final hardsub export ke liye same <strong className="text-white">.ttf / .otf</strong> file apne system par install karein aur <strong className="text-white">Internal Family Name</strong> match rakhein.
-          </p>
+        <div className="bg-[#0d1422] border border-cyan-500/25 rounded-2xl p-3.5 text-left select-none flex items-start gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center shrink-0 mt-0.5">
+            <Info className="w-3.5 h-3.5 text-cyan-300" />
+          </div>
+          <div className="min-w-0">
+            <h4 className="text-xs font-bold text-cyan-300 mb-1">
+              Font Usage & Export Note
+            </h4>
+            <p className="text-[11.5px] text-zinc-300 leading-relaxed">
+              Uploaded fonts render live in the subtitle preview. For final hardsub export, keep the same <strong className="text-white">.TTF / .OTF</strong> file available with a matching <strong className="text-white">Internal Family Name</strong>.
+            </p>
+          </div>
         </div>
       )}
 
