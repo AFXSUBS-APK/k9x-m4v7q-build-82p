@@ -34,6 +34,17 @@ interface SubtitleResult {
   id: string;
   lang: string;
   url: string;
+  subtitleFileName?: string;
+  movieReleaseName?: string;
+  releaseGroup?: string;
+}
+
+function getSubtitleFormat(sub: SubtitleResult): 'ASS' | 'SSA' | 'SRT' | 'VTT' {
+  const name = (sub.subtitleFileName || sub.url || '').toLowerCase();
+  if (name.endsWith('.ass')) return 'ASS';
+  if (name.endsWith('.ssa')) return 'SSA';
+  if (name.endsWith('.vtt')) return 'VTT';
+  return 'SRT';
 }
 
 const LANG_LABELS: Record<string, string> = {
@@ -567,6 +578,7 @@ export function OnlineSubtitlesPage({ onImportSubtitleContent }: OnlineSubtitles
           <div className="flex flex-col gap-2">
             {filteredSubs.map((sub, idx) => {
               const isBusy = downloadingSubId === sub.id;
+              const fmt = getSubtitleFormat(sub);
               return (
                 <div
                   key={`${sub.id}-${idx}`}
@@ -577,20 +589,31 @@ export function OnlineSubtitlesPage({ onImportSubtitleContent }: OnlineSubtitles
                       <Languages className="w-4 h-4 text-cyan-300" />
                     </div>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-xs sm:text-sm font-bold text-white truncate">
                           {formatLangLabel(sub.lang)}
                         </span>
                         <span className="text-[9.5px] font-mono uppercase px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-300">
                           {sub.lang}
                         </span>
+                        <span
+                          className={cn(
+                            'text-[9.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded border',
+                            fmt === 'ASS' || fmt === 'SSA'
+                              ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+                              : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                          )}
+                        >
+                          {fmt}
+                        </span>
                       </div>
                       <div className="text-[10.5px] text-zinc-500 truncate">
-                        {selectedAnime?.name}
-                        {selectedAnime?.type === 'series'
-                          ? ` · S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
-                          : ''}{' '}
-                        · #{sub.id}
+                        {sub.subtitleFileName ||
+                          `${selectedAnime?.name || ''}${
+                            selectedAnime?.type === 'series'
+                              ? ` · S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
+                              : ''
+                          } · #${sub.id}`}
                       </div>
                     </div>
                   </div>
