@@ -1700,22 +1700,13 @@ export default function App() {
       const prevEntry = Array.isArray(list) ? list.find((x) => x.projectId === projId) : undefined;
       const filtered = Array.isArray(list) ? list.filter((x) => x.projectId !== projId) : [];
 
-      let hasBlob = prevEntry?.hasBlob ?? false;
-      if (info.fileBlob && info.fileBlob.size <= 350 * 1024 * 1024) {
-        try {
-          await idbSet(`afx_proj_video_blob_${projId}`, info.fileBlob);
-          hasBlob = true;
-        } catch {
-          hasBlob = false;
-        }
-      }
-
+      const willStoreBlob = Boolean(info.fileBlob && info.fileBlob.size <= 350 * 1024 * 1024);
       const nextEntry = {
         projectId: projId,
         videoName: info.videoName,
         videoPath: info.videoPath ?? prevEntry?.videoPath ?? '',
         contentUri: info.contentUri ?? prevEntry?.contentUri ?? '',
-        hasBlob,
+        hasBlob: willStoreBlob || (prevEntry?.hasBlob ?? false),
         thumbnail: info.thumbnail ?? prevEntry?.thumbnail ?? '',
         updatedAt: Date.now()
       };
@@ -1729,10 +1720,19 @@ export default function App() {
         }
       }
 
+      // Persist synchronously first so immediate onLoadedData/onCanPlay thumbnail capture always finds the entry
       localStorage.setItem('afx_linked_project_videos_v1', JSON.stringify(kept));
       const nextMap: Record<string, typeof nextEntry> = {};
       for (const item of kept) nextMap[item.projectId] = item;
       setLinkedVideosMap(nextMap);
+
+      if (willStoreBlob && info.fileBlob) {
+        try {
+          await idbSet(`afx_proj_video_blob_${projId}`, info.fileBlob);
+        } catch {
+          // Ignore IDB quota errors
+        }
+      }
     } catch {
       // Ignore storage errors
     }
