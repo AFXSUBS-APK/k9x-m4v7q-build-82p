@@ -18,6 +18,7 @@ function useStableCallback<T extends (...args: any[]) => any>(callback: T) {
 import { 
   Upload, 
   Globe,
+  Link2,
   Move,
   Download, 
   Play, 
@@ -99,7 +100,7 @@ import {
   Music
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 
 const NativeFullscreen = registerPlugin<{
   enter: () => Promise<void>;
@@ -1676,6 +1677,61 @@ export default function App() {
   const [showAegisubWaveform, setShowAegisubWaveform] = useState(false);
   const [isTextSizeModalOpen, setIsTextSizeModalOpen] = useState(false);
   const [isVideoLibraryOpen, setIsVideoLibraryOpen] = useState(false);
+  const [isVideoUrlModalOpen, setIsVideoUrlModalOpen] = useState(false);
+  const [videoUrlInput, setVideoUrlInput] = useState('');
+  const [isResolvingVideoUrl, setIsResolvingVideoUrl] = useState(false);
+
+  const handleLoadVideoFromUrl = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const raw = videoUrlInput.trim();
+    if (!raw || !/^https?:\/\//i.test(raw)) {
+      appToast('Please enter a valid http:// or https:// video URL.', 'error');
+      return;
+    }
+
+    setIsResolvingVideoUrl(true);
+    let finalUrl = raw;
+    try {
+      // If user pasted a Telegram File-to-Link /watch/ HTML page, try extracting the direct stream URL
+      if (/\/watch\//i.test(raw)) {
+        try {
+          let html = '';
+          if (Capacitor.isNativePlatform()) {
+            const res = await CapacitorHttp.get({ url: raw, responseType: 'text' });
+            html = typeof res.data === 'string' ? res.data : '';
+          } else {
+            const res = await fetch(raw);
+            if (res.ok) html = await res.text();
+          }
+          const srcMatch = html.match(/<(?:video|source)[^>]+src=["']([^"']+)["']/i)
+            || html.match(/href=["']([^"']*\/(?:dl|download)\/[^"']+)["']/i);
+          if (srcMatch?.[1]) {
+            finalUrl = new URL(srcMatch[1], raw).toString();
+          } else {
+            finalUrl = raw.replace(/\/watch\//i, '/');
+          }
+        } catch {
+          finalUrl = raw.replace(/\/watch\//i, '/');
+        }
+      }
+
+      const urlPath = (() => {
+        try { return new URL(finalUrl).pathname; } catch { return finalUrl; }
+      })();
+      const derivedName = decodeURIComponent(urlPath.split('/').pop() || 'online_video.mp4') || 'online_video.mp4';
+
+      setVideoUrl(finalUrl);
+      setVideoFile(null);
+      setVideoFileName(derivedName);
+      setFfmpegWavePeaks(null);
+      setIsVideoUrlModalOpen(false);
+      setVideoUrlInput('');
+      setCurrentView('editor');
+      appToast(`Video URL loaded: ${derivedName}`, 'success');
+    } finally {
+      setIsResolvingVideoUrl(false);
+    }
+  };
 
   const openVideoPicker = useCallback(() => {
     if (Capacitor.isNativePlatform()) {
@@ -4411,6 +4467,18 @@ export default function App() {
                         <Video className="w-4 h-4" strokeWidth={2} />
                       </div>
                       <span className="flex-1">Load Video</span>
+                    </motion.button>
+
+                    <motion.button 
+                      variants={sidebarItemVariants}
+                      whileTap={{ scale: 0.985 }}
+                      onClick={() => { setIsVideoUrlModalOpen(true); setIsSidebarOpen(false); }} 
+                      className="flex items-center gap-3 px-2.5 py-2 rounded-[14px] text-[13.5px] font-medium text-[#98a2b3] hover:text-white hover:bg-white/[0.04] transition-all duration-150 cursor-pointer text-left select-none group border border-transparent"
+                    >
+                      <div className="w-8 h-8 rounded-[10px] bg-[#0a202b] text-cyan-300 border border-cyan-500/40 flex items-center justify-center shrink-0">
+                        <Link2 className="w-4 h-4" strokeWidth={2} />
+                      </div>
+                      <span className="flex-1">Video from URL</span>
                     </motion.button>
 
                     <motion.button 
@@ -8802,6 +8870,64 @@ export default function App() {
         onClose={() => setShowTReplaceModal(false)}
         onApply={handleTReplaceApply}
       />
+
+      {isVideoUrlModalOpen && (
+        <div
+          className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setIsVideoUrlModalOpen(false)}
+        >
+          <form
+            onSubmit={handleLoadVideoFromUrl}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#0b0f17] border border-white/[0.1] rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center">
+                  <Link2 className="w-4 h-4 text-cyan-300" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">Load Video from URL</h3>
+                  <p className="text-[11px] text-zinc-400">Paste direct .mp4, .mkv, .m3u8, or /watch/ stream link</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsVideoUrlModalOpen(false)}
+                className="w-8 h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <input
+              type="url"
+              value={videoUrlInput}
+              onChange={(e) => setVideoUrlInput(e.target.value)}
+              placeholder="https://example.com/video.mkv"
+              autoFocus
+              className="w-full h-10 bg-[#070a10] border border-white/[0.1] focus:border-cyan-400/50 rounded-xl px-3 text-xs sm:text-sm text-white placeholder:text-zinc-500 outline-none"
+            />
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsVideoUrlModalOpen(false)}
+                className="h-9 px-3.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] text-zinc-300 text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isResolvingVideoUrl}
+                className="h-9 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-60 text-[#070a10] text-xs font-bold cursor-pointer active:scale-95 transition-all"
+              >
+                {isResolvingVideoUrl ? 'Loading...' : 'Load Video'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       <BillingModal
         isOpen={isBillingOpen}
