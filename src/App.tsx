@@ -17,6 +17,7 @@ function useStableCallback<T extends (...args: any[]) => any>(callback: T) {
 
 import { 
   Upload, 
+  Globe,
   Move,
   Download, 
   Play, 
@@ -151,6 +152,7 @@ import { TimeShiftModal } from './components/TimeShiftModal';
 import { BatchEditorModal } from './components/BatchEditorModal';
 import { TReplaceModal } from './components/TReplaceModal';
 import { FontManager } from './components/FontManager';
+import { OnlineSubtitlesPage } from './components/OnlineSubtitlesPage';
 import { WordDictionaryManager } from './components/WordDictionaryManager';
 import { GrammarRulesModal } from './components/GrammarRulesModal';
 import { AnimeToneSelectorModal } from './components/AnimeToneSelectorModal';
@@ -1634,7 +1636,7 @@ export default function App() {
     message: string;
     canOpenSettings?: boolean;
   } | null>(null);
-  const [currentView, setCurrentView] = useState<'home' | 'editor' | 'fonts' | 'dashboard' | 'style-texts' | 'help-guide' | 'premium-plan'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'editor' | 'fonts' | 'dashboard' | 'style-texts' | 'help-guide' | 'premium-plan' | 'online-subs'>('home');
   const [helpSearch, setHelpSearch] = useState('');
   const [helpCategory, setHelpCategory] = useState<'all' | 'projects' | 'editor' | 'styling' | 'utilities'>('all');
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -2831,6 +2833,92 @@ export default function App() {
     };
     if (isBinaryStl) reader.readAsArrayBuffer(file);
     else reader.readAsText(file);
+  };
+
+  const importSubtitleTextAsProject = async (fileName: string, content: string) => {
+    if (!checkDailyProjectLimit()) return;
+
+    const parsed = parseASS(content);
+    const actualPlayResX = (parsed.playResX && parsed.playResX > 0) ? parsed.playResX : (globalPresets?.playResX || 1280);
+    const actualPlayResY = (parsed.playResY && parsed.playResY > 0) ? parsed.playResY : (globalPresets?.playResY || 720);
+
+    const { getMatchingCPConfig } = await import('./lib/globalPresets');
+    const matchingCP = getMatchingCPConfig(actualPlayResX, actualPlayResY);
+    let presetsToInject = globalPresets;
+    if (matchingCP) {
+      presetsToInject = {
+        styles: matchingCP.styles || [],
+        lines: matchingCP.lines || [],
+        playResX: matchingCP.x,
+        playResY: matchingCP.y
+      };
+    }
+
+    const injected = injectAfxDefaults(parsed.styles, parsed.stylesList, parsed.subtitles, presetsToInject);
+    const now = Date.now();
+    const newProjectId = now.toString();
+    const newProject: Project = {
+      id: newProjectId,
+      name: fileName,
+      createdAt: now,
+      lastModified: now,
+      subtitleCount: injected.subtitles.length,
+      readyCount: injected.subtitles.length
+    };
+
+    const projectData = {
+      id: newProjectId,
+      assHeader: parsed.header,
+      assStyles: injected.styles,
+      assStylesList: injected.stylesList,
+      playResX: actualPlayResX,
+      playResY: actualPlayResY,
+      layoutResX: parsed.layoutResX || actualPlayResX,
+      layoutResY: parsed.layoutResY || actualPlayResY,
+      wrapStyle: parsed.wrapStyle || 0,
+      subtitles: injected.subtitles
+    };
+
+    await idbSet(`afx_project_${newProjectId}`, projectData);
+    setProjects(prev => {
+      const next = [newProject, ...prev];
+      idbSet('afx_projects', next);
+      return next;
+    });
+
+    lastCloudSyncSigRef.current = buildCloudSyncSig(
+      newProjectId,
+      injected.subtitles,
+      injected.styles,
+      parsed.header,
+      actualPlayResX,
+      actualPlayResY
+    );
+
+    if (firebaseUser && !isWriteQuotaExceeded()) {
+      void safeFirestoreWrite(
+        () =>
+          setDoc(doc(db, 'users', firebaseUser.uid, 'projects', newProjectId), {
+            ...newProject,
+            ...projectData
+          }),
+        OperationType.WRITE,
+        `users/${firebaseUser.uid}/projects/${newProjectId}`,
+        4500
+      );
+    }
+
+    setActiveProjectId(newProjectId);
+    setAssHeader(parsed.header);
+    setAssStyles(injected.styles);
+    setAssStylesList(injected.stylesList);
+    setPlayResX(actualPlayResX);
+    setPlayResY(actualPlayResY);
+    setWrapStyle(parsed.wrapStyle || 0);
+    setSubtitles(injected.subtitles);
+    pushToHistory(injected.subtitles);
+    setEditHistory(prev => [fileName, ...prev.slice(0, 19)]);
+    setCurrentView('editor');
   };
 
   const handleVideoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -4166,6 +4254,7 @@ export default function App() {
                       { view: 'home', label: 'Home', icon: Home, color: 'text-violet-300 bg-[#17112e] border-[#4c328a]/70' },
                       { view: 'premium-plan', label: 'Premium Plan', icon: Crown, color: 'text-amber-300 bg-[#241b0a] border-amber-500/40' },
                       { view: 'dashboard', label: 'Projects', icon: Folder, color: 'text-amber-300 bg-[#221a0d] border-amber-500/35' },
+                      { view: 'online-subs', label: 'Online Subtitles', icon: Globe, color: 'text-cyan-300 bg-[#0a202b] border-cyan-500/40' },
                       { view: 'editor', label: 'Visual Editor', icon: Edit2, color: 'text-blue-300 bg-[#0e1b33] border-[#24467d]/80' },
                       { view: 'style-texts', label: 'Style & Texts', icon: Type, color: 'text-emerald-300 bg-[#0a221e] border-[#1a5d4a]/80' },
                       { view: 'words', label: 'Words Rules', icon: BookOpen, color: 'text-cyan-300 bg-[#0a202b] border-cyan-500/40' },
@@ -4558,7 +4647,7 @@ export default function App() {
       </AnimatePresence>
 
       {/* Header */}
-      {(currentView === 'home' || currentView === 'fonts' || currentView === 'style-texts' || currentView === 'help-guide' || currentView === 'premium-plan') && (
+      {(currentView === 'home' || currentView === 'fonts' || currentView === 'style-texts' || currentView === 'help-guide' || currentView === 'premium-plan' || currentView === 'online-subs') && (
       <motion.header
         initial={currentView === 'home' ? { y: -12, opacity: 0 } : false}
         animate={{ y: 0, opacity: 1 }}
@@ -4961,7 +5050,7 @@ export default function App() {
         </>
       )}
 
-      {(currentView === 'home' || currentView === 'fonts' || currentView === 'editor' || currentView === 'style-texts' || currentView === 'words' || currentView === 'help-guide' || currentView === 'premium-plan') && (
+      {(currentView === 'home' || currentView === 'fonts' || currentView === 'editor' || currentView === 'style-texts' || currentView === 'words' || currentView === 'help-guide' || currentView === 'premium-plan' || currentView === 'online-subs') && (
         <main className={cn(
           "mx-auto flex flex-col w-full",
           currentView === 'editor'
@@ -5033,6 +5122,15 @@ export default function App() {
                   <span className="text-xs font-bold text-purple-300 truncate">Import Subs</span>
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setCurrentView('online-subs')}
+                className="w-full bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] hover:border-cyan-500/40 rounded-2xl py-2.5 px-3 flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer"
+              >
+                <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span className="text-xs font-bold text-cyan-300 truncate">Search Anime Subtitles Online</span>
+              </button>
             </div>
 
             {/* Quick Studio Shortcuts (App-style 4-tile row) */}
@@ -7386,6 +7484,13 @@ export default function App() {
               />
             </div>
           </section>
+        )}
+
+        {currentView === 'online-subs' && (
+          <OnlineSubtitlesPage
+            onImportSubtitleContent={importSubtitleTextAsProject}
+            onBackHome={() => setCurrentView('home')}
+          />
         )}
 
         {currentView === 'fonts' && (
