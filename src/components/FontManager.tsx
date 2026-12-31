@@ -60,6 +60,7 @@ export function FontManager({
   const [activeTagFont, setActiveTagFont] = useState<string | null>(null);
   const [selectedFontState, setSelectedFontState] = useState<string | null>(null);
   const [showHardsubTip, setShowHardsubTip] = useState(false);
+  const [showLiveShowcase, setShowLiveShowcase] = useState(false);
   const selectedFont = selectedFontState || globalFontOverride || customFonts[0] || 'Inter';
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -166,6 +167,20 @@ export function FontManager({
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
+            onClick={() => setShowLiveShowcase(prev => !prev)}
+            className={cn(
+              "h-8 px-2.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer",
+              showLiveShowcase
+                ? "bg-violet-500/20 border-violet-400/50 text-violet-300"
+                : "bg-white/[0.05] border-white/[0.08] text-zinc-300 hover:text-white"
+            )}
+            title="Toggle Live Showcase & Controls"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Preview</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowHardsubTip(prev => !prev)}
             className={cn(
               "w-8 h-8 rounded-xl border flex items-center justify-center text-xs font-bold transition-colors cursor-pointer",
@@ -200,9 +215,10 @@ export function FontManager({
         </div>
       )}
 
-      {/* Unified Layout: Live Showcase + My Fonts Together */}
+      {/* Unified Layout: Live Showcase (toggleable) + My Fonts */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        {/* Live Showcase & Controls Column */}
+        {/* Live Showcase & Controls Column (visible when Preview button is clicked) */}
+        {showLiveShowcase && (
         <div className="md:col-span-5 flex flex-col gap-3">
           
           {/* Clean Apple/Google Fonts Style Specimen Card */}
@@ -340,9 +356,10 @@ export function FontManager({
             </div>
           </div>
         </div>
+        )}
 
         {/* Available Font List Column */}
-        <div className="md:col-span-7 flex flex-col gap-3">
+        <div className={cn("flex flex-col gap-3", showLiveShowcase ? "md:col-span-7" : "md:col-span-12")}>
           {/* Clean Search Bar */}
           <div className="relative w-full">
             <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
