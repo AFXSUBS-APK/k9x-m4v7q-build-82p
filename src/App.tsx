@@ -1671,7 +1671,7 @@ export default function App() {
     }
   }, []);
 
-  const [linkedVideosMap, setLinkedVideosMap] = useState<Record<string, { projectId: string; videoName: string; videoPath?: string; contentUri?: string; hasBlob?: boolean; updatedAt: number }>>(() => {
+  const [linkedVideosMap, setLinkedVideosMap] = useState<Record<string, { projectId: string; videoName: string; videoPath?: string; contentUri?: string; hasBlob?: boolean; thumbnail?: string; updatedAt: number }>>(() => {
     try {
       const raw = localStorage.getItem('afx_linked_project_videos_v1');
       const list = raw ? JSON.parse(raw) : [];
@@ -1690,16 +1690,17 @@ export default function App() {
 
   const saveLinkedVideoForProject = useCallback(async (
     projId: string,
-    info: { videoName: string; videoPath?: string; contentUri?: string; fileBlob?: File | null }
+    info: { videoName: string; videoPath?: string; contentUri?: string; fileBlob?: File | null; thumbnail?: string }
   ) => {
     if (!projId || !info.videoName) return;
     try {
       const raw = localStorage.getItem('afx_linked_project_videos_v1');
-      const list: Array<{ projectId: string; videoName: string; videoPath?: string; contentUri?: string; hasBlob?: boolean; updatedAt: number }> =
+      const list: Array<{ projectId: string; videoName: string; videoPath?: string; contentUri?: string; hasBlob?: boolean; thumbnail?: string; updatedAt: number }> =
         raw ? JSON.parse(raw) : [];
+      const prevEntry = Array.isArray(list) ? list.find((x) => x.projectId === projId) : undefined;
       const filtered = Array.isArray(list) ? list.filter((x) => x.projectId !== projId) : [];
 
-      let hasBlob = false;
+      let hasBlob = prevEntry?.hasBlob ?? false;
       if (info.fileBlob && info.fileBlob.size <= 350 * 1024 * 1024) {
         try {
           await idbSet(`afx_proj_video_blob_${projId}`, info.fileBlob);
@@ -1712,9 +1713,10 @@ export default function App() {
       const nextEntry = {
         projectId: projId,
         videoName: info.videoName,
-        videoPath: info.videoPath || '',
-        contentUri: info.contentUri || '',
+        videoPath: info.videoPath ?? prevEntry?.videoPath ?? '',
+        contentUri: info.contentUri ?? prevEntry?.contentUri ?? '',
         hasBlob,
+        thumbnail: info.thumbnail ?? prevEntry?.thumbnail ?? '',
         updatedAt: Date.now()
       };
 
@@ -1733,6 +1735,41 @@ export default function App() {
       setLinkedVideosMap(nextMap);
     } catch {
       // Ignore storage errors
+    }
+  }, []);
+
+  const captureAndSaveVideoThumb = useCallback((videoEl: HTMLVideoElement, projId: string | null) => {
+    if (!projId || !videoEl || !videoEl.videoWidth || !videoEl.videoHeight) return;
+    try {
+      const w = 160;
+      const h = 96;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      const scale = Math.max(w / vw, h / vh);
+      const dw = vw * scale;
+      const dh = vh * scale;
+      ctx.drawImage(videoEl, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      if (!dataUrl || dataUrl.length < 100) return;
+
+      const raw = localStorage.getItem('afx_linked_project_videos_v1');
+      const list = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(list)) return;
+      const idx = list.findIndex((x: any) => x?.projectId === projId);
+      if (idx === -1) return;
+      list[idx] = { ...list[idx], thumbnail: dataUrl };
+      localStorage.setItem('afx_linked_project_videos_v1', JSON.stringify(list));
+      setLinkedVideosMap((prev) => ({
+        ...prev,
+        [projId]: { ...(prev[projId] || list[idx]), thumbnail: dataUrl }
+      }));
+    } catch {
+      // Ignore tainted canvas or storage errors
     }
   }, []);
 
@@ -5063,20 +5100,24 @@ export default function App() {
                       className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-all"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-9 rounded-xl bg-cyan-500/12 border border-cyan-500/25 text-cyan-300 text-[10px] font-extrabold flex items-center justify-center shrink-0">
-                          ASS
-                        </div>
+                        {linkedVideosMap[proj.id]?.thumbnail ? (
+                          <div className="w-14 h-10 rounded-xl overflow-hidden border border-white/10 shrink-0 bg-black relative">
+                            <img
+                              src={linkedVideosMap[proj.id].thumbnail}
+                              alt=""
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-10 h-9 rounded-xl bg-cyan-500/12 border border-cyan-500/25 text-cyan-300 text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                            ASS
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-zinc-100 truncate">{proj.name}</div>
                           <div className="text-[9.5px] leading-none text-zinc-500 mt-0.5">
                             {proj.subtitleCount ?? 0} lines · {proj.lastModified ? new Date(proj.lastModified).toLocaleDateString() : 'Saved'}
                           </div>
-                          {linkedVideosMap[proj.id] && (
-                            <div className="text-[9.5px] leading-none text-emerald-400/90 mt-1 truncate flex items-center gap-1">
-                              <Video className="w-2.5 h-2.5 shrink-0" />
-                              <span className="truncate">{linkedVideosMap[proj.id].videoName}</span>
-                            </div>
-                          )}
                         </div>
                       </div>
                       <ArrowUpRight className="w-4 h-4 text-zinc-500 shrink-0" />
@@ -5357,6 +5398,11 @@ export default function App() {
                         setLayoutResY(video.videoHeight);
                       }
                     }}
+                    onLoadedData={(e) => {
+                      if (activeProjectId) {
+                        captureAndSaveVideoThumb(e.currentTarget, activeProjectId);
+                      }
+                    }}
                     onPlay={() => {
                       setIsPlaying(true);
                       if (useExternalAudio && externalAudioRef.current && videoRef.current) {
@@ -5369,9 +5415,12 @@ export default function App() {
                       setIsPlaying(false);
                       if (externalAudioRef.current) externalAudioRef.current.pause();
                     }}
-                    onSeeked={() => {
+                    onSeeked={(e) => {
                       if (useExternalAudio && externalAudioRef.current && videoRef.current) {
                         externalAudioRef.current.currentTime = videoRef.current.currentTime;
+                      }
+                      if (activeProjectId && e.currentTarget.currentTime > 1) {
+                        captureAndSaveVideoThumb(e.currentTarget, activeProjectId);
                       }
                     }}
                     onRateChange={() => {

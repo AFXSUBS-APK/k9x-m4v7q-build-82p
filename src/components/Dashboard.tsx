@@ -19,7 +19,7 @@ interface DashboardProps {
   onCloudSync?: () => void;
   isSyncing?: boolean;
   cloudSyncMessage?: string | null;
-  linkedVideosMap?: Record<string, { videoName: string }>;
+  linkedVideosMap?: Record<string, { videoName: string; thumbnail?: string }>;
 }
 
 export function Dashboard({ 
@@ -279,9 +279,22 @@ export function Dashboard({
                 onClick={() => onOpenProject(project.id)}
               >
                 <div className="flex items-center gap-3.5 overflow-hidden min-w-0">
-                  <div className="w-11 h-11 rounded-[13px] bg-[#070a10] border border-white/[0.08] flex items-center justify-center text-xs font-bold text-[#98a2b3] shrink-0 font-mono tabular-nums select-none group-hover:border-violet-400/40 group-hover:text-white transition-colors">
-                    {String(idx + 1).padStart(2, '0')}
-                  </div>
+                  {linkedVideosMap[project.id]?.thumbnail ? (
+                    <div className="w-14 h-11 rounded-[12px] overflow-hidden border border-white/[0.12] shrink-0 bg-black relative select-none">
+                      <img
+                        src={linkedVideosMap[project.id].thumbnail}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-black/70 text-[8.5px] font-mono font-bold text-white leading-none">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="w-11 h-11 rounded-[13px] bg-[#070a10] border border-white/[0.08] flex items-center justify-center text-xs font-bold text-[#98a2b3] shrink-0 font-mono tabular-nums select-none group-hover:border-violet-400/40 group-hover:text-white transition-colors">
+                      {String(idx + 1).padStart(2, '0')}
+                    </div>
+                  )}
                   <div className="flex flex-col overflow-hidden min-w-0">
                     <h3 className="text-sm sm:text-[15px] font-semibold text-white tracking-tight break-all pr-2 group-hover:text-violet-200 transition-colors select-none">
                       {project.name}
