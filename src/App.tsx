@@ -2849,9 +2849,28 @@ export default function App() {
   const importSubtitleTextAsProject = async (fileName: string, content: string) => {
     if (!checkDailyProjectLimit()) return;
 
-    const parsed = parseASS(content);
-    const actualPlayResX = (parsed.playResX && parsed.playResX > 0) ? parsed.playResX : (globalPresets?.playResX || 1280);
-    const actualPlayResY = (parsed.playResY && parsed.playResY > 0) ? parsed.playResY : (globalPresets?.playResY || 720);
+    const trimmed = content.trim();
+    const isAss =
+      fileName.toLowerCase().endsWith('.ass') ||
+      trimmed.includes('[Events]') ||
+      /^Dialogue:/m.test(trimmed);
+
+    const parsed = isAss
+      ? parseASS(content)
+      : {
+          header: '',
+          styles: defaultAfx.styles,
+          stylesList: defaultAfx.stylesList,
+          subtitles: parseAnySubtitleFile(content, fileName),
+          playResX: 1280,
+          playResY: 720,
+          layoutResX: 1280,
+          layoutResY: 720,
+          wrapStyle: 0
+        };
+
+    const actualPlayResX = (parsed.playResX && parsed.playResX > 0) ? parsed.playResX : ((globalPresets as any)?.playResX || 1280);
+    const actualPlayResY = (parsed.playResY && parsed.playResY > 0) ? parsed.playResY : ((globalPresets as any)?.playResY || 720);
 
     const { getMatchingCPConfig } = await import('./lib/globalPresets');
     const matchingCP = getMatchingCPConfig(actualPlayResX, actualPlayResY);
