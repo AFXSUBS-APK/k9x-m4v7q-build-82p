@@ -68,31 +68,6 @@ export function FontManager({
   >({});
   const selectedFont = selectedFontState || globalFontOverride || customFonts[0] || 'Inter';
 
-  const getFontCapabilities = (fontName: string) => {
-    if (typeof document === 'undefined' || !('fonts' in document)) {
-      return { hasBold: false, hasItalic: false };
-    }
-    const target = fontName.replace(/['"]/g, '').trim().toLowerCase();
-    let hasBold = false;
-    let hasItalic = false;
-
-    document.fonts.forEach((face) => {
-      const fam = face.family.replace(/['"]/g, '').trim().toLowerCase();
-      if (fam !== target) return;
-      const w = String(face.weight).toLowerCase();
-      const numericWeight = parseInt(w, 10);
-      if (w === 'bold' || (!Number.isNaN(numericWeight) && numericWeight >= 600)) {
-        hasBold = true;
-      }
-      const s = String(face.style).toLowerCase();
-      if (s === 'italic' || s === 'oblique') {
-        hasItalic = true;
-      }
-    });
-
-    return { hasBold, hasItalic };
-  };
-
   const toggleFontPreview = (font: string) => {
     setSelectedFontState(font);
     setExpandedFonts(prev => ({ ...prev, [font]: !prev[font] }));
@@ -410,9 +385,8 @@ export function FontManager({
             {filteredFonts.map((font) => {
               const isActiveOverride = font === globalFontOverride;
               const isExpanded = !!expandedFonts[font];
-              const { hasBold, hasItalic } = getFontCapabilities(font);
-              const isBold = hasBold && !!fontStyleOverrides[font]?.bold;
-              const isItalic = hasItalic && !!fontStyleOverrides[font]?.italic;
+              const isBold = !!fontStyleOverrides[font]?.bold;
+              const isItalic = !!fontStyleOverrides[font]?.italic;
               const isUnderline = !!fontStyleOverrides[font]?.underline;
               const isStrikeout = !!fontStyleOverrides[font]?.strikeout;
               const textDecoration =
@@ -448,38 +422,32 @@ export function FontManager({
                       {isExpanded && (
                         <>
                           <button
-                            disabled={!hasBold}
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (hasBold) toggleFontStyle(font, 'bold');
+                              toggleFontStyle(font, 'bold');
                             }}
                             className={cn(
-                              "w-8 h-8 rounded-xl border text-xs font-extrabold flex items-center justify-center transition-all",
-                              !hasBold
-                                ? "bg-[#11151f] text-zinc-600 border-white/[0.04] opacity-45 cursor-not-allowed"
-                                : isBold
-                                  ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/45 cursor-pointer active:scale-95"
-                                  : "bg-[#161b26] text-white border-white/[0.08] hover:border-white/20 cursor-pointer active:scale-95"
+                              "w-8 h-8 rounded-xl border text-xs font-extrabold flex items-center justify-center transition-all cursor-pointer active:scale-95",
+                              isBold
+                                ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/45"
+                                : "bg-[#161b26] text-white border-white/[0.08] hover:border-white/20"
                             )}
-                            title={hasBold ? "Bold" : "Bold not available in this font (matches hardsub)"}
+                            title="Bold"
                           >
                             B
                           </button>
                           <button
-                            disabled={!hasItalic}
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (hasItalic) toggleFontStyle(font, 'italic');
+                              toggleFontStyle(font, 'italic');
                             }}
                             className={cn(
-                              "w-8 h-8 rounded-xl border text-xs italic font-serif flex items-center justify-center transition-all",
-                              !hasItalic
-                                ? "bg-[#11151f] text-zinc-600 border-white/[0.04] opacity-45 cursor-not-allowed"
-                                : isItalic
-                                  ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/45 cursor-pointer active:scale-95"
-                                  : "bg-[#161b26] text-white border-white/[0.08] hover:border-white/20 cursor-pointer active:scale-95"
+                              "w-8 h-8 rounded-xl border text-xs italic font-serif flex items-center justify-center transition-all cursor-pointer active:scale-95",
+                              isItalic
+                                ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/45"
+                                : "bg-[#161b26] text-white border-white/[0.08] hover:border-white/20"
                             )}
-                            title={hasItalic ? "Italic" : "Italic not available in this font (matches hardsub)"}
+                            title="Italic"
                           >
                             I
                           </button>
@@ -539,7 +507,6 @@ export function FontManager({
                           fontSize: `${Math.min(Math.max(fontPreviewSize, 20), 26)}px`,
                           fontWeight: isBold ? 'bold' : 'normal',
                           fontStyle: isItalic ? 'italic' : 'normal',
-                          fontSynthesis: 'none',
                           textDecoration
                         }}
                         className="text-white break-words leading-snug block"
