@@ -9480,17 +9480,26 @@ export default function App() {
                         })()}
 
                         {/* TEXT INPUT */}
-                        <div className="flex items-center justify-between mt-1">
+                        <div className="flex items-center justify-between mt-1 gap-2">
                           <label className="text-[7px] sm:text-[10px] font-bold uppercase tracking-widest opacity-40">Dialogue Text</label>
-                          <button 
-                            onClick={() => {
-                              const cleanText = currentTextPart.replace(/\{.*?\}/g, '');
-                              updateSubtitle(editingIndex, { text: currentTags + cleanText });
-                            }}
-                            className="text-[7px] sm:text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300 transition-colors flex items-center gap-1"
-                          >
-                            <RotateCcw className="w-2 h-2 sm:w-2.5 sm:h-2.5" /> Clear Inline
-                          </button>
+                          <div className="flex items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setIsAnimationModalOpen(true)}
+                              className="px-2 py-0.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-[8px] sm:text-[10px] font-bold uppercase tracking-wider text-cyan-300 transition-colors flex items-center gap-1 cursor-pointer"
+                            >
+                              <Zap className="w-2.5 h-2.5" /> Animation
+                            </button>
+                            <button 
+                              onClick={() => {
+                                const cleanText = currentTextPart.replace(/\{.*?\}/g, '');
+                                updateSubtitle(editingIndex, { text: currentTags + cleanText });
+                              }}
+                              className="text-[7px] sm:text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300 transition-colors flex items-center gap-1"
+                            >
+                              <RotateCcw className="w-2 h-2 sm:w-2.5 sm:h-2.5" /> Clear Inline
+                            </button>
+                          </div>
                         </div>
                         <textarea 
                           value={currentTextPart}
@@ -9552,33 +9561,25 @@ export default function App() {
         onApply={handleTReplaceApply}
       />
 
+      <AnimatePresence>
       {isAnimationModalOpen && (
-        <div
-          className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[120] bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setIsAnimationModalOpen(false)}
         >
-          <div
+          <motion.div
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 40, opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-[#0b0f17] border border-white/[0.1] rounded-t-3xl sm:rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 shadow-2xl max-h-[82dvh] overflow-y-auto"
+            className="w-full max-w-md bg-[#0a0e17] border-t sm:border border-white/[0.1] rounded-t-[26px] sm:rounded-2xl px-4 pt-2.5 pb-5 sm:p-5 flex flex-col gap-3.5 shadow-[0_-12px_45px_rgba(0,0,0,0.75)] max-h-[80dvh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center">
-                  <Zap className="w-4 h-4 text-cyan-300" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-white">Animation</h3>
-                  <p className="text-[11px] text-zinc-400">1-tap dynamic ASS text animations</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAnimationModalOpen(false)}
-                className="w-8 h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            {/* Mobile Drag Handle */}
+            <div className="w-10 h-1 rounded-full bg-white/15 mx-auto sm:hidden" />
 
             {(() => {
               const targetIdx =
@@ -9589,6 +9590,7 @@ export default function App() {
                       return activeIdx !== -1 ? activeIdx : 0;
                     })();
               const targetSub = subtitles[targetIdx];
+              const targetPlain = targetSub ? (stripASSTags(targetSub.text) || 'Sample Subtitle') : 'Sample Subtitle';
 
               const applyPresetToLine = (preset: AnimeAnimationPreset) => {
                 if (!targetSub) {
@@ -9605,60 +9607,108 @@ export default function App() {
                 if (!targetSub) return;
                 const clean = targetSub.text.replace(/\{[^}]*\}/g, '');
                 updateSubtitle(targetIdx, { text: clean }, true);
-                appToast(`Cleared animation tags on Line #${targetIdx + 1}`, 'success');
+                appToast(`Cleared animation on Line #${targetIdx + 1}`, 'success');
               };
 
               return (
                 <>
-                  {/* Target Line Banner */}
-                  <div className="bg-[#070a10] border border-white/[0.07] rounded-xl px-3 py-2 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                        {targetSub ? `Target: Line #${targetIdx + 1}` : 'No Line Selected'}
-                      </span>
-                      <p className="text-xs text-zinc-200 truncate">
-                        {targetSub ? stripASSTags(targetSub.text) : 'Import or add a subtitle line first'}
-                      </p>
+                  {/* Clean App Header */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-xl bg-cyan-500/12 border border-cyan-500/25 flex items-center justify-center shrink-0">
+                        <Zap className="w-4 h-4 text-cyan-300" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-sm font-extrabold text-white tracking-tight">Animations</h3>
+                          {targetSub && (
+                            <span className="text-[10px] font-mono font-bold text-cyan-300 bg-cyan-500/12 border border-cyan-500/20 px-2 py-0.5 rounded-full">
+                              Line #{targetIdx + 1}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10.5px] text-zinc-400 truncate">
+                          Tap any preset to animate your subtitle
+                        </p>
+                      </div>
                     </div>
-                    {targetSub && (
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {targetSub && (
+                        <button
+                          type="button"
+                          onClick={stripAnimFromLine}
+                          className="h-8 px-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[10.5px] font-semibold text-zinc-300 cursor-pointer active:scale-95 transition-all"
+                        >
+                          Reset
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={stripAnimFromLine}
-                        className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-zinc-300 shrink-0 cursor-pointer"
+                        onClick={() => setIsAnimationModalOpen(false)}
+                        className="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.1] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
                       >
-                        Reset
+                        <X className="w-4 h-4" />
                       </button>
-                    )}
+                    </div>
                   </div>
 
-                  {/* Presets List */}
+                  {/* Live Animated Preview Cinema Strip */}
+                  <div className="relative overflow-hidden bg-[#060910] border border-white/[0.07] rounded-2xl px-4 py-4 flex flex-col items-center justify-center text-center min-h-[76px]">
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(184,0,106,0.14)_0%,transparent_70%)] pointer-events-none" />
+                    <motion.span
+                      key={targetPlain}
+                      animate={{
+                        opacity: [0.35, 1, 1, 0.35],
+                        scale: [0.98, 1.08, 1.08, 0.98],
+                      }}
+                      transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                      className="relative z-10 text-sm sm:text-base font-bold text-[#f5f5f5] tracking-wide drop-shadow-[0_2px_10px_rgba(184,0,106,0.65)] line-clamp-2"
+                    >
+                      {targetPlain}
+                    </motion.span>
+                  </div>
+
+                  {/* Sleek Preset Pills / Cards */}
                   <div className="flex flex-col gap-2">
                     {ANIME_ANIMATION_PRESETS.map((preset) => (
                       <div
                         key={preset.id}
-                        className="bg-[#090d15] border border-white/[0.08] hover:border-cyan-500/35 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition-colors"
+                        onClick={() => targetSub && applyPresetToLine(preset)}
+                        className="group bg-[#0e131f] hover:bg-[#12192a] border border-white/[0.08] hover:border-cyan-400/40 rounded-2xl p-3 flex items-center justify-between gap-3 transition-all cursor-pointer active:scale-[0.99]"
                       >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs sm:text-sm font-bold text-white">
-                              {preset.name}
-                            </span>
-                            {preset.animeTag && (
-                              <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-cyan-500/12 text-cyan-300 border border-cyan-500/20">
-                                {preset.animeTag}
-                              </span>
-                            )}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className="w-9 h-9 rounded-xl border border-white/10 flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: `${preset.accentColor}26` }}
+                          >
+                            <Sparkles className="w-4 h-4 text-white" />
                           </div>
-                          <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
-                            {preset.description}
-                          </p>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-xs sm:text-sm font-bold text-white truncate">
+                                {preset.name}
+                              </span>
+                              {preset.animeTag && (
+                                <span className="text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.06] text-zinc-300">
+                                  {preset.animeTag}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[10.5px] text-zinc-400 truncate mt-0.5">
+                              {preset.description}
+                            </p>
+                          </div>
                         </div>
 
                         <button
                           type="button"
                           disabled={!targetSub}
-                          onClick={() => applyPresetToLine(preset)}
-                          className="h-8 px-3.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 text-[#070a10] text-xs font-bold shrink-0 cursor-pointer active:scale-95 transition-all"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            applyPresetToLine(preset);
+                          }}
+                          className="h-8 px-3.5 rounded-full bg-cyan-400 hover:bg-cyan-300 disabled:opacity-40 text-[#070a10] text-[11px] font-bold shrink-0 cursor-pointer active:scale-95 transition-all shadow-[0_0_14px_rgba(34,211,238,0.3)]"
                         >
                           Apply
                         </button>
@@ -9668,9 +9718,10 @@ export default function App() {
                 </>
               );
             })()}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {isVideoUrlModalOpen && (
         <div
