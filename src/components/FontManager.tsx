@@ -161,20 +161,20 @@ export function FontManager({
       {/* Clean Flat App Header */}
       <div className="flex items-center justify-between gap-2 px-0.5 pt-1">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-full bg-[#c4f019] flex items-center justify-center shrink-0">
-            <Languages className="w-4 h-4 text-[#0a0d08]" strokeWidth={2.2} />
+          <div className="w-9 h-9 rounded-full bg-cyan-400 flex items-center justify-center shrink-0">
+            <Languages className="w-4 h-4 text-[#070a10]" strokeWidth={2.2} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-extrabold tracking-tight text-white truncate">
                 Fonts
               </h2>
-              <span className="text-[11px] font-mono font-bold text-[#c4f019] bg-[#161a1f] border border-white/[0.08] px-2.5 py-0.5 rounded-full shrink-0">
+              <span className="text-[11px] font-mono font-bold text-cyan-300 bg-[#121722] border border-white/[0.08] px-2.5 py-0.5 rounded-full shrink-0">
                 {customFonts.length}
               </span>
             </div>
             {globalFontOverride && (
-              <p className="text-[10.5px] text-[#c4f019] truncate leading-tight">
+              <p className="text-[10.5px] text-cyan-400 truncate leading-tight">
                 Active: {globalFontOverride}
               </p>
             )}
@@ -188,8 +188,8 @@ export function FontManager({
             className={cn(
               "w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer",
               showHardsubTip
-                ? "bg-[#1a1f16] border-[#c4f019]/50 text-[#c4f019]"
-                : "bg-[#121418] border-white/[0.1] text-white hover:border-[#c4f019]/40"
+                ? "bg-cyan-500/15 border-cyan-400/50 text-cyan-300"
+                : "bg-[#121418] border-white/[0.1] text-white hover:border-cyan-400/40"
             )}
             title="Font Usage & Export Note"
           >
@@ -198,7 +198,7 @@ export function FontManager({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="h-9 px-3.5 rounded-full bg-[#c4f019] hover:bg-[#d2fa35] text-[#0a0d08] text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+            className="h-9 px-3.5 rounded-full bg-cyan-400 hover:bg-cyan-300 text-[#070a10] text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Add Font</span>
@@ -208,22 +208,22 @@ export function FontManager({
 
       {/* Collapsible Hardsub Compatibility Tip */}
       {showHardsubTip && (
-        <div className="relative overflow-hidden bg-[#121418] border border-white/[0.08] rounded-2xl p-3.5 pl-4 text-left select-none flex items-start gap-3">
-          <div className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#c4f019]" />
-          <div className="w-8 h-8 rounded-full bg-[#191d22] border border-white/[0.08] flex items-center justify-center shrink-0 mt-0.5">
+        <div className="relative overflow-hidden bg-[#10141d] border border-white/[0.08] rounded-2xl p-3.5 pl-4 text-left select-none flex items-start gap-3">
+          <div className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-cyan-400" />
+          <div className="w-8 h-8 rounded-full bg-[#171d29] border border-white/[0.08] flex items-center justify-center shrink-0 mt-0.5">
             <Info className="w-4 h-4 text-white" />
           </div>
           <div className="min-w-0">
-            <h4 className="text-xs font-bold text-[#c4f019] mb-1">
+            <h4 className="text-xs font-bold text-cyan-300 mb-1">
               Font Usage & Export Note
             </h4>
             <p className="text-[11.5px] text-zinc-300 leading-relaxed">
               Uploaded fonts render live in the subtitle preview. For final hardsub export, keep the same{' '}
-              <span className="inline-block bg-[#222714] text-[#e7f899] px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
+              <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
                 .TTF / .OTF
               </span>{' '}
               file available with a matching{' '}
-              <span className="inline-block bg-[#222714] text-[#e7f899] px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
+              <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
                 Internal Family Name
               </span>
               .
