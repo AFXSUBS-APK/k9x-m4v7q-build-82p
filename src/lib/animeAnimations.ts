@@ -57,5 +57,33 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
       return `{${existingPos}\\blur1.5\\3c&H000000&\\bord2\\t(0,250,\\fscx120\\fscy120)\\t(250,500,\\fscx100\\fscy100)\\fad(100,200)\\1c&HFFFFFF&}${clean}`;
     },
   },
+  {
+    id: 'elastic-jelly-wave',
+    name: 'Elastic Jelly Wave',
+    animeTag: 'Preset #3 · Staggered 40ms',
+    description: 'Per-character 40ms staggered squash & stretch elastic bounce reveal with dark-to-white flash.',
+    accentColor: '#A855F7',
+    applyToText: (rawText: string) => {
+      const clean = stripOverrideTagsForAnim(rawText);
+      const header = '{\\fad(800,300)\\1c&H1f1a1A&}';
+      const parts = clean.split(/(\\N|\\n|\r?\n)/g);
+      let charIdx = 0;
+      const body = parts
+        .map((part) => {
+          if (part === '\\N' || part === '\\n' || /^\r?\n$/.test(part)) {
+            return '\\N';
+          }
+          return Array.from(part)
+            .map((ch) => {
+              const t0 = charIdx * 40;
+              charIdx += 1;
+              return `{\\alpha&HFF&\\fscx100\\fscy1\\blur0\\1c&H1f1a1A&\\fax0\\bord1\\t(${t0},${t0 + 120},\\alpha&H00&\\fscy160\\fscx80)\\t(${t0 + 120},${t0 + 220},\\fscy60\\fscx130\\1c&HffffFF&)\\t(${t0 + 220},${t0 + 320},\\fscy115\\fscx92)\\t(${t0 + 320},${t0 + 420},\\fscy100\\fscx100\\1c&HffffFF&)}${ch}`;
+            })
+            .join('');
+        })
+        .join('');
+      return `${header}${body}`;
+    },
+  },
 ];
 
