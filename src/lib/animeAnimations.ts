@@ -101,5 +101,21 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
       return `${header}${body}`;
     },
   },
+  {
+    id: 'shadow-blur-reveal',
+    name: 'Shadow Blur Reveal',
+    animeTag: 'Preset #5 · Staggered 40ms',
+    description: 'Blur-to-sharp character reveal (40ms stagger) with 3px border pulse and 800ms fade.',
+    accentColor: '#6366F1',
+    applyToText: (rawText: string) => {
+      const clean = stripOverrideTagsForAnim(rawText);
+      const header = '{\\fad(800,300)\\1c&H32242D&}';
+      const body = mapCharactersStaggered(clean, (ch, charIdx) => {
+        const t0 = charIdx * 40;
+        return `{\\alpha&HFF&\\fscx100\\fscy100\\blur10\\1c&HffffFF&\\fax0\\bord1\\t(${t0},${t0 + 200},\\alpha&H00&\\blur0\\bord3)\\t(${t0 + 200},${t0 + 500},\\1c&Hf5f5F5&\\bord1)}${ch}`;
+      });
+      return `${header}${body}`;
+    },
+  },
 ];
 
