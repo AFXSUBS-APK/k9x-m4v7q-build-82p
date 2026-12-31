@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import {
   Globe,
@@ -45,6 +45,18 @@ function getSubtitleFormat(sub: SubtitleResult): 'ASS' | 'SSA' | 'SRT' | 'VTT' {
   if (name.endsWith('.ssa')) return 'SSA';
   if (name.endsWith('.vtt')) return 'VTT';
   return 'SRT';
+}
+
+function countSubtitleLines(text: string): number {
+  const dialogueMatches = text.match(/^Dialogue:/gim);
+  if (dialogueMatches && dialogueMatches.length > 0) {
+    return dialogueMatches.length;
+  }
+  const cueMatches = text.match(/-->/g);
+  if (cueMatches && cueMatches.length > 0) {
+    return cueMatches.length;
+  }
+  return text.split(/\r?\n/).filter((l) => l.trim().length > 0).length;
 }
 
 const LANG_LABELS: Record<string, string> = {
@@ -159,6 +171,8 @@ export function OnlineSubtitlesPage({ onImportSubtitleContent }: OnlineSubtitles
   const [selectedLangFilter, setSelectedLangFilter] = useState<string>('all');
   const [downloadingSubId, setDownloadingSubId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [subLineCounts, setSubLineCounts] = useState<Record<string, number>>({});
+  const subTextCacheRef = useRef<Record<string, string>>({});
 
   const fetchSubtitlesForAnime = async (
     anime: AnimeMetaResult,
@@ -251,13 +265,23 @@ export function OnlineSubtitlesPage({ onImportSubtitleContent }: OnlineSubtitles
     return `${baseName}${epTag} (${sub.lang.toUpperCase()}).${ext}`;
   };
 
+  const getSubtitleText = async (sub: SubtitleResult): Promise<string> => {
+    const cached = subTextCacheRef.current[sub.id];
+    if (cached) return cached;
+    const text = await fetchTextCrossPlatform(sub.url);
+    if (!text || text.trim().length < 10) {
+      throw new Error('Downloaded subtitle file is empty');
+    }
+    subTextCacheRef.current[sub.id] = text;
+    const lines = countSubtitleLines(text);
+    setSubLineCounts((prev) => ({ ...prev, [sub.id]: lines }));
+    return text;
+  };
+
   const handleOpenInEditor = async (sub: SubtitleResult) => {
     setDownloadingSubId(sub.id);
     try {
-      const text = await fetchTextCrossPlatform(sub.url);
-      if (!text || text.trim().length < 10) {
-        throw new Error('Downloaded subtitle file is empty');
-      }
+      const text = await getSubtitleText(sub);
       const fileName = buildSuggestedFileName(sub, text);
       await onImportSubtitleContent(fileName, text);
       appToast(`Imported "${fileName}" into Editor!`, 'success');
@@ -271,10 +295,7 @@ export function OnlineSubtitlesPage({ onImportSubtitleContent }: OnlineSubtitles
   const handleSaveFileOnly = async (sub: SubtitleResult) => {
     setDownloadingSubId(sub.id);
     try {
-      const text = await fetchTextCrossPlatform(sub.url);
-      if (!text || text.trim().length < 10) {
-        throw new Error('Downloaded subtitle file is empty');
-      }
+      const text = await getSubtitleText(sub);
       const fileName = buildSuggestedFileName(sub, text);
       const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
       const blobUrl = URL.createObjectURL(blob);
@@ -314,6 +335,35 @@ export function OnlineSubtitlesPage({ onImportSubtitleContent }: OnlineSubtitles
     selectedLangFilter === 'all'
       ? subResults
       : subResults.filter((s) => (s.lang || 'unk').toLowerCase() === selectedLangFilter);
+
+  // Prefetch line counts for visible filtered subtitles (in small batches)
+  useEffect(() => {
+    if (filteredSubs.length === 0) return;
+    let cancelled = false;
+    const targets = filteredSubs.slice(0, 12).filter((s) => subLineCounts[s.id] === undefined);
+    if (targets.length === 0) return;
+
+    (async () => {
+      for (let i = 0; i < targets.length; i += 3) {
+        if (cancelled) break;
+        const batch = targets.slice(i, i + 3);
+        await Promise.allSettled(
+          batch.map(async (sub) => {
+            if (cancelled) return;
+            try {
+              await getSubtitleText(sub);
+            } catch {
+              // Ignore prefetch errors for individual entries
+            }
+          })
+        );
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filteredSubs]);
 
   return (
     <div className="relative z-10 flex flex-col gap-3.5 sm:gap-5 w-full mx-auto pb-8">
@@ -606,6 +656,11 @@ export function OnlineSubtitlesPage({ onImportSubtitleContent }: OnlineSubtitles
                         >
                           {fmt}
                         </span>
+                        {subLineCounts[sub.id] !== undefined && (
+                          <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                            {subLineCounts[sub.id]} lines
+                          </span>
+                        )}
                       </div>
                       <div className="text-[10.5px] text-zinc-500 truncate">
                         {sub.subtitleFileName ||
