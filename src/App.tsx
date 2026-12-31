@@ -7824,6 +7824,24 @@ export default function App() {
               <>
                 <button
                   type="button"
+                  onClick={() => setIsVideoUrlModalOpen(true)}
+                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-cyan-500/12 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                >
+                  <Link2 className="w-4 h-4" />
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Video URL</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCurrentView('downloads')}
+                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Downloads</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setIsAssCodeModalOpen(true)}
                   className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                 >
