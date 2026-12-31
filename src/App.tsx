@@ -160,7 +160,7 @@ import { TReplaceModal } from './components/TReplaceModal';
 import { FontManager } from './components/FontManager';
 import { OnlineSubtitlesPage } from './components/OnlineSubtitlesPage';
 import { DownloadsPage, UrlDownloadItem } from './components/DownloadsPage';
-import { ANIME_ANIMATION_PRESETS, AnimeAnimationPreset } from './lib/animeAnimations';
+import { ANIME_ANIMATION_PRESETS, AnimeAnimationPreset, hexToAssBgr } from './lib/animeAnimations';
 import { WordDictionaryManager } from './components/WordDictionaryManager';
 import { GrammarRulesModal } from './components/GrammarRulesModal';
 import { AnimeToneSelectorModal } from './components/AnimeToneSelectorModal';
@@ -1688,6 +1688,7 @@ export default function App() {
   const [isVideoLibraryOpen, setIsVideoLibraryOpen] = useState(false);
   const [isVideoUrlModalOpen, setIsVideoUrlModalOpen] = useState(false);
   const [isAnimationModalOpen, setIsAnimationModalOpen] = useState(false);
+  const [customAnimColor, setCustomAnimColor] = useState<string>('');
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [isResolvingVideoUrl, setIsResolvingVideoUrl] = useState(false);
   const [bufferedPercent, setBufferedPercent] = useState(0);
@@ -9597,7 +9598,8 @@ export default function App() {
                   appToast('No subtitle line available to animate.', 'error');
                   return;
                 }
-                const nextText = preset.applyToText(targetSub.text);
+                const customAss = customAnimColor ? hexToAssBgr(customAnimColor) : undefined;
+                const nextText = preset.applyToText(targetSub.text, customAss);
                 updateSubtitle(targetIdx, { text: nextText }, true);
                 appToast(`Applied "${preset.name}" to Line #${targetIdx + 1}!`, 'success');
                 setIsAnimationModalOpen(false);
@@ -9655,18 +9657,66 @@ export default function App() {
 
                   {/* Live Animated Preview Cinema Strip */}
                   <div className="relative overflow-hidden bg-[#060910] border border-white/[0.07] rounded-2xl px-4 py-4 flex flex-col items-center justify-center text-center min-h-[76px]">
-                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(184,0,106,0.14)_0%,transparent_70%)] pointer-events-none" />
+                    <div
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        background: `radial-gradient(ellipse at center, ${customAnimColor || '#B8006A'}24 0%, transparent 70%)`
+                      }}
+                    />
                     <motion.span
-                      key={targetPlain}
+                      key={`${targetPlain}-${customAnimColor}`}
                       animate={{
                         opacity: [0.35, 1, 1, 0.35],
                         scale: [0.98, 1.08, 1.08, 0.98],
                       }}
                       transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                      className="relative z-10 text-sm sm:text-base font-bold text-[#f5f5f5] tracking-wide drop-shadow-[0_2px_10px_rgba(184,0,106,0.65)] line-clamp-2"
+                      style={{ color: customAnimColor || '#f5f5f5' }}
+                      className="relative z-10 text-sm sm:text-base font-bold tracking-wide drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] line-clamp-2"
                     >
                       {targetPlain}
                     </motion.span>
+                  </div>
+
+                  {/* Custom Color Picker Row */}
+                  <div className="flex items-center justify-between gap-2 bg-[#090d15] border border-white/[0.08] rounded-2xl px-3 py-2">
+                    <span className="text-[11px] font-bold text-zinc-300 shrink-0">Color</span>
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                      <button
+                        type="button"
+                        onClick={() => setCustomAnimColor('')}
+                        className={cn(
+                          "px-2.5 h-6 rounded-full text-[10px] font-bold border shrink-0 cursor-pointer transition-all",
+                          !customAnimColor
+                            ? "bg-cyan-400 text-[#070a10] border-cyan-300"
+                            : "bg-white/[0.05] text-zinc-300 border-white/[0.08]"
+                        )}
+                      >
+                        Auto
+                      </button>
+                      {['#FFFFFF', '#22D3EE', '#F43F5E', '#A855F7', '#F59E0B', '#10B981', '#EF4444'].map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() => setCustomAnimColor(hex)}
+                          className={cn(
+                            "w-6 h-6 rounded-full border-2 shrink-0 cursor-pointer transition-transform active:scale-90",
+                            customAnimColor.toUpperCase() === hex
+                              ? "border-white scale-110"
+                              : "border-white/20"
+                          )}
+                          style={{ backgroundColor: hex }}
+                          title={hex}
+                        />
+                      ))}
+                      <label className="w-6 h-6 rounded-full border border-white/25 bg-gradient-to-tr from-rose-500 via-amber-400 to-cyan-400 cursor-pointer shrink-0 overflow-hidden relative" title="Pick Custom Color">
+                        <input
+                          type="color"
+                          value={customAnimColor || '#FFFFFF'}
+                          onChange={(e) => setCustomAnimColor(e.target.value.toUpperCase())}
+                          className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                        />
+                      </label>
+                    </div>
                   </div>
 
                   {/* Sleek Preset Pills / Cards */}
