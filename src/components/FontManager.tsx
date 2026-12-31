@@ -208,37 +208,39 @@ export function FontManager({
 
       {/* Collapsible Hardsub Compatibility Tip */}
       {showHardsubTip && (
-        <div className="relative overflow-hidden bg-[#10141d] border border-white/[0.08] rounded-2xl p-4 pl-5 text-left select-none flex items-start gap-3.5">
-          <div className="absolute left-0 top-2.5 bottom-2.5 w-[3.5px] rounded-r-full bg-cyan-400" />
-          <div className="w-9 h-9 rounded-full bg-[#171d29] border border-white/[0.08] flex items-center justify-center shrink-0 mt-0.5">
-            <Info className="w-[18px] h-[18px] text-cyan-300" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h4 className="text-sm font-bold text-cyan-300 mb-2">
+        <div className="bg-[#0d1119] border border-white/[0.08] rounded-2xl p-4 text-left select-none flex flex-col gap-3">
+          <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-300">
               Font Usage & Export Guide
             </h4>
-            <ul className="space-y-2 text-[12.5px] text-zinc-200 leading-relaxed">
-              <li>
-                <strong className="text-white">1. Live Subtitle Preview:</strong> Any{' '}
-                <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
-                  .TTF / .OTF / .WOFF
-                </span>{' '}
-                font you add loads immediately in the editor and video player. Tap any font name below to test{' '}
-                <strong className="text-cyan-300">B</strong>, <strong className="text-cyan-300">I</strong>,{' '}
-                <strong className="text-cyan-300">U</strong>, and <strong className="text-cyan-300">S</strong> styles live.
-              </li>
-              <li>
-                <strong className="text-white">2. Hardsub Export:</strong> Keep the same{' '}
-                <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
-                  .TTF / .OTF
-                </span>{' '}
-                file available when burning subtitles into video, otherwise the exporter falls back to{' '}
-                <strong className="text-white">Liberation Sans</strong>.
-              </li>
-              <li>
-                <strong className="text-white">3. Built-in & Saved Fonts:</strong> Studio fonts are always ready, and custom imported fonts stay saved locally in your app across projects.
-              </li>
-            </ul>
+            <span className="text-[10px] font-medium text-zinc-500">TTF · OTF · WOFF</span>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs font-semibold text-white">Live Subtitle Preview</span>
+              <p className="text-[11.5px] text-zinc-400 leading-relaxed">
+                Imported fonts load immediately in the editor and video player. Tap any font below to preview and test B, I, U, and S styles live.
+              </p>
+            </div>
+
+            <div className="h-px bg-white/[0.05]" />
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs font-semibold text-white">Hardsub Export</span>
+              <p className="text-[11.5px] text-zinc-400 leading-relaxed">
+                Keep the same .ttf or .otf file available when burning subtitles into video, otherwise the exporter falls back to Liberation Sans.
+              </p>
+            </div>
+
+            <div className="h-px bg-white/[0.05]" />
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs font-semibold text-white">Built-in & Saved Fonts</span>
+              <p className="text-[11.5px] text-zinc-400 leading-relaxed">
+                Studio fonts are always ready, and custom imported fonts stay saved locally in your app across projects.
+              </p>
+            </div>
           </div>
         </div>
       )}
