@@ -9028,6 +9028,7 @@ export default function App() {
         isOpen={isFFmpegModalOpen}
         onClose={() => setIsFFmpegModalOpen(false)}
         loadedVideoFile={videoFile}
+        loadedVideoUrl={videoUrl}
         loadedVideoName={videoFileName}
         currentTime={smoothTime}
         activeSubtitle={editingIndex !== null ? subtitles[editingIndex] || null : null}

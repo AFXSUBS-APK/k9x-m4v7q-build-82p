@@ -69,6 +69,7 @@ interface FFmpegStudioModalProps {
   isOpen: boolean;
   onClose: () => void;
   loadedVideoFile: File | null;
+  loadedVideoUrl?: string | null;
   loadedVideoName: string;
   currentTime: number;
   activeSubtitle: Subtitle | null;
@@ -90,6 +91,7 @@ export function FFmpegStudioModal({
   isOpen,
   onClose,
   loadedVideoFile,
+  loadedVideoUrl = null,
   loadedVideoName,
   currentTime,
   activeSubtitle,
@@ -437,10 +439,34 @@ export function FFmpegStudioModal({
     lastAutoUploadFileRef.current = null;
   };
 
+  const syncLoadedVideoFromEditor = async () => {
+    if (loadedVideoFile) {
+      await uploadMediaFile(loadedVideoFile);
+      return;
+    }
+    if (!loadedVideoUrl) return;
+    try {
+      setIsUploading(true);
+      setUploadProgress(5);
+      setStatusMessage('Reading video from device storage...');
+      const res = await fetch(loadedVideoUrl);
+      if (!res.ok) throw new Error('Could not read device video file.');
+      const blob = await res.blob();
+      const file = new File([blob], loadedVideoName || 'video.mp4', {
+        type: blob.type || 'video/mp4',
+      });
+      await uploadMediaFile(file);
+    } catch (err: any) {
+      setIsUploading(false);
+      onShowToast?.('error', err?.message || 'Device video read karne mein error aaya.');
+    }
+  };
+
   if (!isOpen) return null;
 
   const canUseLoadedVideo =
-    Boolean(loadedVideoFile) && (!sessionId || lastAutoUploadFileRef.current !== loadedVideoFile);
+    (Boolean(loadedVideoFile) && (!sessionId || lastAutoUploadFileRef.current !== loadedVideoFile)) ||
+    (!loadedVideoFile && Boolean(loadedVideoUrl) && !sessionId);
 
   return (
     <div
@@ -521,11 +547,11 @@ export function FFmpegStudioModal({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {canUseLoadedVideo && loadedVideoFile && (
+            {canUseLoadedVideo && (loadedVideoFile || loadedVideoUrl) && (
               <button
                 type="button"
                 disabled={isUploading}
-                onClick={() => uploadMediaFile(loadedVideoFile)}
+                onClick={syncLoadedVideoFromEditor}
                 className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isUploading ? 'animate-spin' : ''}`} />
