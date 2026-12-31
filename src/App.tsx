@@ -1704,6 +1704,7 @@ export default function App() {
             if (res.ok) html = await res.text();
           }
           const srcMatch = html.match(/<(?:video|source)[^>]+src=["']([^"']+)["']/i)
+            || html.match(/videoUrl\s*:\s*["']([^"']+)["']/i)
             || html.match(/href=["']([^"']*\/(?:dl|download)\/[^"']+)["']/i);
           if (srcMatch?.[1]) {
             finalUrl = new URL(srcMatch[1], raw).toString();
@@ -5652,11 +5653,20 @@ export default function App() {
                   <video 
                     ref={videoRef}
                     src={videoUrl}
+                    playsInline
                     loop={repeatMode === 'loop_one' || repeatMode === 'loop_all'}
                     className={cn(
                       "w-full h-full transition-all",
                       finalFit
                     )}
+                    onError={(e) => {
+                      const errCode = e.currentTarget.error?.code;
+                      if (errCode === 4) {
+                        appToast('Video codec/format (.mkv HEVC or 10-bit) is not supported by this browser player. Use .mp4 or Android APK.', 'error');
+                      } else if (errCode) {
+                        appToast(`Video failed to load (error code ${errCode}). Check the URL or network.`, 'error');
+                      }
+                    }}
                     onTimeUpdate={handleTimeUpdate}
                     onLoadedMetadata={(e) => {
                       setDuration(e.currentTarget.duration);
