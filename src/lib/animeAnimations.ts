@@ -18,14 +18,26 @@ function stripOverrideTagsForAnim(raw: string): string {
  * Wraps each visible character (excluding `\N` / `\n` line breaks) with a per-character ASS tag.
  */
 function wrapCharactersWithTag(plainText: string, charTag: string): string {
+  return mapCharactersStaggered(plainText, (ch) => `${charTag}${ch}`);
+}
+
+function mapCharactersStaggered(
+  plainText: string,
+  renderChar: (ch: string, charIdx: number) => string
+): string {
   const parts = plainText.split(/(\\N|\\n|\r?\n)/g);
+  let charIdx = 0;
   return parts
     .map((part) => {
       if (part === '\\N' || part === '\\n' || /^\r?\n$/.test(part)) {
         return '\\N';
       }
       return Array.from(part)
-        .map((ch) => `${charTag}${ch}`)
+        .map((ch) => {
+          const out = renderChar(ch, charIdx);
+          charIdx += 1;
+          return out;
+        })
         .join('');
     })
     .join('');
@@ -66,22 +78,26 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
     applyToText: (rawText: string) => {
       const clean = stripOverrideTagsForAnim(rawText);
       const header = '{\\fad(800,300)\\1c&H1f1a1A&}';
-      const parts = clean.split(/(\\N|\\n|\r?\n)/g);
-      let charIdx = 0;
-      const body = parts
-        .map((part) => {
-          if (part === '\\N' || part === '\\n' || /^\r?\n$/.test(part)) {
-            return '\\N';
-          }
-          return Array.from(part)
-            .map((ch) => {
-              const t0 = charIdx * 40;
-              charIdx += 1;
-              return `{\\alpha&HFF&\\fscx100\\fscy1\\blur0\\1c&H1f1a1A&\\fax0\\bord1\\t(${t0},${t0 + 120},\\alpha&H00&\\fscy160\\fscx80)\\t(${t0 + 120},${t0 + 220},\\fscy60\\fscx130\\1c&HffffFF&)\\t(${t0 + 220},${t0 + 320},\\fscy115\\fscx92)\\t(${t0 + 320},${t0 + 420},\\fscy100\\fscx100\\1c&HffffFF&)}${ch}`;
-            })
-            .join('');
-        })
-        .join('');
+      const body = mapCharactersStaggered(clean, (ch, charIdx) => {
+        const t0 = charIdx * 40;
+        return `{\\alpha&HFF&\\fscx100\\fscy1\\blur0\\1c&H1f1a1A&\\fax0\\bord1\\t(${t0},${t0 + 120},\\alpha&H00&\\fscy160\\fscx80)\\t(${t0 + 120},${t0 + 220},\\fscy60\\fscx130\\1c&HffffFF&)\\t(${t0 + 220},${t0 + 320},\\fscy115\\fscx92)\\t(${t0 + 320},${t0 + 420},\\fscy100\\fscx100\\1c&HffffFF&)}${ch}`;
+      });
+      return `${header}${body}`;
+    },
+  },
+  {
+    id: 'mana-zone-flicker',
+    name: 'Mana Zone Flicker',
+    animeTag: 'Preset #4 · Staggered 40ms',
+    description: 'Electric mana-spark flicker reveal per character (40ms stagger) settling into glowing ice-white.',
+    accentColor: '#60A5FA',
+    applyToText: (rawText: string) => {
+      const clean = stripOverrideTagsForAnim(rawText);
+      const header = '{\\fad(200,300)\\1c&HFFB76F&}';
+      const body = mapCharactersStaggered(clean, (ch, charIdx) => {
+        const t0 = charIdx * 40;
+        return `{\\alpha&HFF&\\fscx100\\fscy100\\blur0\\1c&HffffFF&\\fax0\\bord2\\t(${t0},${t0 + 40},\\alpha&H00&)\\t(${t0 + 40},${t0 + 80},\\alpha&HE6&)\\t(${t0 + 80},${t0 + 120},\\alpha&H00&)\\t(${t0 + 120},${t0 + 170},\\alpha&HCC&)\\t(${t0 + 170},${t0 + 220},\\alpha&H00&)\\t(${t0 + 220},${t0 + 400},\\1c&HFFF8E8&)}${ch}`;
+      });
       return `${header}${body}`;
     },
   },
