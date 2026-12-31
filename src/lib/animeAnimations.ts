@@ -45,5 +45,17 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
       return `${header}${body}`;
     },
   },
+  {
+    id: 'gallus-impact-pop',
+    name: 'Gallus Impact Pop',
+    animeTag: 'Preset #2 · Black Clover Style',
+    description: 'Punchy 120% -> 100% elastic pop bounce with soft blur, 2px black border, and crisp fade.',
+    accentColor: '#38BDF8',
+    applyToText: (rawText: string) => {
+      const existingPos = rawText.match(/\\pos\([^)]*\)/)?.[0] || '\\pos(325,336)';
+      const clean = stripOverrideTagsForAnim(rawText);
+      return `{${existingPos}\\blur1.5\\3c&H000000&\\bord2\\t(0,250,\\fscx120\\fscy120)\\t(250,500,\\fscx100\\fscy100)\\fad(100,200)\\1c&HFFFFFF&}${clean}`;
+    },
+  },
 ];
 
