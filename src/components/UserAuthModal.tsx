@@ -44,20 +44,20 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
     if (mode === 'register') {
       const cleanUser = sanitizeUsername(username);
       if (!cleanUser || cleanUser.length < 3) {
-        setErrorMessage("Username kam se kam 3 characters ka hona chahiye (letters, numbers ya _).");
+        setErrorMessage("Username must be at least 3 characters (letters, numbers, or _).");
         return;
       }
       const cleanContact = contact.trim();
       if (!cleanContact || cleanContact.length < 5) {
-        setErrorMessage("Kripya apna Gmail ya Mobile Number enter karein!");
+        setErrorMessage("Please enter a valid email or mobile number.");
         return;
       }
       if (!password || password.length < 4) {
-        setErrorMessage("Password kam se kam 4 characters ka hona chahiye!");
+        setErrorMessage("Password must be at least 4 characters.");
         return;
       }
       if (password !== confirmPassword) {
-        setErrorMessage("Dono Password match nahi kar rahe hain! Kripya check karein.");
+        setErrorMessage("Passwords do not match. Please try again.");
         return;
       }
 
@@ -73,19 +73,19 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
           setErrorMessage(res.message);
         }
       } catch (err: any) {
-        setErrorMessage(err?.message || "Registration fail hua!");
+        setErrorMessage(err?.message || "Registration failed.");
       } finally {
         setLoading(false);
       }
     } else {
-      // Login with Username, Gmail, or Mobile Number
+      // Login with Username, Email, or Mobile Number
       const cleanId = username.trim();
       if (!cleanId) {
-        setErrorMessage("Kripya apna Username, Gmail ya Mobile Number enter karein!");
+        setErrorMessage("Please enter your username, email, or mobile number.");
         return;
       }
       if (!password || password.length < 4) {
-        setErrorMessage("Password kam se kam 4 characters ka hona chahiye!");
+        setErrorMessage("Password must be at least 4 characters.");
         return;
       }
 
@@ -101,7 +101,7 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
           setErrorMessage(res.message);
         }
       } catch (err: any) {
-        setErrorMessage(err?.message || "Login fail hua!");
+        setErrorMessage(err?.message || "Sign in failed.");
       } finally {
         setLoading(false);
       }
@@ -153,8 +153,8 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
             </h2>
             <p className="text-xs text-zinc-400 mt-1">
               {mode === 'login'
-                ? 'Username, Gmail ya Mobile Number se login karein'
-                : 'Apna naya account banayein'}
+                ? 'Sign in with your username, email, or mobile number'
+                : 'Create your AFXSUBS account'}
             </p>
           </div>
 
@@ -220,7 +220,7 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
           {/* Username / Gmail / Mobile Input */}
           <div>
             <label className="block text-[11px] font-bold text-zinc-300 uppercase tracking-wider mb-1.5">
-              {mode === 'login' ? 'Username / Gmail / Mobile Number' : 'Username'}
+              {mode === 'login' ? 'Username, Email or Mobile' : 'Username'}
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
@@ -236,7 +236,7 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
                       : e.target.value
                   )
                 }
-                placeholder={mode === 'login' ? 'Username, name@gmail.com ya 9876543210' : 'Jaise: SOLO, Rahul_123'}
+                placeholder={mode === 'login' ? 'Username, name@gmail.com, or mobile' : 'e.g. SOLO, Alex_99'}
                 className="w-full bg-[#121624] border border-white/10 rounded-xl pl-10 pr-3 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500 transition-colors"
                 autoComplete="username"
                 required
@@ -244,22 +244,22 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
             </div>
             <p className="text-[10px] text-zinc-500 mt-1">
               {mode === 'login'
-                ? 'Username (CAPS/small), Gmail ya Mobile Number teeno chalenge'
-                : 'Capital/Small letters, numbers aur _ allow hain'}
+                ? 'Supports uppercase/lowercase username, email, or phone'
+                : 'Letters (A-Z, a-z), numbers, and _ allowed'}
             </p>
           </div>
 
-          {/* Gmail / Mobile Number (Only in Register mode) */}
+          {/* Email / Mobile Number (Only in Register mode) */}
           {mode === 'register' && (
             <div>
               <label className="block text-[11px] font-bold text-zinc-300 uppercase tracking-wider mb-1.5">
-                Gmail / Mobile Number
+                Email or Mobile Number
               </label>
               <input
                 type="text"
                 value={contact}
                 onChange={e => setContact(e.target.value)}
-                placeholder="name@gmail.com ya 9876543210"
+                placeholder="name@gmail.com or 9876543210"
                 className="w-full bg-[#121624] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 transition-colors"
                 autoCapitalize="none"
                 required
@@ -280,7 +280,7 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                placeholder="Kam se kam 4 characters"
+                placeholder="Minimum 4 characters"
                 className="w-full bg-[#121624] border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500 transition-colors"
                 autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                 required
@@ -309,7 +309,7 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
                   type={showPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}
-                  placeholder="Wahi password dobara dalein"
+                  placeholder="Re-enter password"
                   className="w-full bg-[#121624] border border-white/10 rounded-xl pl-10 pr-3 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 transition-colors"
                   autoComplete="new-password"
                   required
@@ -331,17 +331,17 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
             {loading ? (
               <>
                 <RefreshCw className="w-4 h-4 animate-spin" />
-                <span>Processing...</span>
+                <span>Please wait...</span>
               </>
             ) : mode === 'login' ? (
               <>
-                <span>Login Karein</span>
+                <span>Sign In</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                <span>Account Banayein & Shuru Karein</span>
+                <span>Create Account</span>
               </>
             )}
           </button>
@@ -350,7 +350,7 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
         {/* Optional Google Sign In at bottom */}
         {onGoogleSignIn && (
           <div className="mt-5 pt-4 border-t border-white/5 text-center">
-            <p className="text-[10px] text-zinc-500 mb-2">Ya agar chahein toh Google se bhi continue kar sakte hain:</p>
+            <p className="text-[10px] text-zinc-500 mb-2">or</p>
             <button
               type="button"
               onClick={onGoogleSignIn}
