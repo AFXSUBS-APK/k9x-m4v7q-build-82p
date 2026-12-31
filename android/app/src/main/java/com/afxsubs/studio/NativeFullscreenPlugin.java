@@ -844,50 +844,73 @@ public class NativeFullscreenPlugin extends Plugin {
         });
     }
 
+    private static volatile String pendingCachedVideoPath = null;
+
     @PluginMethod
     public void saveCachedVideoToDownloads(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("Activity unavailable");
+            return;
+        }
         String path = call.getString("path", "").trim();
         String fileName = call.getString("fileName", "video.mp4").trim();
         if (path.isEmpty() || !new File(path).exists()) {
             call.reject("Cached video file not found");
             return;
         }
+        pendingCachedVideoPath = path;
+
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(fileName.toLowerCase().endsWith(".mkv") ? "video/x-matroska" : "video/mp4");
+        intent.putExtra(Intent.EXTRA_TITLE, fileName);
+        startActivityForResult(call, intent, "handleSaveCachedVideoResult");
+    }
+
+    @ActivityCallback
+    private void handleSaveCachedVideoResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        String srcPath = pendingCachedVideoPath;
+        pendingCachedVideoPath = null;
+
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+            JSObject ret = new JSObject();
+            ret.put("saved", false);
+            ret.put("cancelled", true);
+            call.resolve(ret);
+            return;
+        }
+
+        Uri destUri = result.getData().getData();
+        if (destUri == null || srcPath == null || !new File(srcPath).exists()) {
+            call.reject("Destination or cached file unavailable");
+            return;
+        }
+
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("Activity unavailable");
+            return;
+        }
+
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
-                File src = new File(path);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    ContentValues values = new ContentValues();
-                    values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
-                    values.put(MediaStore.Downloads.MIME_TYPE, fileName.toLowerCase().endsWith(".mkv") ? "video/x-matroska" : "video/mp4");
-                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/AFXSUBS");
-                    Uri uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri == null) throw new Exception("MediaStore insert failed");
-                    try (InputStream in = new FileInputStream(src);
-                         OutputStream out = getContext().getContentResolver().openOutputStream(uri)) {
-                        if (out == null) throw new Exception("Could not open Downloads stream");
-                        byte[] buf = new byte[64 * 1024];
-                        int n;
-                        while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                File src = new File(srcPath);
+                try (InputStream in = new FileInputStream(src);
+                     OutputStream out = activity.getContentResolver().openOutputStream(destUri)) {
+                    if (out == null) throw new Exception("Could not open destination stream");
+                    byte[] buf = new byte[128 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) != -1) {
+                        out.write(buf, 0, n);
                     }
-                    JSObject ret = new JSObject();
-                    ret.put("saved", true);
-                    ret.put("uri", uri.toString());
-                    call.resolve(ret);
-                } else {
-                    File dlDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AFXSUBS");
-                    if (!dlDir.exists()) dlDir.mkdirs();
-                    File dest = new File(dlDir, fileName);
-                    try (InputStream in = new FileInputStream(src);
-                         OutputStream out = new FileOutputStream(dest)) {
-                        byte[] buf = new byte[64 * 1024];
-                        int n;
-                        while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-                    }
-                    JSObject ret = new JSObject();
-                    ret.put("saved", true);
-                    ret.put("path", dest.getAbsolutePath());
-                    call.resolve(ret);
+                    out.flush();
                 }
+                JSObject ret = new JSObject();
+                ret.put("saved", true);
+                ret.put("uri", destUri.toString());
+                call.resolve(ret);
             } catch (Exception e) {
                 call.reject("Save failed: " + e.getMessage());
             }

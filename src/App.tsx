@@ -113,7 +113,7 @@ const NativeFullscreen = registerPlugin<{
   scanVideos: () => Promise<{ permissionDenied?: boolean; videos?: any[] }>;
   getPendingSharedVideo: () => Promise<{ hasVideo?: boolean; name?: string; path?: string; contentUri?: string }>;
   startUrlVideoCache: (options: { url: string; fileName: string; cacheId: string }) => Promise<{ cacheId?: string; status?: string; percent?: number; downloadedBytes?: number; totalBytes?: number; path?: string; proxyUrl?: string }>;
-  saveCachedVideoToDownloads: (options: { path: string; fileName: string }) => Promise<{ saved?: boolean; uri?: string; path?: string }>;
+  saveCachedVideoToDownloads: (options: { path: string; fileName: string }) => Promise<{ saved?: boolean; cancelled?: boolean; uri?: string; path?: string }>;
   deleteCachedUrlVideo: (options: { path: string }) => Promise<void>;
   addListener: (eventName: 'urlVideoProgress', listenerFunc: (data: { cacheId?: string; status?: string; percent?: number; downloadedBytes?: number; totalBytes?: number; path?: string; error?: string }) => void) => Promise<{ remove: () => void }>;
 }>('NativeFullscreen');
@@ -1808,11 +1808,12 @@ export default function App() {
     setIsSavingUrlVideo(true);
     try {
       if (Capacitor.isNativePlatform() && urlCacheMeta?.localPath && urlCacheMeta.status === 'completed') {
-        await NativeFullscreen.saveCachedVideoToDownloads({
+        const res = await NativeFullscreen.saveCachedVideoToDownloads({
           path: urlCacheMeta.localPath,
           fileName: activeName
         });
-        appToast(`Saved to Downloads/AFXSUBS/${activeName}`, 'success');
+        if (res?.cancelled) return;
+        appToast(`Saved "${activeName}" to selected folder!`, 'success');
       } else {
         const a = document.createElement('a');
         a.href = activeUrl;
