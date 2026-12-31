@@ -4097,17 +4097,15 @@ export default function App() {
                   className="flex items-center gap-2 select-none py-1 cursor-pointer whitespace-nowrap shrink-0 group px-1"
                 >
                   <svg
-                    viewBox="0 0 24 24"
-                    className="w-5 h-5 text-white shrink-0"
+                    viewBox="0 0 64 64"
+                    className="w-5 h-5 shrink-0"
                     fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
                     aria-hidden="true"
                   >
-                    <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H13l3 3.5-3 3.5H6.5A2.5 2.5 0 0 1 4 9.5v-2Z" />
-                    <path d="M20 16.5a2.5 2.5 0 0 1-2.5 2.5H11l-3-3.5 3-3.5h6.5a2.5 2.5 0 0 1 2.5 2.5v2Z" />
+                    <rect x="12" y="16" width="22" height="7" rx="3.5" fill="#ffffff" />
+                    <rect x="22" y="28" width="28" height="7" rx="3.5" fill="#22d3ee" />
+                    <rect x="12" y="40" width="26" height="7" rx="3.5" fill="#ffffff" />
+                    <line x1="32" y1="12" x2="32" y2="52" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
                   </svg>
                   <span className="text-[16px] font-bold tracking-tight text-white">
                     AFXSUBS
@@ -4544,17 +4542,15 @@ export default function App() {
             className="flex items-center gap-2 select-none py-1 cursor-pointer whitespace-nowrap shrink-0 group"
           >
             <svg
-              viewBox="0 0 24 24"
-              className="w-5 h-5 text-white shrink-0 transition-opacity group-hover:opacity-85"
+              viewBox="0 0 64 64"
+              className="w-5 h-5 shrink-0 transition-opacity group-hover:opacity-85"
               fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
               aria-hidden="true"
             >
-              <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H13l3 3.5-3 3.5H6.5A2.5 2.5 0 0 1 4 9.5v-2Z" />
-              <path d="M20 16.5a2.5 2.5 0 0 1-2.5 2.5H11l-3-3.5 3-3.5h6.5a2.5 2.5 0 0 1 2.5 2.5v2Z" />
+              <rect x="12" y="16" width="22" height="7" rx="3.5" fill="#ffffff" />
+              <rect x="22" y="28" width="28" height="7" rx="3.5" fill="#22d3ee" />
+              <rect x="12" y="40" width="26" height="7" rx="3.5" fill="#ffffff" />
+              <line x1="32" y1="12" x2="32" y2="52" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
             </svg>
             <span className="text-[16px] sm:text-[17px] font-bold tracking-tight text-white">
               AFXSUBS
