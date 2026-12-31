@@ -238,18 +238,6 @@ export function FontManager({
           <div className="bg-[#0b0f17] border border-white/[0.08] rounded-2xl p-4 flex flex-col gap-3.5 select-none">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-bold text-white tracking-tight truncate">{selectedFont}</h3>
-              <button
-                type="button"
-                onClick={() => setGlobalFontOverride(globalFontOverride === selectedFont ? null : selectedFont)}
-                className={cn(
-                  "px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer border shrink-0",
-                  globalFontOverride === selectedFont
-                    ? "bg-cyan-500 text-slate-950 border-cyan-400 font-bold"
-                    : "bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 border-white/[0.08]"
-                )}
-              >
-                {globalFontOverride === selectedFont ? 'Active' : 'Use Font'}
-              </button>
             </div>
 
             {/* Clean AaZz + Active Phrase */}
@@ -439,21 +427,6 @@ export function FontManager({
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setGlobalFontOverride(isActiveOverride ? null : font);
-                        }}
-                        className={cn(
-                          "px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer border whitespace-nowrap",
-                          isActiveOverride
-                            ? "bg-cyan-500 text-slate-950 border-cyan-400 font-bold"
-                            : "bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 border-white/[0.08]"
-                        )}
-                      >
-                        {isActiveOverride ? "Active" : "Use"}
-                      </button>
-
                       {!DEFAULT_SYSTEM_FONTS.includes(font) && (
                         <button
                           onClick={(e) => {
