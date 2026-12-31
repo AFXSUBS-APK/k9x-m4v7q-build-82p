@@ -13,7 +13,8 @@ import {
   Plus, 
   FileText, 
   ChevronRight, 
-  Languages 
+  Languages,
+  Eye
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../lib/utils';
@@ -61,7 +62,28 @@ export function FontManager({
   const [selectedFontState, setSelectedFontState] = useState<string | null>(null);
   const [showHardsubTip, setShowHardsubTip] = useState(false);
   const [showLiveShowcase, setShowLiveShowcase] = useState(false);
+  const [expandedFonts, setExpandedFonts] = useState<Record<string, boolean>>({});
+  const [fontStyleOverrides, setFontStyleOverrides] = useState<Record<string, { bold?: boolean; italic?: boolean }>>({});
   const selectedFont = selectedFontState || globalFontOverride || customFonts[0] || 'Inter';
+
+  const toggleFontPreview = (font: string) => {
+    setSelectedFontState(font);
+    setExpandedFonts(prev => ({ ...prev, [font]: !prev[font] }));
+  };
+
+  const toggleFontBold = (font: string) => {
+    setFontStyleOverrides(prev => ({
+      ...prev,
+      [font]: { ...prev[font], bold: !prev[font]?.bold }
+    }));
+  };
+
+  const toggleFontItalic = (font: string) => {
+    setFontStyleOverrides(prev => ({
+      ...prev,
+      [font]: { ...prev[font], italic: !prev[font]?.italic }
+    }));
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -373,55 +395,96 @@ export function FontManager({
           </div>
 
           {/* Compact App Font Cards */}
-          <div className="flex flex-col gap-2.5 md:max-h-[620px] md:overflow-y-auto custom-scrollbar pb-4">
+          <div className="flex flex-col gap-2 md:max-h-[620px] md:overflow-y-auto custom-scrollbar pb-4">
             {filteredFonts.map((font) => {
               const isActiveOverride = font === globalFontOverride;
-              const tags = fontTags[font] || [];
-              const isSelected = font === selectedFont;
+              const isExpanded = !!expandedFonts[font];
+              const isBold = !!fontStyleOverrides[font]?.bold;
+              const isItalic = !!fontStyleOverrides[font]?.italic;
               return (
                 <div 
                   key={font} 
-                  onClick={() => setSelectedFontState(font)}
+                  onClick={() => toggleFontPreview(font)}
                   className={cn(
-                    "rounded-2xl border shrink-0 p-3.5 flex flex-col gap-2.5 cursor-pointer w-full transition-colors",
+                    "rounded-2xl border shrink-0 px-3.5 py-3 flex flex-col gap-3 cursor-pointer w-full transition-colors",
                     isActiveOverride 
                       ? "border-cyan-400/55 bg-[#0d1624]" 
-                      : isSelected 
-                        ? "border-white/20 bg-[#101522]"
-                        : "border-white/[0.08] bg-[#0b0f17] hover:border-white/[0.15]"
+                      : isExpanded
+                        ? "border-white/15 bg-[#0d121d]"
+                        : "border-white/[0.06] bg-[#090d15] hover:border-white/[0.14]"
                   )}
                 >
                   <div className="flex items-center justify-between gap-2 w-full">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        style={{ fontFamily: `'${font}', sans-serif` }}
-                        className="w-9 h-9 rounded-xl bg-[#070a10] border border-white/[0.08] flex items-center justify-center text-white font-bold text-sm shrink-0"
-                      >
-                        Aa
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <h4 className="font-bold text-white text-xs sm:text-sm tracking-tight truncate">
-                            {font}
-                          </h4>
-                          {isActiveOverride && (
-                            <span className="px-1.5 py-0.5 rounded-md bg-cyan-500/15 text-[9.5px] font-bold text-cyan-300 shrink-0">
-                              Active
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[10px] text-zinc-500">TrueType / OpenType</span>
-                      </div>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <h4 className="font-semibold text-white text-sm tracking-tight truncate">
+                        {font}
+                      </h4>
+                      {isActiveOverride && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-cyan-500/15 text-[9.5px] font-bold text-cyan-300 shrink-0">
+                          Active
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {isExpanded && (
+                        <>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleFontBold(font);
+                            }}
+                            className={cn(
+                              "w-8 h-8 rounded-xl border text-xs font-extrabold flex items-center justify-center transition-all cursor-pointer active:scale-95",
+                              isBold
+                                ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/45"
+                                : "bg-[#161b26] text-white border-white/[0.08] hover:border-white/20"
+                            )}
+                            title="Bold"
+                          >
+                            B
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleFontItalic(font);
+                            }}
+                            className={cn(
+                              "w-8 h-8 rounded-xl border text-xs italic font-serif flex items-center justify-center transition-all cursor-pointer active:scale-95",
+                              isItalic
+                                ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/45"
+                                : "bg-[#161b26] text-white border-white/[0.08] hover:border-white/20"
+                            )}
+                            title="Italic"
+                          >
+                            I
+                          </button>
+                        </>
+                      )}
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFontPreview(font);
+                        }}
+                        className={cn(
+                          "w-8 h-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0",
+                          isExpanded
+                            ? "bg-cyan-400 text-[#070a10] border-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.3)]"
+                            : "bg-[#161b26] text-zinc-300 border-white/[0.08] hover:text-white hover:border-white/20"
+                        )}
+                        title={isExpanded ? "Hide Preview" : "Show Preview"}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+
                       {!DEFAULT_SYSTEM_FONTS.includes(font) && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             onDeleteFont(font);
                           }}
-                          className="w-7 h-7 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-lg active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0"
+                          className="w-8 h-8 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-xl active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0"
                           title="Delete Font"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -430,20 +493,21 @@ export function FontManager({
                     </div>
                   </div>
 
-                  {/* Clean Typography Preview Strip */}
-                  <div className="bg-[#070a10] rounded-xl px-3 py-2.5 border border-white/[0.06] flex items-center overflow-hidden">
-                    <span
-                      style={{
-                        fontFamily: `'${font}', sans-serif`,
-                        fontSize: `${Math.min(fontPreviewSize, 24)}px`,
-                        fontWeight: fontPreviewBold ? 'bold' : 'normal',
-                        fontStyle: fontPreviewItalic ? 'italic' : 'normal'
-                      }}
-                      className="text-zinc-100 break-words leading-snug"
-                    >
-                      {fontPreviewText}
-                    </span>
-                  </div>
+                  {isExpanded && (
+                    <div className="pt-0.5 pb-1 overflow-hidden">
+                      <span
+                        style={{
+                          fontFamily: `'${font}', sans-serif`,
+                          fontSize: `${Math.min(Math.max(fontPreviewSize, 20), 26)}px`,
+                          fontWeight: isBold ? 'bold' : 'normal',
+                          fontStyle: isItalic ? 'italic' : 'normal'
+                        }}
+                        className="text-white break-words leading-snug block"
+                      >
+                        {fontPreviewText}
+                      </span>
+                    </div>
+                  )}
                 </div>
               );
             })}
