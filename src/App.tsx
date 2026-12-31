@@ -1266,9 +1266,20 @@ export default function App() {
     }
   };
 
+  const isLocalDevPreview =
+    import.meta.env.DEV &&
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  const effectivePlan = isLocalDevPreview
+    ? 'ULTRA'
+    : (isOwnerEmail(firebaseUser?.email) || isOwnerEmail(customUser?.contact))
+      ? 'ULTRA'
+      : (userProfile?.plan || customUser?.plan || 'FREE').toUpperCase();
+
   const checkDailyProjectLimit = (): boolean => {
-    if (isOwnerEmail(firebaseUser?.email) || isOwnerEmail(customUser?.contact)) return true;
-    const activePlan = (userProfile?.plan || customUser?.plan || 'FREE').toUpperCase();
+    if (effectivePlan === 'ULTRA') return true;
+    const activePlan = effectivePlan;
     let limit = 1;
     if (activePlan === 'SILVER') limit = 3;
     else if (activePlan === 'GOLD') limit = 12;
@@ -4596,7 +4607,7 @@ export default function App() {
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-medium text-[#8b95a7]">Active Plan</span>
                       <span className="text-[11px] font-semibold font-mono text-violet-300 uppercase">
-                        {isOwnerEmail(firebaseUser?.email) ? 'ULTRA' : (userProfile?.plan || 'FREE')}
+                        {effectivePlan}
                       </span>
                     </div>
 
@@ -7826,14 +7837,14 @@ export default function App() {
                   </div>
                 </div>
                 <span className="text-[11px] font-semibold text-violet-300">
-                  {['PLATINUM', 'ULTRA'].includes((userProfile?.plan || 'FREE').toUpperCase()) ? 'Unlocked' : 'Locked'}
+                  {['PLATINUM', 'ULTRA'].includes(effectivePlan) ? 'Unlocked' : 'Locked'}
                 </span>
               </div>
 
-              {!['PLATINUM', 'ULTRA'].includes((userProfile?.plan || 'FREE').toUpperCase()) ? (
+              {!['PLATINUM', 'ULTRA'].includes(effectivePlan) ? (
                 <div className="text-center py-6">
                   <p className="text-sm text-[#a7b1c2] leading-relaxed max-w-lg mx-auto">
-                    Aapke active plan (<strong className="text-white">{userProfile?.plan || 'FREE'}</strong>) par is section ka access nahi hai. Subbing Tutorials unlock karne ke liye <strong className="text-white">PLATINUM</strong> ya <strong className="text-white">ULTRA</strong> par upgrade karein.
+                    Aapke active plan (<strong className="text-white">{effectivePlan}</strong>) par is section ka access nahi hai. Subbing Tutorials unlock karne ke liye <strong className="text-white">PLATINUM</strong> ya <strong className="text-white">ULTRA</strong> par upgrade karein.
                   </p>
                   <button 
                     onClick={() => setIsBillingOpen(true)}
@@ -7884,11 +7895,11 @@ export default function App() {
                   </div>
                 </div>
                 <span className="text-[11px] font-semibold text-cyan-300">
-                  {(userProfile?.plan || 'FREE').toUpperCase() === 'ULTRA' ? 'Unlocked' : 'Ultra Only'}
+                  {effectivePlan === 'ULTRA' ? 'Unlocked' : 'Ultra Only'}
                 </span>
               </div>
 
-              {(userProfile?.plan || 'FREE').toUpperCase() !== 'ULTRA' ? (
+              {effectivePlan !== 'ULTRA' ? (
                 <div className="text-center py-6">
                   <p className="text-sm text-[#a7b1c2] leading-relaxed max-w-lg mx-auto">
                     Keval <strong className="text-white">ULTRA</strong> users is portal se seedha developer queue me 3 custom features submit kar sakte hain.
@@ -8041,7 +8052,7 @@ export default function App() {
 
                 <div className="bg-[#070a10] border border-white/[0.07] px-5 py-3.5 rounded-2xl flex flex-col items-center sm:items-end text-center sm:text-right shrink-0 min-w-[180px]">
                   <span className="text-[11px] font-medium text-[#6f7a8e]">Active Plan</span>
-                  <span className="text-xl font-bold text-white tracking-tight uppercase font-mono mt-0.5">{isOwnerEmail(firebaseUser?.email) ? 'ULTRA' : (userProfile?.plan || 'FREE')}</span>
+                  <span className="text-xl font-bold text-white tracking-tight uppercase font-mono mt-0.5">{effectivePlan}</span>
                   {userProfile?.planUpdatedAt && (
                     <span className="text-[11px] text-[#818cf8] mt-1 font-medium tabular-nums">
                       Synced {new Date(userProfile.planUpdatedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -8133,7 +8144,7 @@ export default function App() {
                   ]
                 }
               ].map((p) => {
-                const isActive = (userProfile?.plan || 'FREE').toUpperCase() === p.id;
+                const isActive = effectivePlan === p.id;
                 return (
                   <div
                     key={p.id}
@@ -8694,7 +8705,7 @@ export default function App() {
       <BillingModal
         isOpen={isBillingOpen}
         onClose={() => setIsBillingOpen(false)}
-        currentPlan={userProfile?.plan || 'FREE'}
+        currentPlan={effectivePlan}
         onUpgrade={handleUpgradePlan}
       />
 
