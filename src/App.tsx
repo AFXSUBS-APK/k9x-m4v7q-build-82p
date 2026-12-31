@@ -1488,6 +1488,9 @@ export default function App() {
   const suppressNextTapRef = useRef(false);
   const preLongPressSpeedRef = useRef(1);
   const lastVideoTapRef = useRef<number>(0);
+  const tapStartPosRef = useRef<{ x: number; y: number } | null>(null);
+  const [doubleTapFeedback, setDoubleTapFeedback] = useState<'play' | 'pause' | null>(null);
+  const doubleTapFeedbackTimerRef = useRef<number | null>(null);
   const singleTapTimerRef = useRef<number | null>(null);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -5778,6 +5781,9 @@ export default function App() {
               try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
               return;
             }
+            if (!isPopupPlay) {
+              tapStartPosRef.current = { x: e.clientX, y: e.clientY };
+            }
             handleVideoPointerDown(e);
           }}
           onPointerMove={(e) => {
@@ -5817,13 +5823,99 @@ export default function App() {
               return;
             }
             try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
+            const wasLongPress = isLongPressSpeedActive;
             stopLongPressSpeed();
+
+            if (isFullscreen && !isFullscreenLocked && !isFullscreenMenuOpen && !isPopupPlay && !wasLongPress) {
+              const t = e.target as HTMLElement | null;
+              if (t && t.closest('button, input, select, textarea, a')) return;
+
+              const startPos = tapStartPosRef.current;
+              tapStartPosRef.current = null;
+              if (startPos) {
+                const moveDist = Math.hypot(e.clientX - startPos.x, e.clientY - startPos.y);
+                if (moveDist > 24) return;
+              }
+
+              suppressNextTapRef.current = true;
+              const now = Date.now();
+              if (now - lastVideoTapRef.current < 340) {
+                lastVideoTapRef.current = 0;
+                if (singleTapTimerRef.current !== null) {
+                  window.clearTimeout(singleTapTimerRef.current);
+                  singleTapTimerRef.current = null;
+                }
+                const willPlay = videoRef.current ? videoRef.current.paused : !isPlaying;
+                togglePlay();
+                setDoubleTapFeedback(willPlay ? 'play' : 'pause');
+                if (doubleTapFeedbackTimerRef.current !== null) {
+                  window.clearTimeout(doubleTapFeedbackTimerRef.current);
+                }
+                doubleTapFeedbackTimerRef.current = window.setTimeout(() => {
+                  setDoubleTapFeedback(null);
+                  doubleTapFeedbackTimerRef.current = null;
+                }, 420);
+                return;
+              }
+
+              lastVideoTapRef.current = now;
+              if (singleTapTimerRef.current !== null) {
+                window.clearTimeout(singleTapTimerRef.current);
+              }
+              singleTapTimerRef.current = window.setTimeout(() => {
+                singleTapTimerRef.current = null;
+                setShowVideoControls((prev) => !prev);
+              }, 220);
+            }
           }}
           onPointerCancel={(e) => {
             popupResizeRef.current = null;
             popupDragRef.current = null;
             try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
+            const wasLongPress = isLongPressSpeedActive;
             stopLongPressSpeed();
+
+            if (isFullscreen && !isFullscreenLocked && !isFullscreenMenuOpen && !isPopupPlay && !wasLongPress) {
+              const t = e.target as HTMLElement | null;
+              if (t && t.closest('button, input, select, textarea, a')) return;
+
+              const startPos = tapStartPosRef.current;
+              tapStartPosRef.current = null;
+              if (startPos) {
+                const moveDist = Math.hypot(e.clientX - startPos.x, e.clientY - startPos.y);
+                if (moveDist > 24) return;
+              }
+
+              suppressNextTapRef.current = true;
+              const now = Date.now();
+              if (now - lastVideoTapRef.current < 340) {
+                lastVideoTapRef.current = 0;
+                if (singleTapTimerRef.current !== null) {
+                  window.clearTimeout(singleTapTimerRef.current);
+                  singleTapTimerRef.current = null;
+                }
+                const willPlay = videoRef.current ? videoRef.current.paused : !isPlaying;
+                togglePlay();
+                setDoubleTapFeedback(willPlay ? 'play' : 'pause');
+                if (doubleTapFeedbackTimerRef.current !== null) {
+                  window.clearTimeout(doubleTapFeedbackTimerRef.current);
+                }
+                doubleTapFeedbackTimerRef.current = window.setTimeout(() => {
+                  setDoubleTapFeedback(null);
+                  doubleTapFeedbackTimerRef.current = null;
+                }, 420);
+                return;
+              }
+
+              lastVideoTapRef.current = now;
+              if (singleTapTimerRef.current !== null) {
+                window.clearTimeout(singleTapTimerRef.current);
+              }
+              singleTapTimerRef.current = window.setTimeout(() => {
+                singleTapTimerRef.current = null;
+                setShowVideoControls((prev) => !prev);
+              }, 220);
+            }
           }}
           onClick={(e) => {
             if (suppressNextTapRef.current) {
@@ -5834,24 +5926,6 @@ export default function App() {
             if (t && t.closest('button, input, select, textarea, a')) return;
 
             if (isFullscreen && !isFullscreenLocked && !isFullscreenMenuOpen && !isPopupPlay) {
-              const now = Date.now();
-              if (now - lastVideoTapRef.current < 280) {
-                lastVideoTapRef.current = 0;
-                if (singleTapTimerRef.current !== null) {
-                  window.clearTimeout(singleTapTimerRef.current);
-                  singleTapTimerRef.current = null;
-                }
-                togglePlay();
-                return;
-              }
-              lastVideoTapRef.current = now;
-              if (singleTapTimerRef.current !== null) {
-                window.clearTimeout(singleTapTimerRef.current);
-              }
-              singleTapTimerRef.current = window.setTimeout(() => {
-                singleTapTimerRef.current = null;
-                setShowVideoControls((prev) => !prev);
-              }, 260);
               return;
             }
 
@@ -5866,6 +5940,28 @@ export default function App() {
               <span className="text-white/55 text-[10px] tracking-tighter">&gt;&gt;</span>
             </div>
           )}
+
+          {/* Smooth XPlayer-style Center Double-Tap Play/Pause Pulse */}
+          <AnimatePresence>
+            {isFullscreen && doubleTapFeedback && (
+              <motion.div
+                key={doubleTapFeedback}
+                initial={{ opacity: 0, scale: 0.72 }}
+                animate={{ opacity: 0.92, scale: 1 }}
+                exit={{ opacity: 0, scale: 1.18 }}
+                transition={{ duration: 0.22, ease: 'easeOut' }}
+                className="absolute inset-0 z-[215] flex items-center justify-center pointer-events-none select-none"
+              >
+                <div className="w-16 h-16 rounded-full bg-black/45 backdrop-blur-sm border border-white/15 flex items-center justify-center text-white shadow-xl">
+                  {doubleTapFeedback === 'play' ? (
+                    <Play className="w-7 h-7 fill-white translate-x-0.5" />
+                  ) : (
+                    <Pause className="w-7 h-7 fill-white" />
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
           {/* Scalable Video Content & Controls Wrapper */}
           {(() => {
             const isRotated = videoRotation === 90 || videoRotation === 270;
