@@ -14,7 +14,6 @@ import {
   FileText, 
   ChevronRight, 
   Languages,
-  Eye,
   Info
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -453,22 +452,6 @@ export function FontManager({
                           </button>
                         </>
                       )}
-
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleFontPreview(font);
-                        }}
-                        className={cn(
-                          "w-8 h-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0",
-                          isExpanded
-                            ? "bg-cyan-400 text-[#070a10] border-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.3)]"
-                            : "bg-[#161b26] text-zinc-300 border-white/[0.08] hover:text-white hover:border-white/20"
-                        )}
-                        title={isExpanded ? "Hide Preview" : "Show Preview"}
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
 
                       {!DEFAULT_SYSTEM_FONTS.includes(font) && (
                         <button
