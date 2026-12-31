@@ -4057,7 +4057,35 @@ export default function App() {
       }));
     }
     setSubtitles(newSubs);
+    pushToHistory(newSubs);
     setShowTimeShiftModal(false);
+  };
+
+  const handleSyncSubtitlesToVideo = () => {
+    if (!videoUrl) {
+      appToast('Please load a video first to sync subtitles.', 'error');
+      return;
+    }
+    if (subtitles.length === 0) {
+      appToast('No subtitle lines to sync.', 'error');
+      return;
+    }
+    const videoTime = videoRef.current ? videoRef.current.currentTime : currentTime;
+    const refIdx = editingIndex !== null && subtitles[editingIndex] ? editingIndex : 0;
+    const refSub = subtitles[refIdx];
+    const deltaSec = videoTime - refSub.start;
+
+    const newSubs = subtitles.map((sub) => {
+      const duration = Math.max(0.1, sub.end - sub.start);
+      const nextStart = Math.max(0, sub.start + deltaSec);
+      const nextEnd = Math.max(nextStart + duration, sub.end + deltaSec);
+      return { ...sub, start: nextStart, end: nextEnd };
+    });
+
+    setSubtitles(newSubs);
+    pushToHistory(newSubs);
+    const sign = deltaSec >= 0 ? '+' : '';
+    appToast(`Synced all ${newSubs.length} lines (${sign}${deltaSec.toFixed(2)}s) to Line #${refIdx + 1} at ${formatTime(videoTime)}`, 'success');
   };
 
   const addSubtitle = () => {
@@ -6991,6 +7019,16 @@ export default function App() {
                 >
                   <Clock className="w-4 h-4 text-indigo-400" />
                   <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Shift Times</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSyncSubtitlesToVideo}
+                  className="min-w-[58px] h-[44px] px-2.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  title="Sync selected line (or Line 1) to current video time"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span className="text-[9.5px] leading-none font-bold whitespace-nowrap">Sync Video</span>
                 </button>
 
                 <button
