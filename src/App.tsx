@@ -4945,51 +4945,84 @@ export default function App() {
               className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-[340px] sm:w-[620px] h-[240px] sm:h-[320px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(99,102,241,0.16)_0%,rgba(56,189,248,0.08)_42%,transparent_72%)] blur-2xl"
             />
 
-            {/* Hero Logo & Tagline (Compact & App-like) */}
-            <div className="relative z-10 mb-6 sm:mb-10 flex flex-col items-center text-center max-w-2xl mx-auto px-2">
-              <div className="flex items-center justify-center gap-2.5 sm:gap-3.5 mb-2.5 select-none">
-                <motion.span
-                  initial={{ opacity: 0, x: -24, filter: "blur(6px)" }}
-                  animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                  transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.94 }}
-                  className="inline-block cursor-pointer"
-                >
-                  <span className="inline-block home-hero-afx-live text-[32px] sm:text-[48px] md:text-[58px] font-extrabold tracking-[-0.025em] leading-none">
-                    AFX
-                  </span>
-                </motion.span>
-
-                {/* Photo-matched soft glow + 4-stage auto/tap waveform animations */}
+            {/* Compact App Brand Strip */}
+            <div className="relative z-10 mb-4 sm:mb-6 flex items-center justify-between w-full max-w-[440px] md:max-w-5xl mx-auto px-1">
+              <div className="flex items-center gap-2 select-none">
+                <span className="home-hero-afx-live text-[24px] sm:text-[32px] font-extrabold tracking-[-0.025em] leading-none">
+                  AFX
+                </span>
                 <HeroPulseLogo />
-
-                <motion.span
-                  initial={{ opacity: 0, x: 24, filter: "blur(6px)" }}
-                  animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                  transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.94 }}
-                  className="inline-block cursor-pointer"
-                >
-                  <span className="inline-block home-hero-subs-live text-[32px] sm:text-[48px] md:text-[58px] font-extrabold tracking-[-0.025em] leading-none">
-                    SUBS
-                  </span>
-                </motion.span>
+                <span className="home-hero-subs-live text-[24px] sm:text-[32px] font-extrabold tracking-[-0.025em] leading-none">
+                  SUBS
+                </span>
               </div>
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-cyan-500/12 border border-cyan-500/25 text-cyan-300">
+                Studio
+              </span>
+            </div>
 
-              <motion.p
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="home-tagline-wave text-[12.5px] sm:text-[14.5px] font-medium max-w-[310px] sm:max-w-[430px] mx-auto leading-[1.5] [text-wrap:balance]"
+            {/* Primary App Actions (CapCut-style Compact Hero + 2 Quick Actions) */}
+            <div className="relative z-10 w-full max-w-[440px] md:max-w-5xl mx-auto mb-4 space-y-2.5">
+              {/* Primary Card: Open Editor */}
+              <button
+                type="button"
+                onClick={() => setCurrentView('editor')}
+                className="w-full relative overflow-hidden bg-gradient-to-r from-[#0e2238] via-[#0d182b] to-[#12152b] hover:from-[#122b47] hover:to-[#161b36] border border-cyan-400/35 rounded-2xl p-4 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer shadow-lg shadow-cyan-950/30"
               >
-                Typeset, time, and animate custom karaoke and subtitle graphics with <span className="whitespace-nowrap home-accent-cyan font-semibold">real-time</span> hardware-accelerated preview.
-              </motion.p>
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-11 h-11 rounded-xl bg-cyan-500 text-slate-950 flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/25">
+                    <Edit2 className="w-5 h-5" strokeWidth={2.3} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+                      Open Editor
+                    </div>
+                    <div className="text-[11px] text-cyan-200/80 truncate mt-0.5">
+                      {activeProjectId
+                        ? `Continue: ${projects.find((p) => p.id === activeProjectId)?.name || 'Current Project'}`
+                        : 'Typeset, time & animate subtitles'}
+                    </div>
+                  </div>
+                </div>
+                <div className="w-8 h-8 rounded-full bg-white/[0.08] flex items-center justify-center shrink-0">
+                  <ArrowUpRight className="w-4 h-4 text-cyan-300" />
+                </div>
+              </button>
+
+              {/* Secondary 2-Column Actions: Load Video & Import Subs */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => { openVideoPicker(); setCurrentView('editor'); }}
+                  className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] hover:border-emerald-500/40 rounded-2xl p-3.5 flex items-center gap-3 text-left transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 flex items-center justify-center shrink-0">
+                    <Video className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-white truncate">Load Video</div>
+                    <div className="text-[10px] text-zinc-400 truncate">Video Folders</div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { fileInputRef.current?.click(); setCurrentView('editor'); }}
+                  className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] hover:border-purple-500/40 rounded-2xl p-3.5 flex items-center gap-3 text-left transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/25 text-purple-400 flex items-center justify-center shrink-0">
+                    <Upload className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-white truncate">Import Subs</div>
+                    <div className="text-[10px] text-zinc-400 truncate">.ASS / .SRT / .VTT</div>
+                  </div>
+                </button>
+              </div>
             </div>
 
             {/* Quick Studio Shortcuts (App-style 4-tile row) */}
-            <div className="relative z-10 grid grid-cols-4 gap-2.5 w-full max-w-[440px] md:max-w-5xl mx-auto mb-5">
+            <div className="relative z-10 grid grid-cols-4 gap-2 w-full max-w-[440px] md:max-w-5xl mx-auto mb-4">
               <button
                 type="button"
                 onClick={() => setCurrentView('fonts')}
@@ -4998,7 +5031,7 @@ export default function App() {
                 <div className="w-8 h-8 rounded-xl bg-cyan-500/12 text-cyan-300 flex items-center justify-center">
                   <Type className="w-4 h-4" />
                 </div>
-                <span className="text-[11px] font-semibold text-zinc-200">Fonts</span>
+                <span className="text-[10.5px] font-semibold text-zinc-200">Fonts</span>
               </button>
               <button
                 type="button"
@@ -5008,7 +5041,7 @@ export default function App() {
                 <div className="w-8 h-8 rounded-xl bg-purple-500/12 text-purple-300 flex items-center justify-center">
                   <Sparkles className="w-4 h-4" />
                 </div>
-                <span className="text-[11px] font-semibold text-zinc-200">Styles</span>
+                <span className="text-[10.5px] font-semibold text-zinc-200">Styles</span>
               </button>
               <button
                 type="button"
@@ -5018,7 +5051,7 @@ export default function App() {
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/12 text-emerald-300 flex items-center justify-center">
                   <BookOpen className="w-4 h-4" />
                 </div>
-                <span className="text-[11px] font-semibold text-zinc-200">Words</span>
+                <span className="text-[10.5px] font-semibold text-zinc-200">Words</span>
               </button>
               <button
                 type="button"
@@ -5028,15 +5061,15 @@ export default function App() {
                 <div className="w-8 h-8 rounded-xl bg-sky-500/12 text-sky-300 flex items-center justify-center">
                   <Send className="w-4 h-4" />
                 </div>
-                <span className="text-[11px] font-semibold text-zinc-200">Telegram</span>
+                <span className="text-[10.5px] font-semibold text-zinc-200">Telegram</span>
               </button>
             </div>
 
-            {/* Recent Projects Strip right on Home (above Editor cards) */}
+            {/* Recent Projects Strip right on Home */}
             {projects.length > 0 && (
               <div className="relative z-10 w-full max-w-[440px] md:max-w-5xl mx-auto mb-5">
-                <div className="flex items-center justify-between mb-2.5 px-1">
-                  <span className="text-sm font-bold text-white">Recent Projects</span>
+                <div className="flex items-center justify-between mb-2 px-1">
+                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">Recent Projects</span>
                   <button
                     type="button"
                     onClick={() => setCurrentView('dashboard')}
@@ -5045,8 +5078,8 @@ export default function App() {
                     See all ({projects.length}) →
                   </button>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {projects.slice(0, 3).map((proj) => (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {projects.slice(0, 4).map((proj) => (
                     <div
                       key={proj.id}
                       onClick={() => openProjectById(proj.id)}
@@ -5075,246 +5108,6 @@ export default function App() {
                 </div>
               </div>
             )}
-
-            {/* Action Cards */}
-            <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-[440px] md:max-w-5xl mx-auto">
-              {/* Open Editor */}
-              <motion.button
-                type="button"
-                initial={{ opacity: 0, y: 24, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.55, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                whileHover={{ y: -4 }}
-                whileTap={{ scale: 0.985 }}
-                onClick={() => setCurrentView('editor')}
-                className="relative overflow-hidden bg-[#0b0e14] p-5 sm:p-6 rounded-[22px] border border-white/[0.08] hover:border-[#3b82f6]/55 active:border-[#3b82f6]/65 text-left transition-colors duration-250 group cursor-pointer flex flex-col justify-between min-h-[208px] sm:min-h-[224px] shadow-[0_12px_40px_rgba(0,0,0,0.45)] hover:shadow-[0_12px_44px_rgba(37,99,235,0.16)]"
-              >
-                {/* Radial blue hover/active wash matching image_458f7b56.png */}
-                <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(59,130,246,0.2)_0%,rgba(30,58,138,0.09)_48%,rgba(11,14,20,0)_85%)] opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity duration-300" />
-                {/* Hover top edge specular highlight */}
-                <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                {/* Hover light sweep */}
-                <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-blue-300/[0.05] to-transparent" />
-
-                {/* Animated keyframe timeline SVG tucked subtly on bottom-right */}
-                <svg
-                  viewBox="0 0 210 100"
-                  className="absolute -right-2 bottom-2.5 w-[156px] sm:w-[172px] h-[78px] pointer-events-none select-none opacity-60 group-hover:opacity-90 transition-opacity duration-300"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  {/* Top dashed track + pill */}
-                  <line x1="20" y1="20" x2="205" y2="20" stroke="rgba(148,163,184,0.22)" strokeWidth="1.2" strokeDasharray="4 4" />
-                  <motion.rect
-                    x="50"
-                    y="14"
-                    width="42"
-                    height="12"
-                    rx="6"
-                    fill="rgba(56,189,248,0.14)"
-                    animate={{ x: [0, 8, 0] }}
-                    transition={{ duration: 4.4, repeat: Infinity, ease: "easeInOut" }}
-                  />
-                  {/* Center solid purple track */}
-                  <line x1="6" y1="53" x2="208" y2="53" stroke="rgba(139,92,246,0.34)" strokeWidth="1.5" />
-                  {/* Animated teal dot keyframe */}
-                  <motion.circle
-                    cx="92"
-                    cy="53"
-                    r="5.2"
-                    fill="rgba(45,212,191,0.42)"
-                    animate={{ cx: [92, 108, 92], opacity: [0.65, 1, 0.65] }}
-                    transition={{ duration: 3.8, repeat: Infinity, ease: "easeInOut" }}
-                  />
-                  {/* Animated purple diamond keyframe */}
-                  <motion.g
-                    animate={{ x: [0, -10, 0] }}
-                    transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
-                  >
-                    <rect
-                      x="136"
-                      y="45"
-                      width="16"
-                      height="16"
-                      rx="2"
-                      transform="rotate(45 144 53)"
-                      fill="rgba(99,102,241,0.34)"
-                    />
-                  </motion.g>
-                  {/* Bottom dashed track + pill */}
-                  <line x1="26" y1="86" x2="204" y2="86" stroke="rgba(148,163,184,0.18)" strokeWidth="1.2" strokeDasharray="4 4" />
-                  <motion.rect
-                    x="86"
-                    y="80"
-                    width="64"
-                    height="12"
-                    rx="6"
-                    fill="rgba(99,102,241,0.2)"
-                    animate={{ x: [0, -8, 0] }}
-                    transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-                  />
-                </svg>
-
-                <div className="relative z-10 flex items-start justify-between w-full mb-6">
-                  <div className="w-12 h-12 sm:w-[52px] sm:h-[52px] bg-[#0e1b33] border border-[#24467d]/80 group-hover:border-[#60a5fa]/65 rounded-[14px] shadow-[0_0_22px_rgba(59,130,246,0.18)] group-hover:shadow-[0_0_30px_rgba(59,130,246,0.34)] flex items-center justify-center transition-all duration-200 group-hover:scale-105 group-hover:-rotate-3">
-                    <Edit2 className="w-[21px] h-[21px] text-[#60a5fa]" strokeWidth={2.1} />
-                  </div>
-                  <span className="w-8 h-8 rounded-full flex items-center justify-center border border-transparent bg-transparent group-hover:border-white/[0.16] group-hover:bg-white/[0.07] group-active:border-white/[0.2] group-active:bg-white/[0.09] transition-all duration-200 group-hover:scale-105">
-                    <ArrowUpRight className="w-[17px] h-[17px] text-zinc-500 group-hover:text-white transition-all duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]" />
-                  </span>
-                </div>
-
-                <div className="relative z-10">
-                  <h3 className="text-[19px] sm:text-[21px] font-bold mb-1.5 tracking-[-0.015em]">
-                    <span className="inline-block home-title-shimmer-blue">
-                      Open Editor
-                    </span>
-                  </h3>
-                  <p className="home-desc-shimmer text-[13px] sm:text-[14px] leading-[1.58] font-normal max-w-[240px] sm:max-w-[265px]" style={{ animationDelay: '0.4s' }}>
-                    Dive into the advanced typesetting engine with <span className="home-accent-blue font-medium">keyframe animations</span> and <span className="whitespace-nowrap">real-time</span> preview.
-                  </p>
-                </div>
-              </motion.button>
-
-              {/* Load Video */}
-              <motion.button
-                type="button"
-                initial={{ opacity: 0, y: 24, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.55, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                whileHover={{ y: -4 }}
-                whileTap={{ scale: 0.985 }}
-                onClick={() => { openVideoPicker(); setCurrentView('editor'); }}
-                className="relative overflow-hidden bg-[#0b0e14] p-5 sm:p-6 rounded-[22px] border border-white/[0.08] hover:border-[#10b981]/55 active:border-[#10b981]/65 text-left transition-colors duration-250 group cursor-pointer flex flex-col justify-between min-h-[208px] sm:min-h-[224px] shadow-[0_12px_40px_rgba(0,0,0,0.45)] hover:shadow-[0_12px_44px_rgba(16,185,129,0.16)]"
-              >
-                {/* Radial emerald hover/active wash */}
-                <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(16,185,129,0.2)_0%,rgba(6,78,59,0.09)_48%,rgba(11,14,20,0)_85%)] opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity duration-300" />
-                {/* Hover top edge specular highlight */}
-                <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                {/* Hover light sweep */}
-                <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-emerald-300/[0.05] to-transparent" />
-
-                {/* Animated filmstrip player SVG tucked subtly on bottom-right */}
-                <svg
-                  viewBox="0 0 180 96"
-                  className="absolute right-3 bottom-3 w-[134px] sm:w-[144px] h-[72px] pointer-events-none select-none opacity-60 group-hover:opacity-90 transition-opacity duration-300"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <rect x="4" y="4" width="172" height="88" rx="12" fill="rgba(16,185,129,0.03)" stroke="rgba(16,185,129,0.28)" strokeWidth="1.4" />
-                  <rect x="13" y="14" width="12" height="10" rx="2.5" fill="rgba(16,185,129,0.2)" />
-                  <rect x="13" y="33" width="12" height="10" rx="2.5" fill="rgba(16,185,129,0.2)" />
-                  <rect x="13" y="52" width="12" height="10" rx="2.5" fill="rgba(16,185,129,0.2)" />
-                  <rect x="13" y="71" width="12" height="10" rx="2.5" fill="rgba(16,185,129,0.2)" />
-                  <motion.path
-                    d="M84 30L118 48L84 66V30Z"
-                    fill="rgba(16,185,129,0.18)"
-                    style={{ transformOrigin: "98px 48px" }}
-                    animate={{ scale: [1, 1.09, 1], opacity: [0.7, 1, 0.7] }}
-                    transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
-                  />
-                </svg>
-
-                <div className="relative z-10 flex items-start justify-between w-full mb-6">
-                  <div className="w-12 h-12 sm:w-[52px] sm:h-[52px] bg-[#0a221e] border border-[#1a5d4a]/80 group-hover:border-[#34d399]/65 rounded-[14px] shadow-[0_0_22px_rgba(16,185,129,0.18)] group-hover:shadow-[0_0_30px_rgba(16,185,129,0.34)] flex items-center justify-center transition-all duration-200 group-hover:scale-105 group-hover:rotate-2">
-                    <Video className="w-[21px] h-[21px] text-[#10b981]" strokeWidth={2.1} />
-                  </div>
-                  <span className="w-8 h-8 rounded-full flex items-center justify-center border border-transparent bg-transparent group-hover:border-white/[0.16] group-hover:bg-white/[0.07] group-active:border-white/[0.2] group-active:bg-white/[0.09] transition-all duration-200 group-hover:scale-105">
-                    <ArrowUpRight className="w-[17px] h-[17px] text-zinc-500 group-hover:text-white transition-all duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]" />
-                  </span>
-                </div>
-
-                <div className="relative z-10">
-                  <h3 className="text-[19px] sm:text-[21px] font-bold mb-1.5 tracking-[-0.015em]">
-                    <span className="inline-block home-title-shimmer-emerald">
-                      Load Video
-                    </span>
-                  </h3>
-                  <p className="home-desc-shimmer text-[13px] sm:text-[14px] leading-[1.58] font-normal max-w-[240px] sm:max-w-[265px]" style={{ animationDelay: '2.2s' }}>
-                    Import your local video clip to snap subtitles directly onto <span className="home-accent-emerald font-medium">frame-accurate waveforms</span>.
-                  </p>
-                </div>
-              </motion.button>
-
-              {/* Import Subs */}
-              <motion.button
-                type="button"
-                initial={{ opacity: 0, y: 24, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.55, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                whileHover={{ y: -4 }}
-                whileTap={{ scale: 0.985 }}
-                onClick={() => { fileInputRef.current?.click(); setCurrentView('editor'); }}
-                className="relative overflow-hidden bg-[#0b0e14] p-5 sm:p-6 rounded-[22px] border border-white/[0.08] hover:border-[#8b5cf6]/55 active:border-[#8b5cf6]/65 text-left transition-colors duration-250 group cursor-pointer flex flex-col justify-between min-h-[208px] sm:min-h-[224px] shadow-[0_12px_40px_rgba(0,0,0,0.45)] hover:shadow-[0_12px_44px_rgba(139,92,246,0.16)] md:col-span-2 lg:col-span-1"
-              >
-                {/* Radial purple hover/active wash */}
-                <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.2)_0%,rgba(76,29,149,0.09)_48%,rgba(11,14,20,0)_85%)] opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity duration-300" />
-                {/* Hover top edge specular highlight */}
-                <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-purple-400/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                {/* Hover light sweep */}
-                <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-purple-300/[0.05] to-transparent" />
-
-                {/* Animated subtitle cues SVG tucked subtly on bottom-right */}
-                <svg
-                  viewBox="0 0 180 96"
-                  className="absolute right-3 bottom-3 w-[134px] sm:w-[144px] h-[72px] pointer-events-none select-none opacity-60 group-hover:opacity-90 transition-opacity duration-300"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <rect x="4" y="4" width="172" height="88" rx="12" fill="rgba(167,139,250,0.03)" stroke="rgba(167,139,250,0.28)" strokeWidth="1.4" />
-                  <motion.rect
-                    x="26"
-                    y="27"
-                    width="96"
-                    height="10"
-                    rx="5"
-                    fill="rgba(167,139,250,0.2)"
-                    animate={{ opacity: [0.55, 1, 0.55], x: [0, 5, 0] }}
-                    transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-                  />
-                  <motion.rect
-                    x="26"
-                    y="45"
-                    width="124"
-                    height="10"
-                    rx="5"
-                    fill="rgba(167,139,250,0.14)"
-                    animate={{ opacity: [0.45, 0.9, 0.45], x: [0, -4, 0] }}
-                    transition={{ duration: 4.0, repeat: Infinity, ease: "easeInOut", delay: 0.35 }}
-                  />
-                  <motion.rect
-                    x="26"
-                    y="63"
-                    width="72"
-                    height="10"
-                    rx="5"
-                    fill="rgba(167,139,250,0.2)"
-                    animate={{ opacity: [0.55, 1, 0.55], x: [0, 6, 0] }}
-                    transition={{ duration: 3.7, repeat: Infinity, ease: "easeInOut", delay: 0.7 }}
-                  />
-                </svg>
-
-                <div className="relative z-10 flex items-start justify-between w-full mb-6">
-                  <div className="w-12 h-12 sm:w-[52px] sm:h-[52px] bg-[#17112e] border border-[#4c328a]/80 group-hover:border-[#a78bfa]/65 rounded-[14px] shadow-[0_0_22px_rgba(139,92,246,0.18)] group-hover:shadow-[0_0_30px_rgba(139,92,246,0.34)] flex items-center justify-center transition-all duration-200 group-hover:scale-105 group-hover:-translate-y-0.5">
-                    <Upload className="w-[21px] h-[21px] text-[#a78bfa]" strokeWidth={2.1} />
-                  </div>
-                  <span className="w-8 h-8 rounded-full flex items-center justify-center border border-transparent bg-transparent group-hover:border-white/[0.16] group-hover:bg-white/[0.07] group-active:border-white/[0.2] group-active:bg-white/[0.09] transition-all duration-200 group-hover:scale-105">
-                    <ArrowUpRight className="w-[17px] h-[17px] text-zinc-500 group-hover:text-white transition-all duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]" />
-                  </span>
-                </div>
-
-                <div className="relative z-10">
-                  <h3 className="text-[19px] sm:text-[21px] font-bold mb-1.5 tracking-[-0.015em]">
-                    <span className="inline-block home-title-shimmer-violet">
-                      Import Subs
-                    </span>
-                  </h3>
-                  <p className="home-desc-shimmer text-[13px] sm:text-[14px] leading-[1.58] font-normal max-w-[240px] sm:max-w-[265px]" style={{ animationDelay: '4.0s' }}>
-                    Load existing <span className="home-accent-violet font-medium">.ass, .srt, or .vtt</span> subtitle files directly into the workspace.
-                  </p>
-                </div>
-              </motion.button>
-            </div>
           </div>
         )}
         
