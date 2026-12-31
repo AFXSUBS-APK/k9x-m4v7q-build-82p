@@ -200,5 +200,29 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
       return `${header}${body}`;
     },
   },
+  {
+    id: 'dual-pulse-strobe',
+    name: 'Dual Pulse Strobe',
+    animeTag: 'Preset #10 · Alternating 200ms',
+    description: 'Checkerboard alternating 200ms color pulse between highlight and charcoal across odd/even letters.',
+    accentColor: '#F59E0B',
+    applyToText: (rawText: string, customAssColor?: string) => {
+      const clean = stripOverrideTagsForAnim(rawText);
+      const lightC = customAssColor || '&HffffFF&';
+      const darkC = '&H383838&';
+      const header = `{\\fad(200,300)\\1c${darkC}}`;
+      const body = mapCharactersStaggered(clean, (ch, charIdx) => {
+        const isEven = charIdx % 2 === 0;
+        const startC = isEven ? lightC : darkC;
+        let steps = '';
+        for (let t = 0; t < 3200; t += 200) {
+          const nextC = ((t / 200) % 2 === 0) ? (isEven ? darkC : lightC) : (isEven ? lightC : darkC);
+          steps += `\\t(${t},${t + 200},\\1c${nextC})`;
+        }
+        return `{\\alpha&H00&\\1c${startC}${steps}}${ch}`;
+      });
+      return `${header}${body}`;
+    },
+  },
 ];
 
