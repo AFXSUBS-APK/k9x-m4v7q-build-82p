@@ -149,5 +149,21 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
       return `${header}${body}`;
     },
   },
+  {
+    id: 'dark-garden-slash',
+    name: 'Dark Garden Slash',
+    animeTag: 'Preset #8 · Staggered 40ms',
+    description: '40ms staggered tall-stretch drop slam (500% -> 100%) with white flash & deep crimson finish.',
+    accentColor: '#E11D48',
+    applyToText: (rawText: string) => {
+      const clean = stripOverrideTagsForAnim(rawText);
+      const header = '{\\fad(200,300)\\1c&Hb8375E&}';
+      const body = mapCharactersStaggered(clean, (ch, charIdx) => {
+        const t0 = charIdx * 40;
+        return `{\\alpha&HFF&\\fscx60\\fscy500\\blur8\\1c&Hb8375E&\\fax0\\bord3\\t(${t0},${t0 + 60},\\alpha&H00&\\fscx100\\fscy100\\blur0)\\t(${t0 + 60},${t0 + 100},\\fscx140\\fscy60\\1c&HffffFF&)\\t(${t0 + 100},${t0 + 180},\\fscx100\\fscy100\\1c&H9c2836&)}${ch}`;
+      });
+      return `${header}${body}`;
+    },
+  },
 ];
 
