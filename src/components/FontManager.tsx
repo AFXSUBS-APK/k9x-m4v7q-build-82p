@@ -208,7 +208,7 @@ export function FontManager({
 
       {/* Collapsible Hardsub Compatibility Tip */}
       {showHardsubTip && (
-        <div className="relative overflow-hidden bg-[#121418] border border-white/[0.08] rounded-2xl p-4 pl-5 text-left select-none">
+        <div className="relative overflow-hidden bg-[#090d15] border border-white/[0.08] rounded-2xl p-4 pl-5 text-left select-none">
           <div className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-cyan-400" />
           <h4 className="text-xs font-bold text-cyan-300 mb-2">
             Font Usage & Export Guide
