@@ -159,6 +159,7 @@ import { BatchEditorModal } from './components/BatchEditorModal';
 import { TReplaceModal } from './components/TReplaceModal';
 import { FontManager } from './components/FontManager';
 import { OnlineSubtitlesPage } from './components/OnlineSubtitlesPage';
+import { DownloadsPage, UrlDownloadItem } from './components/DownloadsPage';
 import { WordDictionaryManager } from './components/WordDictionaryManager';
 import { GrammarRulesModal } from './components/GrammarRulesModal';
 import { AnimeToneSelectorModal } from './components/AnimeToneSelectorModal';
@@ -1656,7 +1657,7 @@ export default function App() {
     message: string;
     canOpenSettings?: boolean;
   } | null>(null);
-  const [currentView, setCurrentView] = useState<'home' | 'editor' | 'fonts' | 'dashboard' | 'style-texts' | 'help-guide' | 'premium-plan' | 'online-subs'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'editor' | 'fonts' | 'dashboard' | 'style-texts' | 'help-guide' | 'premium-plan' | 'online-subs' | 'downloads'>('home');
   const [helpSearch, setHelpSearch] = useState('');
   const [helpCategory, setHelpCategory] = useState<'all' | 'projects' | 'editor' | 'styling' | 'utilities'>('all');
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -1710,6 +1711,32 @@ export default function App() {
     }
   });
   const [isSavingUrlVideo, setIsSavingUrlVideo] = useState(false);
+  const [savingDownloadCacheId, setSavingDownloadCacheId] = useState<string | null>(null);
+  const [urlDownloadsList, setUrlDownloadsList] = useState<UrlDownloadItem[]>(() => {
+    try {
+      const raw = localStorage.getItem('afx_url_downloads_list_v1');
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      const now = Date.now();
+      return arr.filter((x) => x && x.expiresAt && x.expiresAt > now);
+    } catch {
+      return [];
+    }
+  });
+  const urlDownloadSpeedRef = useRef<Record<string, { bytes: number; ts: number; speedBps: number }>>({});
+
+  const upsertUrlDownloadItem = useCallback((item: UrlDownloadItem) => {
+    setUrlDownloadsList((prev) => {
+      const idx = prev.findIndex((x) => x.cacheId === item.cacheId);
+      const next = idx >= 0
+        ? prev.map((x, i) => (i === idx ? item : x))
+        : [item, ...prev];
+      const trimmed = next.slice(0, 20);
+      try { localStorage.setItem('afx_url_downloads_list_v1', JSON.stringify(trimmed)); } catch {}
+      return trimmed;
+    });
+  }, []);
 
   const persistUrlCacheMeta = useCallback((next: typeof urlCacheMeta) => {
     setUrlCacheMeta(next);
@@ -1774,9 +1801,30 @@ export default function App() {
     let handle: { remove: () => void } | null = null;
     NativeFullscreen.addListener('urlVideoProgress', (prog) => {
       if (!prog?.cacheId) return;
+      const cid = prog.cacheId;
+      const now = Date.now();
+      const bytes = typeof prog.downloadedBytes === 'number' ? prog.downloadedBytes : 0;
+      const total = typeof prog.totalBytes === 'number' ? prog.totalBytes : 0;
+      const pct = typeof prog.percent === 'number' ? prog.percent : 0;
+
+      // Compute smoothed speed & ETA
+      const prevSample = urlDownloadSpeedRef.current[cid];
+      let speedBps = prevSample?.speedBps || 0;
+      if (prevSample && now > prevSample.ts && bytes >= prevSample.bytes) {
+        const dtSec = (now - prevSample.ts) / 1000;
+        if (dtSec >= 0.25) {
+          const instantSpeed = (bytes - prevSample.bytes) / dtSec;
+          speedBps = speedBps > 0 ? speedBps * 0.6 + instantSpeed * 0.4 : instantSpeed;
+          urlDownloadSpeedRef.current[cid] = { bytes, ts: now, speedBps };
+        }
+      } else {
+        urlDownloadSpeedRef.current[cid] = { bytes, ts: now, speedBps: 0 };
+      }
+      const etaSeconds =
+        speedBps > 0 && total > bytes ? (total - bytes) / speedBps : null;
+
       setUrlCacheMeta((prev) => {
-        if (!prev || prev.cacheId !== prog.cacheId) return prev;
-        const pct = typeof prog.percent === 'number' ? prog.percent : prev.percent;
+        if (!prev || prev.cacheId !== cid) return prev;
         const status = (prog.status === 'completed' || prog.status === 'error' || prog.status === 'downloading')
           ? prog.status
           : prev.status;
@@ -1785,11 +1833,37 @@ export default function App() {
           percent: status === 'completed' ? 100 : pct,
           status,
           localPath: prog.path || prev.localPath,
-          expiresAt: Date.now() + 6 * 60 * 60 * 1000
+          expiresAt: now + 6 * 60 * 60 * 1000
         };
         try { localStorage.setItem('afx_url_video_cache_v1', JSON.stringify(next)); } catch {}
         return next;
       });
+
+      setUrlDownloadsList((prev) => {
+        const idx = prev.findIndex((x) => x.cacheId === cid);
+        if (idx === -1) return prev;
+        const cur = prev[idx];
+        const status = (prog.status === 'completed' || prog.status === 'error' || prog.status === 'downloading')
+          ? prog.status
+          : cur.status;
+        const updated: UrlDownloadItem = {
+          ...cur,
+          percent: status === 'completed' ? 100 : (pct || cur.percent),
+          downloadedBytes: bytes || cur.downloadedBytes,
+          totalBytes: total || cur.totalBytes,
+          speedBps: status === 'completed' ? 0 : speedBps,
+          etaSeconds: status === 'completed' ? 0 : etaSeconds,
+          status,
+          localPath: prog.path || cur.localPath,
+          proxyUrl: (prog as any).proxyUrl || cur.proxyUrl,
+          updatedAt: now,
+          expiresAt: now + 6 * 60 * 60 * 1000
+        };
+        const next = prev.map((x, i) => (i === idx ? updated : x));
+        try { localStorage.setItem('afx_url_downloads_list_v1', JSON.stringify(next)); } catch {}
+        return next;
+      });
+
       if (typeof prog.percent === 'number') {
         setBufferedPercent(prog.status === 'completed' ? 100 : prog.percent);
       }
@@ -1906,7 +1980,10 @@ export default function App() {
 
       let initialPlayable = finalUrl;
       let initialPath: string | undefined;
+      let initialProxyUrl: string | undefined;
       let initialPercent = 0;
+      let initialDownloadedBytes = 0;
+      let initialTotalBytes = 0;
       let initialStatus: 'downloading' | 'completed' = 'downloading';
 
       if (Capacitor.isNativePlatform()) {
@@ -1916,9 +1993,14 @@ export default function App() {
             fileName: derivedName,
             cacheId
           });
-          if (res?.proxyUrl) initialPlayable = res.proxyUrl;
+          if (res?.proxyUrl) {
+            initialPlayable = res.proxyUrl;
+            initialProxyUrl = res.proxyUrl;
+          }
           if (res?.path) initialPath = res.path;
           if (typeof res?.percent === 'number') initialPercent = res.percent;
+          if (typeof res?.downloadedBytes === 'number') initialDownloadedBytes = res.downloadedBytes;
+          if (typeof res?.totalBytes === 'number') initialTotalBytes = res.totalBytes;
           if (res?.status === 'completed') initialStatus = 'completed';
         } catch {}
       }
@@ -1932,6 +2014,19 @@ export default function App() {
         percent: initialPercent,
         status: initialStatus,
         localPath: initialPath,
+        expiresAt
+      });
+      upsertUrlDownloadItem({
+        cacheId,
+        url: finalUrl,
+        fileName: derivedName,
+        percent: initialPercent,
+        downloadedBytes: initialDownloadedBytes,
+        totalBytes: initialTotalBytes,
+        status: initialStatus,
+        localPath: initialPath,
+        proxyUrl: initialProxyUrl,
+        updatedAt: Date.now(),
         expiresAt
       });
 
@@ -4705,6 +4800,7 @@ export default function App() {
                       { view: 'premium-plan', label: 'Premium Plan', icon: Crown, color: 'text-amber-300 bg-[#241b0a] border-amber-500/40' },
                       { view: 'dashboard', label: 'Projects', icon: Folder, color: 'text-amber-300 bg-[#221a0d] border-amber-500/35' },
                       { view: 'online-subs', label: 'Online Subtitles', icon: Globe, color: 'text-cyan-300 bg-[#0a202b] border-cyan-500/40' },
+                      { view: 'downloads', label: 'Downloads', icon: Download, color: 'text-emerald-300 bg-[#0a221e] border-[#1a5d4a]/80' },
                       { view: 'editor', label: 'Visual Editor', icon: Edit2, color: 'text-blue-300 bg-[#0e1b33] border-[#24467d]/80' },
                       { view: 'style-texts', label: 'Style & Texts', icon: Type, color: 'text-emerald-300 bg-[#0a221e] border-[#1a5d4a]/80' },
                       { view: 'words', label: 'Words Rules', icon: BookOpen, color: 'text-cyan-300 bg-[#0a202b] border-cyan-500/40' },
@@ -5109,7 +5205,7 @@ export default function App() {
       </AnimatePresence>
 
       {/* Header */}
-      {(currentView === 'home' || currentView === 'fonts' || currentView === 'style-texts' || currentView === 'help-guide' || currentView === 'premium-plan' || currentView === 'online-subs') && (
+      {(currentView === 'home' || currentView === 'fonts' || currentView === 'style-texts' || currentView === 'help-guide' || currentView === 'premium-plan' || currentView === 'online-subs' || currentView === 'downloads') && (
       <motion.header
         initial={currentView === 'home' ? { y: -12, opacity: 0 } : false}
         animate={{ y: 0, opacity: 1 }}
@@ -5512,7 +5608,7 @@ export default function App() {
         </>
       )}
 
-      {(currentView === 'home' || currentView === 'fonts' || currentView === 'editor' || currentView === 'style-texts' || currentView === 'words' || currentView === 'help-guide' || currentView === 'premium-plan' || currentView === 'online-subs') && (
+      {(currentView === 'home' || currentView === 'fonts' || currentView === 'editor' || currentView === 'style-texts' || currentView === 'words' || currentView === 'help-guide' || currentView === 'premium-plan' || currentView === 'online-subs' || currentView === 'downloads') && (
         <main className={cn(
           "mx-auto flex flex-col w-full",
           currentView === 'editor'
@@ -8120,6 +8216,104 @@ export default function App() {
           <OnlineSubtitlesPage
             onImportSubtitleContent={importSubtitleTextAsProject}
             onBackHome={() => setCurrentView('home')}
+          />
+        )}
+
+        {currentView === 'downloads' && (
+          <DownloadsPage
+            items={urlDownloadsList}
+            savingCacheId={savingDownloadCacheId}
+            onOpenInEditor={async (item) => {
+              let playable = item.url;
+              if (Capacitor.isNativePlatform()) {
+                if (item.status === 'completed' && item.localPath) {
+                  playable = Capacitor.convertFileSrc(item.localPath);
+                } else {
+                  try {
+                    const res = await NativeFullscreen.startUrlVideoCache({
+                      url: item.url,
+                      fileName: item.fileName,
+                      cacheId: item.cacheId
+                    });
+                    if (res?.proxyUrl) playable = res.proxyUrl;
+                  } catch {}
+                }
+              }
+              setVideoUrl(playable);
+              setVideoFile(null);
+              setVideoFileName(item.fileName);
+              setBufferedPercent(item.percent || 0);
+              persistUrlCacheMeta({
+                cacheId: item.cacheId,
+                url: item.url,
+                fileName: item.fileName,
+                percent: item.percent,
+                status: item.status === 'completed' ? 'completed' : 'downloading',
+                localPath: item.localPath,
+                expiresAt: item.expiresAt
+              });
+              setCurrentView('editor');
+            }}
+            onSaveToDevice={async (item) => {
+              setSavingDownloadCacheId(item.cacheId);
+              try {
+                if (Capacitor.isNativePlatform() && item.localPath && item.status === 'completed') {
+                  const res = await NativeFullscreen.saveCachedVideoToDownloads({
+                    path: item.localPath,
+                    fileName: item.fileName
+                  });
+                  if (!res?.cancelled) {
+                    appToast(`Saved "${item.fileName}" to selected folder!`, 'success');
+                  }
+                } else {
+                  const a = document.createElement('a');
+                  a.href = item.url;
+                  a.download = item.fileName;
+                  a.target = '_blank';
+                  a.rel = 'noopener noreferrer';
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                }
+              } catch (err: any) {
+                appToast(`Save failed: ${err?.message || 'Could not save video'}`, 'error');
+              } finally {
+                setSavingDownloadCacheId(null);
+              }
+            }}
+            onResumeDownload={async (item) => {
+              if (!Capacitor.isNativePlatform()) return;
+              try {
+                const res = await NativeFullscreen.startUrlVideoCache({
+                  url: item.url,
+                  fileName: item.fileName,
+                  cacheId: item.cacheId
+                });
+                upsertUrlDownloadItem({
+                  ...item,
+                  status: res?.status === 'completed' ? 'completed' : 'downloading',
+                  percent: typeof res?.percent === 'number' ? res.percent : item.percent,
+                  localPath: res?.path || item.localPath,
+                  proxyUrl: res?.proxyUrl || item.proxyUrl,
+                  updatedAt: Date.now(),
+                  expiresAt: Date.now() + 6 * 60 * 60 * 1000
+                });
+              } catch {}
+            }}
+            onDeleteDownload={(item) => {
+              if (Capacitor.isNativePlatform() && item.localPath) {
+                NativeFullscreen.deleteCachedUrlVideo({ path: item.localPath }).catch(() => {});
+              }
+              setUrlDownloadsList((prev) => {
+                const next = prev.filter((x) => x.cacheId !== item.cacheId);
+                try { localStorage.setItem('afx_url_downloads_list_v1', JSON.stringify(next)); } catch {}
+                return next;
+              });
+              if (urlCacheMeta?.cacheId === item.cacheId) {
+                persistUrlCacheMeta(null);
+              }
+              appToast(`Removed "${item.fileName}" from cache`, 'success');
+            }}
           />
         )}
 
