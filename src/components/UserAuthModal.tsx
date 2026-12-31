@@ -8,12 +8,10 @@ import {
   Sparkles, 
   CheckCircle2, 
   AlertTriangle, 
-  Smartphone, 
-  Cloud, 
+  ArrowLeft,
   ArrowRight, 
   ShieldCheck,
   RefreshCw,
-  X
 } from 'lucide-react';
 import { UserAccount, registerAccount, loginAccount, sanitizeUsername } from '../lib/userAccountAuth';
 
@@ -111,120 +109,115 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 overflow-y-auto">
-      {/* Background overlay */}
-      <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={() => {
-          if (canClose && onClose) onClose();
-        }}
-        className="fixed inset-0 bg-black/85 backdrop-blur-md"
-      />
-
-      {/* Main Card */}
+    <div className="fixed inset-0 z-[120] bg-[#090d14] sm:bg-black/80 sm:backdrop-blur-md flex items-center justify-center p-0 sm:p-4">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        transition={{ type: "spring", stiffness: 220, damping: 24 }}
-        className="relative z-10 w-full max-w-md bg-[#0b0e14] border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden my-auto"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 12 }}
+        transition={{ duration: 0.18 }}
+        className="w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-md bg-[#090d14] sm:border sm:border-white/10 sm:rounded-3xl flex flex-col overflow-hidden"
       >
-        {/* Glow gradients */}
-        <div className="absolute -top-24 -left-24 w-56 h-56 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-56 h-56 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-500" />
-
-        {canClose && onClose && (
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 p-2 text-zinc-400 hover:text-white rounded-xl hover:bg-white/5 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        )}
-
-        {/* Header Branding */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/25 mb-3">
-            <User className="w-6 h-6" />
+        {/* App Top Bar */}
+        <div className="px-4 py-3 pt-[max(0.85rem,env(safe-area-inset-top))] sm:pt-3.5 border-b border-white/[0.06] flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5">
+            {canClose && onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-zinc-200 cursor-pointer"
+                aria-label="Back"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
+            <span className="text-sm font-bold text-white">
+              {mode === 'login' ? 'Sign In' : 'Create Account'}
+            </span>
           </div>
-          <h2 className="text-xl font-black text-white tracking-tight flex items-center justify-center gap-2">
-            SEROXSUB Account
-          </h2>
-          <p className="text-xs text-zinc-400 mt-1 font-medium">
-            Username, Gmail ya Mobile Number se login karein
-          </p>
+          <span className="text-[10.5px] font-semibold text-cyan-400">Cloud Sync</span>
         </div>
 
-        {/* Highlight Feature banner */}
-        <div className="bg-gradient-to-r from-cyan-950/40 via-blue-950/40 to-purple-950/40 border border-cyan-500/20 rounded-2xl p-3.5 mb-5 flex items-start gap-3">
-          <Smartphone className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
-          <div className="text-[11px] leading-relaxed text-zinc-300">
-            <span className="font-bold text-cyan-300">Multi-Mobile Cloud Sync:</span> Kisi bhi mobile ya device par isi <span className="text-white font-semibold">Username & Password</span> se login karenge, aapke saare subtitle projects hamesha saved aur synced milenge!
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto px-5 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-center">
+          {/* Clean Brand Header with Logo #11 */}
+          <div className="flex flex-col items-center text-center mb-6">
+            <div className="w-14 h-14 rounded-2xl bg-[#0e1420] border border-white/10 flex items-center justify-center mb-3 shadow-lg">
+              <svg viewBox="0 0 64 64" className="w-9 h-9" fill="none" aria-hidden="true">
+                <rect x="12" y="16" width="22" height="7" rx="3.5" fill="#ffffff" />
+                <rect x="22" y="28" width="28" height="7" rx="3.5" fill="#22d3ee" />
+                <rect x="12" y="40" width="26" height="7" rx="3.5" fill="#ffffff" />
+                <line x1="32" y1="12" x2="32" y2="52" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
+              </svg>
+            </div>
+            <h2 className="text-lg font-extrabold text-white tracking-tight">
+              AFXSUBS Account
+            </h2>
+            <p className="text-xs text-zinc-400 mt-1">
+              {mode === 'login'
+                ? 'Username, Gmail ya Mobile Number se login karein'
+                : 'Apna naya account banayein'}
+            </p>
           </div>
-        </div>
 
-        {/* Tabs: Login vs Register */}
-        <div className="flex bg-black/40 border border-white/5 p-1 rounded-xl mb-5">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setErrorMessage(null);
-              setSuccessMessage(null);
-            }}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-              mode === 'login'
-                ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/20'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            Login
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('register');
-              setErrorMessage(null);
-              setSuccessMessage(null);
-            }}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-              mode === 'register'
-                ? 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-md shadow-purple-500/20'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            Naya Account / Register
-          </button>
-        </div>
+          {/* Tabs: Login vs Register */}
+          <div className="grid grid-cols-2 bg-[#0f141e] border border-white/[0.07] p-1 rounded-2xl mb-5">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setErrorMessage(null);
+                setSuccessMessage(null);
+              }}
+              className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+                mode === 'login'
+                  ? 'bg-cyan-500 text-slate-950 shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setErrorMessage(null);
+                setSuccessMessage(null);
+              }}
+              className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+                mode === 'register'
+                  ? 'bg-cyan-500 text-slate-950 shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Register
+            </button>
+          </div>
 
-        {/* Alert Messages */}
-        {errorMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl flex items-start gap-2.5 text-xs text-red-300 leading-normal"
-          >
-            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-            <span>{errorMessage}</span>
-          </motion.div>
-        )}
+          {/* Alert Messages */}
+          {errorMessage && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-4 p-3 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-start gap-2.5 text-xs text-rose-300 leading-normal"
+            >
+              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <span>{errorMessage}</span>
+            </motion.div>
+          )}
 
-        {successMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-start gap-2.5 text-xs text-emerald-300 leading-normal"
-          >
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-            <span>{successMessage}</span>
-          </motion.div>
-        )}
+          {successMessage && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-start gap-2.5 text-xs text-emerald-300 leading-normal"
+            >
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>{successMessage}</span>
+            </motion.div>
+          )}
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="space-y-3.5">
           {/* Username / Gmail / Mobile Input */}
           <div>
             <label className="block text-[11px] font-bold text-zinc-300 uppercase tracking-wider mb-1.5">
@@ -377,8 +370,9 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
 
         <div className="mt-4 text-center">
           <p className="text-[10px] text-zinc-500">
-            Aapka data Firestore Cloud Database me surakshit rahega.
+            Projects &amp; settings synced automatically with Cloud
           </p>
+        </div>
         </div>
       </motion.div>
     </div>
