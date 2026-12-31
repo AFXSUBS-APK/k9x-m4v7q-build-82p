@@ -7825,19 +7825,19 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsVideoUrlModalOpen(true)}
-                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-cyan-500/12 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="h-8 px-3 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-[11px] font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-all cursor-pointer"
                 >
-                  <Link2 className="w-4 h-4" />
-                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Video URL</span>
+                  <Link2 className="w-3.5 h-3.5 text-cyan-300" />
+                  <span className="whitespace-nowrap">Video URL</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setCurrentView('downloads')}
-                  className="min-w-[54px] h-[44px] px-2.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                  className="h-8 px-3 rounded-full bg-[#121622] hover:bg-[#171d2c] border border-white/[0.1] hover:border-cyan-400/35 text-zinc-200 text-[11px] font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-all cursor-pointer"
                 >
-                  <Download className="w-4 h-4" />
-                  <span className="text-[9.5px] leading-none font-semibold whitespace-nowrap">Downloads</span>
+                  <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="whitespace-nowrap">Downloads</span>
                 </button>
 
                 <button
@@ -7958,30 +7958,33 @@ export default function App() {
             )}
           </div>
 
-          {/* Row 2: 5 Slim Category Tabs */}
-          <div className="grid grid-cols-5 px-1.5 py-0.5 gap-1 bg-[#090d14]">
+          {/* Row 2: 5 Sleek Pill Category Tabs */}
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#090d14] overflow-x-auto no-scrollbar border-t border-white/[0.06]">
             {([
-              { id: 'edit', label: 'Edit', icon: <Edit2 className="w-3.5 h-3.5" /> },
-              { id: 'timing', label: 'Timing', icon: <Clock className="w-3.5 h-3.5" /> },
-              { id: 'style', label: 'Style & FX', icon: <Sparkles className="w-3.5 h-3.5" /> },
-              { id: 'pro', label: 'Tools', icon: <Settings className="w-3.5 h-3.5" /> },
-              { id: 'export', label: 'Export', icon: <Upload className="w-3.5 h-3.5" /> },
-            ] as const).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setEditorToolTab(tab.id)}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg transition-all cursor-pointer",
-                  editorToolTab === tab.id
-                    ? "bg-cyan-500/15 text-cyan-300"
-                    : "text-zinc-500 hover:text-zinc-200"
-                )}
-              >
-                {tab.icon}
-                <span className="text-[9.5px] font-bold whitespace-nowrap">{tab.label}</span>
-              </button>
-            ))}
+              { id: 'edit', label: 'Edit', icon: <Edit2 className="w-3 h-3" /> },
+              { id: 'timing', label: 'Timing', icon: <Clock className="w-3 h-3" /> },
+              { id: 'style', label: 'Style & FX', icon: <Sparkles className="w-3 h-3" /> },
+              { id: 'pro', label: 'Tools', icon: <Settings className="w-3 h-3" /> },
+              { id: 'export', label: 'Export', icon: <Upload className="w-3 h-3" /> },
+            ] as const).map((tab) => {
+              const isActive = editorToolTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setEditorToolTab(tab.id)}
+                  className={cn(
+                    "h-8 px-3.5 rounded-full text-[11px] font-semibold flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer active:scale-95",
+                    isActive
+                      ? "bg-cyan-400 text-[#070a10] font-bold shadow-[0_0_16px_rgba(34,211,238,0.45)]"
+                      : "bg-[#121622] border border-white/[0.1] text-zinc-300 hover:text-white hover:border-white/20"
+                  )}
+                >
+                  {tab.icon}
+                  <span className="whitespace-nowrap">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </section>
         )}
