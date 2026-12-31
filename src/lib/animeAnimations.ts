@@ -224,5 +224,20 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
       return `${header}${body}`;
     },
   },
+  {
+    id: 'devil-flame-surge',
+    name: 'Devil Flame Surge',
+    animeTag: 'Preset #11 · Black Clover Style',
+    description: '800ms smooth fade-in with 500ms 110% zoom surge in blazing flame-red.',
+    accentColor: '#EF4444',
+    applyToText: (rawText: string, customAssColor?: string) => {
+      const clean = stripOverrideTagsForAnim(rawText);
+      const headerC = customAssColor || '&H0073FF&';
+      const charC = customAssColor || '&H2424FF&';
+      const header = `{\\fad(800,300)\\1c${headerC}}{\\fscx100\\fscy100\\t(0,500,\\fscx110\\fscy110)}`;
+      const body = wrapCharactersWithTag(clean, `{\\alpha&H00&\\1c${charC}}`);
+      return `${header}${body}`;
+    },
+  },
 ];
 
