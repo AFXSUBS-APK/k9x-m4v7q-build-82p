@@ -1680,6 +1680,26 @@ export default function App() {
   const [isVideoUrlModalOpen, setIsVideoUrlModalOpen] = useState(false);
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [isResolvingVideoUrl, setIsResolvingVideoUrl] = useState(false);
+  const [bufferedPercent, setBufferedPercent] = useState(0);
+
+  const updateBufferedProgress = useCallback((video: HTMLVideoElement | null) => {
+    if (!video) return;
+    const dur = video.duration;
+    if (!dur || !Number.isFinite(dur) || dur <= 0 || video.buffered.length === 0) {
+      setBufferedPercent(0);
+      return;
+    }
+    let maxEnd = 0;
+    for (let i = 0; i < video.buffered.length; i++) {
+      if (video.buffered.start(i) <= video.currentTime + 1 && video.buffered.end(i) > maxEnd) {
+        maxEnd = video.buffered.end(i);
+      }
+    }
+    if (maxEnd === 0) {
+      maxEnd = video.buffered.end(video.buffered.length - 1);
+    }
+    setBufferedPercent(Math.min(100, Math.max(0, (maxEnd / dur) * 100)));
+  }, []);
 
   const handleLoadVideoFromUrl = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -5667,9 +5687,14 @@ export default function App() {
                         appToast(`Video failed to load (error code ${errCode}). Check the URL or network.`, 'error');
                       }
                     }}
-                    onTimeUpdate={handleTimeUpdate}
+                    onTimeUpdate={(e) => {
+                      handleTimeUpdate();
+                      updateBufferedProgress(e.currentTarget);
+                    }}
+                    onProgress={(e) => updateBufferedProgress(e.currentTarget)}
                     onLoadedMetadata={(e) => {
                       setDuration(e.currentTarget.duration);
+                      updateBufferedProgress(e.currentTarget);
                       const video = e.currentTarget;
                       if (video.videoWidth && video.videoHeight) {
                         setLayoutResX(video.videoWidth);
@@ -6669,6 +6694,10 @@ export default function App() {
                               {formatTime(smoothTime)}
                             </span>
                             <div className="relative flex-1 h-1.5 group/slider">
+                              <div
+                                className="absolute inset-y-0 left-0 bg-white/40 rounded-full pointer-events-none transition-all duration-300"
+                                style={{ width: `${bufferedPercent}%` }}
+                              />
                               <input
                                 type="range"
                                 min={0}
@@ -6676,15 +6705,20 @@ export default function App() {
                                 value={smoothTime}
                                 onClick={(e) => e.stopPropagation()}
                                 onChange={(e) => seek(parseFloat(e.target.value))}
-                                className="absolute inset-0 w-full h-full bg-white/25 rounded-full appearance-none cursor-pointer accent-cyan-400 z-10"
+                                className="absolute inset-0 w-full h-full bg-white/20 rounded-full appearance-none cursor-pointer accent-cyan-400 z-10"
                               />
                               <div
-                                className="absolute inset-y-0 left-0 bg-cyan-400 rounded-full pointer-events-none"
+                                className="absolute inset-y-0 left-0 bg-cyan-400 rounded-full pointer-events-none z-[5]"
                                 style={{ width: `${(smoothTime / (actualDuration || 1)) * 100}%` }}
                               />
                             </div>
                             <span className="text-[11px] font-mono font-semibold text-white/80 tabular-nums shrink-0">
                               {formatTime(actualDuration)}
+                              {/^https?:\/\//i.test(videoUrl || '') && bufferedPercent > 0 && (
+                                <span className="ml-1.5 text-[10px] text-cyan-300">
+                                  ({Math.round(bufferedPercent)}%)
+                                </span>
+                              )}
                             </span>
                           </div>
 
@@ -6823,6 +6857,14 @@ export default function App() {
                           <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(smoothTime)}</span>
                           <div className="flex items-center gap-1.5">
                             <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(actualDuration)}</span>
+                            {/^https?:\/\//i.test(videoUrl || '') && bufferedPercent > 0 && (
+                              <span
+                                className="text-[9px] font-mono font-bold text-cyan-300 bg-black/50 border border-cyan-500/25 px-1.5 py-0.5 rounded"
+                                title="Buffered from internet"
+                              >
+                                {Math.round(bufferedPercent)}%
+                              </span>
+                            )}
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -6846,6 +6888,10 @@ export default function App() {
                           </div>
                         </div>
                         <div className="relative h-1.5 group/slider">
+                          <div
+                            className="absolute inset-y-0 left-0 bg-white/40 rounded-full pointer-events-none transition-all duration-300"
+                            style={{ width: `${bufferedPercent}%` }}
+                          />
                           <input 
                             type="range"
                             min={0}
@@ -6856,7 +6902,7 @@ export default function App() {
                             className="absolute inset-0 w-full h-full bg-white/20 rounded-full appearance-none cursor-pointer accent-cyan-500 z-10"
                           />
                           <div 
-                            className="absolute inset-y-0 left-0 bg-cyan-500 rounded-full pointer-events-none" 
+                            className="absolute inset-y-0 left-0 bg-cyan-500 rounded-full pointer-events-none z-[5]" 
                             style={{ width: `${(smoothTime / (actualDuration || 1)) * 100}%` }}
                           />
                         </div>
