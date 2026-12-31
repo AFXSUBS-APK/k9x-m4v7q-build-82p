@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -65,6 +67,17 @@ public class MainActivity extends BridgeActivity {
 
         if (getBridge() != null && getBridge().getWebView() != null) {
             View webView = getBridge().getWebView();
+            // Clear stale WebView asset cache when APK versionCode changes (preserves localStorage/IndexedDB)
+            try {
+                PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+                long currentVer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? pInfo.getLongVersionCode() : pInfo.versionCode;
+                SharedPreferences prefs = getSharedPreferences("afx_apk_meta", MODE_PRIVATE);
+                long lastVer = prefs.getLong("last_version_code", -1L);
+                if (lastVer != currentVer) {
+                    getBridge().getWebView().clearCache(true);
+                    prefs.edit().putLong("last_version_code", currentVer).apply();
+                }
+            } catch (Exception ignored) {}
             ViewCompat.setOnApplyWindowInsetsListener(webView, (v, windowInsets) -> {
                 ViewGroup.LayoutParams rawParams = v.getLayoutParams();
                 if (rawParams instanceof ViewGroup.MarginLayoutParams) {
