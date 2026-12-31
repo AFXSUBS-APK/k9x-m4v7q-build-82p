@@ -208,22 +208,22 @@ export function FontManager({
 
       {/* Collapsible Hardsub Compatibility Tip */}
       {showHardsubTip && (
-        <div className="relative overflow-hidden bg-[#10141d] border border-white/[0.08] rounded-2xl p-3.5 pl-4 text-left select-none flex items-start gap-3">
-          <div className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-cyan-400" />
-          <div className="w-8 h-8 rounded-full bg-[#171d29] border border-white/[0.08] flex items-center justify-center shrink-0 mt-0.5">
-            <Info className="w-4 h-4 text-white" />
+        <div className="relative overflow-hidden bg-[#10141d] border border-white/[0.08] rounded-2xl p-4 pl-5 text-left select-none flex items-start gap-3.5">
+          <div className="absolute left-0 top-2.5 bottom-2.5 w-[3.5px] rounded-r-full bg-cyan-400" />
+          <div className="w-9 h-9 rounded-full bg-[#171d29] border border-white/[0.08] flex items-center justify-center shrink-0 mt-0.5">
+            <Info className="w-[18px] h-[18px] text-cyan-300" />
           </div>
           <div className="min-w-0">
-            <h4 className="text-xs font-bold text-cyan-300 mb-1">
+            <h4 className="text-sm font-bold text-cyan-300 mb-1.5">
               Font Usage & Export Note
             </h4>
-            <p className="text-[11.5px] text-zinc-300 leading-relaxed">
+            <p className="text-[13px] text-zinc-200 leading-relaxed">
               Uploaded fonts render live in the subtitle preview. For final hardsub export, keep the same{' '}
-              <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
+              <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-2 py-0.5 rounded-md font-semibold text-xs">
                 .TTF / .OTF
               </span>{' '}
               file available with a matching{' '}
-              <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
+              <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-2 py-0.5 rounded-md font-semibold text-xs">
                 Internal Family Name
               </span>
               .
