@@ -9398,6 +9398,15 @@ export default function App() {
                       <GitMerge className="w-3.5 h-3.5" />
                       Merge Next
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsAnimationModalOpen(true)}
+                      className="px-2.5 py-1.5 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-300 rounded text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                      title="Apply Anime Text Animation"
+                    >
+                      <Zap className="w-3.5 h-3.5" />
+                      Animation
+                    </button>
 
                 </div>
 
@@ -9481,26 +9490,17 @@ export default function App() {
                         })()}
 
                         {/* TEXT INPUT */}
-                        <div className="flex items-center justify-between mt-1 gap-2">
+                        <div className="flex items-center justify-between mt-1">
                           <label className="text-[7px] sm:text-[10px] font-bold uppercase tracking-widest opacity-40">Dialogue Text</label>
-                          <div className="flex items-center gap-2.5">
-                            <button
-                              type="button"
-                              onClick={() => setIsAnimationModalOpen(true)}
-                              className="px-2 py-0.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-[8px] sm:text-[10px] font-bold uppercase tracking-wider text-cyan-300 transition-colors flex items-center gap-1 cursor-pointer"
-                            >
-                              <Zap className="w-2.5 h-2.5" /> Animation
-                            </button>
-                            <button 
-                              onClick={() => {
-                                const cleanText = currentTextPart.replace(/\{.*?\}/g, '');
-                                updateSubtitle(editingIndex, { text: currentTags + cleanText });
-                              }}
-                              className="text-[7px] sm:text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300 transition-colors flex items-center gap-1"
-                            >
-                              <RotateCcw className="w-2 h-2 sm:w-2.5 sm:h-2.5" /> Clear Inline
-                            </button>
-                          </div>
+                          <button 
+                            onClick={() => {
+                              const cleanText = currentTextPart.replace(/\{.*?\}/g, '');
+                              updateSubtitle(editingIndex, { text: currentTags + cleanText });
+                            }}
+                            className="text-[7px] sm:text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300 transition-colors flex items-center gap-1"
+                          >
+                            <RotateCcw className="w-2 h-2 sm:w-2.5 sm:h-2.5" /> Clear Inline
+                          </button>
                         </div>
                         <textarea 
                           value={currentTextPart}
