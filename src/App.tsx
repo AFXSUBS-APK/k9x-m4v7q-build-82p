@@ -112,7 +112,7 @@ const NativeFullscreen = registerPlugin<{
   saveFile: (options: { fileName: string; content: string }) => Promise<{ saved?: boolean; cancelled?: boolean; uri?: string }>;
   scanVideos: () => Promise<{ permissionDenied?: boolean; videos?: any[] }>;
   getPendingSharedVideo: () => Promise<{ hasVideo?: boolean; name?: string; path?: string; contentUri?: string }>;
-  startUrlVideoCache: (options: { url: string; fileName: string; cacheId: string }) => Promise<{ cacheId?: string; status?: string; percent?: number; downloadedBytes?: number; totalBytes?: number; path?: string }>;
+  startUrlVideoCache: (options: { url: string; fileName: string; cacheId: string }) => Promise<{ cacheId?: string; status?: string; percent?: number; downloadedBytes?: number; totalBytes?: number; path?: string; proxyUrl?: string }>;
   saveCachedVideoToDownloads: (options: { path: string; fileName: string }) => Promise<{ saved?: boolean; uri?: string; path?: string }>;
   deleteCachedUrlVideo: (options: { path: string }) => Promise<void>;
   addListener: (eventName: 'urlVideoProgress', listenerFunc: (data: { cacheId?: string; status?: string; percent?: number; downloadedBytes?: number; totalBytes?: number; path?: string; error?: string }) => void) => Promise<{ remove: () => void }>;
@@ -1731,18 +1731,37 @@ export default function App() {
           }
           localStorage.removeItem('afx_url_video_cache_v1');
         } else if (saved?.url && !videoUrl) {
-          const playable = saved.status === 'completed' && saved.localPath && Capacitor.isNativePlatform()
-            ? Capacitor.convertFileSrc(saved.localPath)
-            : saved.url;
-          setVideoUrl(playable);
           setVideoFileName(saved.fileName || 'cached_video.mp4');
           setBufferedPercent(saved.percent || 0);
-          if (Capacitor.isNativePlatform() && saved.status !== 'completed') {
+          if (saved.status === 'completed' && saved.localPath && Capacitor.isNativePlatform()) {
+            setVideoUrl(Capacitor.convertFileSrc(saved.localPath));
+          } else if (Capacitor.isNativePlatform()) {
+            setVideoUrl(saved.url);
             NativeFullscreen.startUrlVideoCache({
               url: saved.url,
               fileName: saved.fileName || 'cached_video.mp4',
               cacheId: saved.cacheId
+            }).then((res) => {
+              if (res?.proxyUrl) {
+                setVideoUrl(res.proxyUrl);
+              }
+              if (res?.path) {
+                setUrlCacheMeta((prev) => {
+                  const next = prev ? {
+                    ...prev,
+                    localPath: res.path,
+                    percent: typeof res.percent === 'number' ? res.percent : prev.percent,
+                    status: (res.status === 'completed' ? 'completed' : prev.status) as 'downloading' | 'completed' | 'error'
+                  } : prev;
+                  if (next) {
+                    try { localStorage.setItem('afx_url_video_cache_v1', JSON.stringify(next)); } catch {}
+                  }
+                  return next;
+                });
+              }
             }).catch(() => {});
+          } else {
+            setVideoUrl(saved.url);
           }
         }
       } catch {}
@@ -1873,7 +1892,6 @@ export default function App() {
       const cacheId = `url_${Date.now()}`;
       const expiresAt = Date.now() + 6 * 60 * 60 * 1000;
 
-      setVideoUrl(finalUrl);
       setVideoFile(null);
       setVideoFileName(derivedName);
       setFfmpegWavePeaks(null);
@@ -1882,22 +1900,36 @@ export default function App() {
       setVideoUrlInput('');
       setCurrentView('editor');
 
+      let initialPlayable = finalUrl;
+      let initialPath: string | undefined;
+      let initialPercent = 0;
+      let initialStatus: 'downloading' | 'completed' = 'downloading';
+
+      if (Capacitor.isNativePlatform()) {
+        try {
+          const res = await NativeFullscreen.startUrlVideoCache({
+            url: finalUrl,
+            fileName: derivedName,
+            cacheId
+          });
+          if (res?.proxyUrl) initialPlayable = res.proxyUrl;
+          if (res?.path) initialPath = res.path;
+          if (typeof res?.percent === 'number') initialPercent = res.percent;
+          if (res?.status === 'completed') initialStatus = 'completed';
+        } catch {}
+      }
+
+      setVideoUrl(initialPlayable);
+      setBufferedPercent(initialPercent);
       persistUrlCacheMeta({
         cacheId,
         url: finalUrl,
         fileName: derivedName,
-        percent: 0,
-        status: 'downloading',
+        percent: initialPercent,
+        status: initialStatus,
+        localPath: initialPath,
         expiresAt
       });
-
-      if (Capacitor.isNativePlatform()) {
-        NativeFullscreen.startUrlVideoCache({
-          url: finalUrl,
-          fileName: derivedName,
-          cacheId
-        }).catch(() => {});
-      }
 
       appToast(`Video URL loaded: ${derivedName}`, 'success');
     } finally {

@@ -34,6 +34,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -41,6 +44,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -419,6 +423,144 @@ public class NativeFullscreenPlugin extends Plugin {
 
     private static final AtomicBoolean activeUrlDownloadCancelled = new AtomicBoolean(false);
     private static volatile String activeUrlCacheId = null;
+    private static volatile int localServerPort = -1;
+    private static final ConcurrentHashMap<String, LocalCacheSession> cacheSessions = new ConcurrentHashMap<>();
+
+    private static class LocalCacheSession {
+        final String cacheId;
+        final String urlStr;
+        final File outFile;
+        final long totalBytes;
+        final long chunkSize;
+        final int totalChunks;
+        final Set<Integer> completedChunks;
+        final String mimeType;
+        final AtomicLong downloadedAtomic;
+        final File metaFile;
+        final Object metaLock = new Object();
+
+        LocalCacheSession(String cacheId, String urlStr, File outFile, File metaFile, long totalBytes, long chunkSize, int totalChunks, Set<Integer> completedChunks, String mimeType, AtomicLong downloadedAtomic) {
+            this.cacheId = cacheId;
+            this.urlStr = urlStr;
+            this.outFile = outFile;
+            this.metaFile = metaFile;
+            this.totalBytes = totalBytes;
+            this.chunkSize = chunkSize;
+            this.totalChunks = totalChunks;
+            this.completedChunks = completedChunks;
+            this.mimeType = mimeType;
+            this.downloadedAtomic = downloadedAtomic;
+        }
+    }
+
+    private static synchronized int ensureLocalCacheServer() throws Exception {
+        if (localServerPort > 0) return localServerPort;
+        ServerSocket server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        localServerPort = server.getLocalPort();
+        ExecutorService clientPool = Executors.newCachedThreadPool();
+        Thread acceptThread = new Thread(() -> {
+            while (!server.isClosed()) {
+                try {
+                    Socket sock = server.accept();
+                    clientPool.execute(() -> handleLocalProxyClient(sock));
+                } catch (Exception ignored) {}
+            }
+        }, "afx-local-cache-http");
+        acceptThread.setDaemon(true);
+        acceptThread.start();
+        return localServerPort;
+    }
+
+    private static void handleLocalProxyClient(Socket sock) {
+        try (Socket s = sock;
+             InputStream rawIn = s.getInputStream();
+             OutputStream out = s.getOutputStream()) {
+            BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(rawIn, StandardCharsets.US_ASCII));
+            String reqLine = reader.readLine();
+            if (reqLine == null || reqLine.isEmpty()) return;
+            String[] parts = reqLine.split(" ");
+            if (parts.length < 2) return;
+            String reqPath = parts[1];
+            String rangeHeader = null;
+            String h;
+            while ((h = reader.readLine()) != null && !h.isEmpty()) {
+                if (h.toLowerCase().startsWith("range:")) {
+                    rangeHeader = h.substring(6).trim();
+                }
+            }
+
+            if (!reqPath.startsWith("/video/")) {
+                out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+                return;
+            }
+            String cacheId = reqPath.substring("/video/".length()).split("\\?")[0];
+            LocalCacheSession session = cacheSessions.get(cacheId);
+            if (session == null || !session.outFile.exists() || session.totalBytes <= 0) {
+                out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+                return;
+            }
+
+            long total = session.totalBytes;
+            long start = 0;
+            long end = total - 1;
+            boolean hasRange = false;
+            if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+                hasRange = true;
+                String spec = rangeHeader.substring(6).split(",")[0].trim();
+                String[] bounds = spec.split("-", -1);
+                if (!bounds[0].isEmpty()) start = Long.parseLong(bounds[0]);
+                if (bounds.length > 1 && !bounds[1].isEmpty()) end = Long.parseLong(bounds[1]);
+                if (start < 0) start = 0;
+                if (end >= total) end = total - 1;
+                if (start > end) {
+                    out.write(("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */" + total + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                    return;
+                }
+            }
+
+            long contentLen = end - start + 1;
+            StringBuilder headers = new StringBuilder();
+            headers.append(hasRange ? "HTTP/1.1 206 Partial Content\r\n" : "HTTP/1.1 200 OK\r\n");
+            headers.append("Content-Type: ").append(session.mimeType).append("\r\n");
+            headers.append("Accept-Ranges: bytes\r\n");
+            headers.append("Access-Control-Allow-Origin: *\r\n");
+            if (hasRange) {
+                headers.append("Content-Range: bytes ").append(start).append("-").append(end).append("/").append(total).append("\r\n");
+            }
+            headers.append("Content-Length: ").append(contentLen).append("\r\n");
+            headers.append("Connection: close\r\n\r\n");
+            out.write(headers.toString().getBytes(StandardCharsets.US_ASCII));
+
+            try (RandomAccessFile raf = new RandomAccessFile(session.outFile, "r")) {
+                byte[] buf = new byte[64 * 1024];
+                long pos = start;
+                long remaining = contentLen;
+                while (remaining > 0) {
+                    int neededChunk = (int) (pos / session.chunkSize);
+                    // Wait for neededChunk to finish downloading (up to 20s)
+                    int waited = 0;
+                    while (!session.completedChunks.contains(neededChunk) && waited < 400) {
+                        if (activeUrlDownloadCancelled.get() && !session.completedChunks.contains(neededChunk)) {
+                            break;
+                        }
+                        Thread.sleep(50);
+                        waited++;
+                    }
+                    if (!session.completedChunks.contains(neededChunk)) break;
+
+                    long chunkEnd = Math.min(total - 1, (neededChunk + 1) * session.chunkSize - 1);
+                    long toRead = Math.min(remaining, Math.min(buf.length, chunkEnd - pos + 1));
+                    raf.seek(pos);
+                    int n = raf.read(buf, 0, (int) toRead);
+                    if (n <= 0) break;
+                    out.write(buf, 0, n);
+                    pos += n;
+                    remaining -= n;
+                }
+                out.flush();
+            }
+        } catch (Exception ignored) {}
+    }
 
     @PluginMethod
     public void getPendingSharedVideo(PluginCall call) {
@@ -482,7 +624,18 @@ public class NativeFullscreenPlugin extends Plugin {
                 headConn.disconnect();
 
                 // Check if already 100% downloaded
+                int port = ensureLocalCacheServer();
+                String proxyUrl = "http://127.0.0.1:" + port + "/video/" + cacheId;
+                String mimeType = safeName.toLowerCase().endsWith(".mkv") ? "video/x-matroska" : "video/mp4";
+
                 if (totalBytes > 0 && outFile.exists() && outFile.length() == totalBytes && !metaFile.exists()) {
+                    final long chunkSize = 2L * 1024L * 1024L;
+                    final int totalChunks = (int) ((totalBytes + chunkSize - 1) / chunkSize);
+                    Set<Integer> allChunks = Collections.synchronizedSet(new HashSet<>());
+                    for (int i = 0; i < totalChunks; i++) allChunks.add(i);
+                    cacheSessions.put(cacheId, new LocalCacheSession(
+                        cacheId, urlStr, outFile, metaFile, totalBytes, chunkSize, totalChunks, allChunks, mimeType, new AtomicLong(totalBytes)
+                    ));
                     JSObject done = new JSObject();
                     done.put("cacheId", cacheId);
                     done.put("status", "completed");
@@ -490,6 +643,7 @@ public class NativeFullscreenPlugin extends Plugin {
                     done.put("downloadedBytes", totalBytes);
                     done.put("totalBytes", totalBytes);
                     done.put("path", outFile.getAbsolutePath());
+                    done.put("proxyUrl", proxyUrl);
                     notifyListeners("urlVideoProgress", done);
                     call.resolve(done);
                     return;
@@ -522,7 +676,12 @@ public class NativeFullscreenPlugin extends Plugin {
                         downloadedAtomic.addAndGet(e - s + 1);
                     }
 
-                    // Return initial call immediately and stream progress via notifyListeners
+                    LocalCacheSession session = new LocalCacheSession(
+                        cacheId, urlStr, outFile, metaFile, totalBytes, chunkSize, totalChunks, completedChunks, mimeType, downloadedAtomic
+                    );
+                    cacheSessions.put(cacheId, session);
+
+                    // Return initial call immediately with proxyUrl and stream progress via notifyListeners
                     JSObject started = new JSObject();
                     started.put("cacheId", cacheId);
                     started.put("status", "downloading");
@@ -530,6 +689,7 @@ public class NativeFullscreenPlugin extends Plugin {
                     started.put("downloadedBytes", downloadedAtomic.get());
                     started.put("totalBytes", totalBytes);
                     started.put("path", outFile.getAbsolutePath());
+                    started.put("proxyUrl", proxyUrl);
                     call.resolve(started);
 
                     List<Integer> pendingChunks = new ArrayList<>();
