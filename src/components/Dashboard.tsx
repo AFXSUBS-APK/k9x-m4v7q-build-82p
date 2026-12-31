@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Archive, Search, Languages, Upload, Plus, FileText, Download, Trash2, CheckCircle2, Clock, Edit2, Cloud, RefreshCw, UserCheck, Send } from 'lucide-react';
+import { ArrowLeft, Archive, Search, Languages, Upload, Plus, FileText, Download, Trash2, CheckCircle2, Clock, Edit2, Cloud, RefreshCw, UserCheck, Send, Video } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Project } from '../lib/subtitleUtils';
 
@@ -19,6 +19,7 @@ interface DashboardProps {
   onCloudSync?: () => void;
   isSyncing?: boolean;
   cloudSyncMessage?: string | null;
+  linkedVideosMap?: Record<string, { videoName: string }>;
 }
 
 export function Dashboard({ 
@@ -36,7 +37,8 @@ export function Dashboard({
   activeUsername,
   onCloudSync,
   isSyncing = false,
-  cloudSyncMessage
+  cloudSyncMessage,
+  linkedVideosMap = {}
 }: DashboardProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [projectToDelete, setProjectToDelete] = useState<string | null>(null);
@@ -302,6 +304,12 @@ export function Dashboard({
                         {isDone ? 'Ready' : 'In progress'}
                       </span>
                     </div>
+                    {linkedVideosMap[project.id]?.videoName && (
+                      <div className="flex items-center gap-1 text-[10.5px] text-emerald-400/90 mt-1 truncate select-none">
+                        <Video className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{linkedVideosMap[project.id].videoName}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
