@@ -1689,6 +1689,64 @@ export default function App() {
   const [isVideoUrlModalOpen, setIsVideoUrlModalOpen] = useState(false);
   const [isAnimationModalOpen, setIsAnimationModalOpen] = useState(false);
   const [customAnimColor, setCustomAnimColor] = useState<string>('');
+  const [selectedAnimPresetId, setSelectedAnimPresetId] = useState<string>(ANIME_ANIMATION_PRESETS[0]?.id || '');
+
+  // Drive live JASSUB main-screen preview when Animation bottom sheet is open
+  useEffect(() => {
+    if (!isAnimationModalOpen) {
+      return;
+    }
+    const preset = ANIME_ANIMATION_PRESETS.find((p) => p.id === selectedAnimPresetId) || ANIME_ANIMATION_PRESETS[0];
+    if (!preset) return;
+
+    const targetIdx =
+      editingIndex !== null && subtitles[editingIndex]
+        ? editingIndex
+        : (() => {
+            const activeIdx = subtitles.findIndex((s) => smoothTime >= s.start && smoothTime <= s.end);
+            return activeIdx !== -1 ? activeIdx : 0;
+          })();
+    const targetSub = subtitles[targetIdx];
+    const baseSub: Subtitle = targetSub
+      ? { ...targetSub }
+      : {
+          id: 'anim-preview',
+          index: 1,
+          start: 0,
+          end: 3,
+          text: 'Sample Anime Text',
+          style: assStylesList[0]?.name || 'Default',
+          layer: 0,
+          marginL: 0,
+          marginR: 0,
+          marginV: 0,
+          effect: ''
+        };
+
+    const customAss = customAnimColor ? hexToAssBgr(customAnimColor) : undefined;
+    const animatedText = preset.applyToText(baseSub.text, customAss);
+    const previewSub: Subtitle = {
+      ...baseSub,
+      start: 0,
+      end: 3.5,
+      text: animatedText
+    };
+
+    let rafId = 0;
+    const loopStart = performance.now();
+    const loopDurationMs = 2600;
+    const tick = (now: number) => {
+      const elapsedSec = ((now - loopStart) % loopDurationMs) / 1000;
+      setFxLivePreview({ sub: previewSub, time: elapsedSec });
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      setFxLivePreview(null);
+    };
+  }, [isAnimationModalOpen, selectedAnimPresetId, customAnimColor, editingIndex, subtitles]);
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [isResolvingVideoUrl, setIsResolvingVideoUrl] = useState(false);
   const [bufferedPercent, setBufferedPercent] = useState(0);
@@ -9568,19 +9626,22 @@ export default function App() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[120] bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setIsAnimationModalOpen(false)}
+          className="fixed inset-0 z-[120] bg-transparent flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none"
         >
+          <div
+            className="fixed inset-0 pointer-events-auto"
+            onClick={() => setIsAnimationModalOpen(false)}
+          />
           <motion.div
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 40, opacity: 0 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-[#0a0e17] border-t sm:border border-white/[0.1] rounded-t-[26px] sm:rounded-2xl px-4 pt-2.5 pb-5 sm:p-5 flex flex-col gap-3.5 shadow-[0_-12px_45px_rgba(0,0,0,0.75)] max-h-[80dvh] overflow-y-auto"
+            className="relative z-10 pointer-events-auto w-full max-w-md bg-[#0a0e17]/95 backdrop-blur-md border-t sm:border border-white/[0.12] rounded-t-[26px] sm:rounded-2xl px-4 pt-2.5 pb-4 sm:p-5 flex flex-col gap-3 shadow-[0_-12px_45px_rgba(0,0,0,0.85)] max-h-[54dvh] sm:max-h-[75dvh]"
           >
             {/* Mobile Drag Handle */}
-            <div className="w-10 h-1 rounded-full bg-white/15 mx-auto sm:hidden" />
+            <div className="w-10 h-1 rounded-full bg-white/15 mx-auto sm:hidden shrink-0" />
 
             {(() => {
               const targetIdx =
@@ -9591,17 +9652,18 @@ export default function App() {
                       return activeIdx !== -1 ? activeIdx : 0;
                     })();
               const targetSub = subtitles[targetIdx];
-              const targetPlain = targetSub ? (stripASSTags(targetSub.text) || 'Sample Subtitle') : 'Sample Subtitle';
+              const selectedPreset =
+                ANIME_ANIMATION_PRESETS.find((p) => p.id === selectedAnimPresetId) || ANIME_ANIMATION_PRESETS[0];
 
-              const applyPresetToLine = (preset: AnimeAnimationPreset) => {
-                if (!targetSub) {
+              const applySelectedPreset = () => {
+                if (!targetSub || !selectedPreset) {
                   appToast('No subtitle line available to animate.', 'error');
                   return;
                 }
                 const customAss = customAnimColor ? hexToAssBgr(customAnimColor) : undefined;
-                const nextText = preset.applyToText(targetSub.text, customAss);
+                const nextText = selectedPreset.applyToText(targetSub.text, customAss);
                 updateSubtitle(targetIdx, { text: nextText }, true);
-                appToast(`Applied "${preset.name}" to Line #${targetIdx + 1}!`, 'success');
+                appToast(`Applied "${selectedPreset.name}" to Line #${targetIdx + 1}!`, 'success');
                 setIsAnimationModalOpen(false);
               };
 
@@ -9615,7 +9677,7 @@ export default function App() {
               return (
                 <>
                   {/* Clean App Header */}
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 shrink-0">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-8 h-8 rounded-xl bg-cyan-500/12 border border-cyan-500/25 flex items-center justify-center shrink-0">
                         <Zap className="w-4 h-4 text-cyan-300" />
@@ -9630,7 +9692,7 @@ export default function App() {
                           )}
                         </div>
                         <p className="text-[10.5px] text-zinc-400 truncate">
-                          Tap any preset to animate your subtitle
+                          Tap preset to preview on main video · Apply when ready
                         </p>
                       </div>
                     </div>
@@ -9655,30 +9717,8 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Live Animated Preview Cinema Strip */}
-                  <div className="relative overflow-hidden bg-[#060910] border border-white/[0.07] rounded-2xl px-4 py-4 flex flex-col items-center justify-center text-center min-h-[76px]">
-                    <div
-                      className="absolute inset-0 pointer-events-none"
-                      style={{
-                        background: `radial-gradient(ellipse at center, ${customAnimColor || '#B8006A'}24 0%, transparent 70%)`
-                      }}
-                    />
-                    <motion.span
-                      key={`${targetPlain}-${customAnimColor}`}
-                      animate={{
-                        opacity: [0.35, 1, 1, 0.35],
-                        scale: [0.98, 1.08, 1.08, 0.98],
-                      }}
-                      transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                      style={{ color: customAnimColor || '#f5f5f5' }}
-                      className="relative z-10 text-sm sm:text-base font-bold tracking-wide drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] line-clamp-2"
-                    >
-                      {targetPlain}
-                    </motion.span>
-                  </div>
-
                   {/* Custom Color Picker Row */}
-                  <div className="flex items-center justify-between gap-2 bg-[#090d15] border border-white/[0.08] rounded-2xl px-3 py-2">
+                  <div className="flex items-center justify-between gap-2 bg-[#090d15] border border-white/[0.08] rounded-2xl px-3 py-2 shrink-0">
                     <span className="text-[11px] font-bold text-zinc-300 shrink-0">Color</span>
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                       <button
@@ -9719,51 +9759,77 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Sleek Preset Pills / Cards */}
-                  <div className="flex flex-col gap-2">
-                    {ANIME_ANIMATION_PRESETS.map((preset) => (
-                      <div
-                        key={preset.id}
-                        onClick={() => targetSub && applyPresetToLine(preset)}
-                        className="group bg-[#0e131f] hover:bg-[#12192a] border border-white/[0.08] hover:border-cyan-400/40 rounded-2xl p-3 flex items-center justify-between gap-3 transition-all cursor-pointer active:scale-[0.99]"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className="w-9 h-9 rounded-xl border border-white/10 flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: `${preset.accentColor}26` }}
-                          >
-                            <Sparkles className="w-4 h-4 text-white" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-xs sm:text-sm font-bold text-white truncate">
-                                {preset.name}
-                              </span>
-                              {preset.animeTag && (
-                                <span className="text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.06] text-zinc-300">
-                                  {preset.animeTag}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-[10.5px] text-zinc-400 truncate mt-0.5">
-                              {preset.description}
-                            </p>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={!targetSub}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            applyPresetToLine(preset);
-                          }}
-                          className="h-8 px-3.5 rounded-full bg-cyan-400 hover:bg-cyan-300 disabled:opacity-40 text-[#070a10] text-[11px] font-bold shrink-0 cursor-pointer active:scale-95 transition-all shadow-[0_0_14px_rgba(34,211,238,0.3)]"
+                  {/* Scrollable Preset Cards (Tap = Preview on Main Screen) */}
+                  <div className="flex flex-col gap-2 overflow-y-auto custom-scrollbar pr-0.5 flex-1 min-h-0">
+                    {ANIME_ANIMATION_PRESETS.map((preset) => {
+                      const isSelected = selectedPreset?.id === preset.id;
+                      return (
+                        <div
+                          key={preset.id}
+                          onClick={() => setSelectedAnimPresetId(preset.id)}
+                          className={cn(
+                            "rounded-2xl p-3 flex items-center justify-between gap-3 transition-all cursor-pointer active:scale-[0.99] border",
+                            isSelected
+                              ? "bg-[#11192a] border-cyan-400/60 shadow-[0_0_16px_rgba(34,211,238,0.12)]"
+                              : "bg-[#0e131f] hover:bg-[#12192a] border-white/[0.08]"
+                          )}
                         >
-                          Apply
-                        </button>
-                      </div>
-                    ))}
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className="w-9 h-9 rounded-xl border border-white/10 flex items-center justify-center shrink-0"
+                              style={{ backgroundColor: `${preset.accentColor}26` }}
+                            >
+                              <Sparkles className="w-4 h-4 text-white" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-xs sm:text-sm font-bold text-white truncate">
+                                  {preset.name}
+                                </span>
+                                {preset.animeTag && (
+                                  <span className="text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.06] text-zinc-300">
+                                    {preset.animeTag}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[10.5px] text-zinc-400 truncate mt-0.5">
+                                {preset.description}
+                              </p>
+                            </div>
+                          </div>
+
+                          <span
+                            className={cn(
+                              "px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0",
+                              isSelected
+                                ? "bg-cyan-400/20 text-cyan-300 border border-cyan-400/40"
+                                : "bg-white/[0.05] text-zinc-400"
+                            )}
+                          >
+                            {isSelected ? 'Previewing' : 'Preview'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Sticky Bottom Apply Bar */}
+                  <div className="flex items-center gap-2 pt-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setIsAnimationModalOpen(false)}
+                      className="flex-1 h-10 rounded-full bg-white/[0.06] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold cursor-pointer active:scale-95 transition-all"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!targetSub || !selectedPreset}
+                      onClick={applySelectedPreset}
+                      className="flex-[2] h-10 rounded-full bg-cyan-400 hover:bg-cyan-300 disabled:opacity-40 text-[#070a10] text-xs font-extrabold cursor-pointer active:scale-95 transition-all shadow-[0_0_18px_rgba(34,211,238,0.35)]"
+                    >
+                      Apply {selectedPreset ? `"${selectedPreset.name}"` : ''}
+                    </button>
                   </div>
                 </>
               );
