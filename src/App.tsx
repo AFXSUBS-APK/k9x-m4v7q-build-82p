@@ -4945,78 +4945,45 @@ export default function App() {
               className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-[340px] sm:w-[620px] h-[240px] sm:h-[320px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(99,102,241,0.16)_0%,rgba(56,189,248,0.08)_42%,transparent_72%)] blur-2xl"
             />
 
-            {/* Compact App Brand Strip */}
-            <div className="relative z-10 mb-4 sm:mb-6 flex items-center justify-between w-full max-w-[440px] md:max-w-5xl mx-auto px-1">
-              <div className="flex items-center gap-2 select-none">
-                <span className="home-hero-afx-live text-[24px] sm:text-[32px] font-extrabold tracking-[-0.025em] leading-none">
-                  AFX
-                </span>
-                <HeroPulseLogo />
-                <span className="home-hero-subs-live text-[24px] sm:text-[32px] font-extrabold tracking-[-0.025em] leading-none">
-                  SUBS
-                </span>
-              </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-cyan-500/12 border border-cyan-500/25 text-cyan-300">
-                Studio
-              </span>
-            </div>
-
-            {/* Primary App Actions (CapCut-style Compact Hero + 2 Quick Actions) */}
+            {/* Option 1: CapCut Vibe Hero Card + Quick Actions */}
             <div className="relative z-10 w-full max-w-[440px] md:max-w-5xl mx-auto mb-4 space-y-2.5">
-              {/* Primary Card: Open Editor */}
+              {/* Vibrant CapCut-style Hero Card */}
               <button
                 type="button"
                 onClick={() => setCurrentView('editor')}
-                className="w-full relative overflow-hidden bg-gradient-to-r from-[#0e2238] via-[#0d182b] to-[#12152b] hover:from-[#122b47] hover:to-[#161b36] border border-cyan-400/35 rounded-2xl p-4 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer shadow-lg shadow-cyan-950/30"
+                className="w-full relative overflow-hidden bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-600 hover:brightness-110 rounded-[22px] px-5 py-5 text-center text-white transition-all active:scale-[0.99] cursor-pointer shadow-[0_14px_38px_rgba(6,182,212,0.28)]"
               >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-cyan-500 text-slate-950 flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/25">
-                    <Edit2 className="w-5 h-5" strokeWidth={2.3} />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm sm:text-base font-extrabold text-white tracking-tight">
-                      Open Editor
-                    </div>
-                    <div className="text-[11px] text-cyan-200/80 truncate mt-0.5">
-                      {activeProjectId
-                        ? `Continue: ${projects.find((p) => p.id === activeProjectId)?.name || 'Current Project'}`
-                        : 'Typeset, time & animate subtitles'}
-                    </div>
-                  </div>
+                <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-sm mx-auto mb-2.5 flex items-center justify-center shadow-inner">
+                  <Plus className="w-6 h-6 text-white" strokeWidth={2.6} />
                 </div>
-                <div className="w-8 h-8 rounded-full bg-white/[0.08] flex items-center justify-center shrink-0">
-                  <ArrowUpRight className="w-4 h-4 text-cyan-300" />
+                <div className="text-[17px] sm:text-lg font-extrabold tracking-tight">
+                  {activeProjectId ? 'Continue Subtitle Project' : 'New Subtitle Project'}
+                </div>
+                <div className="text-[11px] text-white/85 mt-1 truncate max-w-xs mx-auto">
+                  {activeProjectId
+                    ? `${projects.find((p) => p.id === activeProjectId)?.name || 'Open Editor'} • Tap to resume`
+                    : 'Tap to open Editor, Video Folders or Import .ASS'}
                 </div>
               </button>
 
-              {/* Secondary 2-Column Actions: Load Video & Import Subs */}
+              {/* 2-Column Secondary Actions: Load Video & Import Subs */}
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => { openVideoPicker(); setCurrentView('editor'); }}
-                  className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] hover:border-emerald-500/40 rounded-2xl p-3.5 flex items-center gap-3 text-left transition-all active:scale-[0.98] cursor-pointer"
+                  className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] hover:border-emerald-500/40 rounded-2xl py-3 px-3 flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 flex items-center justify-center shrink-0">
-                    <Video className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-white truncate">Load Video</div>
-                    <div className="text-[10px] text-zinc-400 truncate">Video Folders</div>
-                  </div>
+                  <Video className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span className="text-xs font-bold text-emerald-300 truncate">Load Video</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => { fileInputRef.current?.click(); setCurrentView('editor'); }}
-                  className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] hover:border-purple-500/40 rounded-2xl p-3.5 flex items-center gap-3 text-left transition-all active:scale-[0.98] cursor-pointer"
+                  className="bg-[#0b0f17] hover:bg-[#101725] border border-white/[0.08] hover:border-purple-500/40 rounded-2xl py-3 px-3 flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/25 text-purple-400 flex items-center justify-center shrink-0">
-                    <Upload className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-white truncate">Import Subs</div>
-                    <div className="text-[10px] text-zinc-400 truncate">.ASS / .SRT / .VTT</div>
-                  </div>
+                  <Upload className="w-4 h-4 text-purple-400 shrink-0" />
+                  <span className="text-xs font-bold text-purple-300 truncate">Import Subs</span>
                 </button>
               </div>
             </div>
