@@ -228,11 +228,12 @@ export function FontManager({
                 <strong className="text-cyan-300">U</strong>, and <strong className="text-cyan-300">S</strong> styles live.
               </li>
               <li>
-                <strong className="text-white">2. Exact Style Matching:</strong> Make sure the font name in your{' '}
+                <strong className="text-white">2. Internal Family Name:</strong> Subtitle renderers read a font&apos;s{' '}
                 <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
-                  .ASS Styles
-                </span>{' '}
-                or <code className="text-cyan-300 font-mono text-[11.5px]">\fn</code> tag matches the exact font name shown in this list.
+                  Internal Family Name
+                </span>
+                , not its filename. Make sure your <code className="text-cyan-300 font-mono text-[11.5px]">.ASS</code> style or{' '}
+                <code className="text-cyan-300 font-mono text-[11.5px]">\fn</code> tag matches that exact name.
               </li>
               <li>
                 <strong className="text-white">3. Hardsub Export:</strong> Keep the same{' '}
