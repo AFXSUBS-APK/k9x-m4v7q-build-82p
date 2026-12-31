@@ -59,7 +59,6 @@ export function FontManager({
   const [newTagInput, setNewTagInput] = useState('');
   const [activeTagFont, setActiveTagFont] = useState<string | null>(null);
   const [selectedFontState, setSelectedFontState] = useState<string | null>(null);
-  const [mobileTab, setMobileTab] = useState<'fonts' | 'showcase'>('fonts');
   const [showHardsubTip, setShowHardsubTip] = useState(false);
   const selectedFont = selectedFontState || globalFontOverride || customFonts[0] || 'Inter';
 
@@ -201,38 +200,10 @@ export function FontManager({
         </div>
       )}
 
-      {/* Mobile Segmented Tab Bar */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#0b0f17] border border-white/[0.08] rounded-xl md:hidden">
-        <button
-          type="button"
-          onClick={() => setMobileTab('fonts')}
-          className={cn(
-            "py-2 rounded-lg text-xs font-bold transition-all cursor-pointer",
-            mobileTab === 'fonts'
-              ? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/35"
-              : "text-zinc-400 hover:text-white border border-transparent"
-          )}
-        >
-          My Fonts ({filteredFonts.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobileTab('showcase')}
-          className={cn(
-            "py-2 rounded-lg text-xs font-bold transition-all cursor-pointer",
-            mobileTab === 'showcase'
-              ? "bg-violet-500/15 text-violet-300 border border-violet-500/35"
-              : "text-zinc-400 hover:text-white border border-transparent"
-          )}
-        >
-          Live Showcase
-        </button>
-      </div>
-
-      {/* Grid Layout: Playgrounds & Font List */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-        {/* Playgrounds Configuration Column */}
-        <div className={cn("md:col-span-5 flex-col gap-3", mobileTab === 'showcase' ? "flex" : "hidden md:flex")}>
+      {/* Unified Layout: Live Showcase + My Fonts Together */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+        {/* Live Showcase & Controls Column */}
+        <div className="md:col-span-5 flex flex-col gap-3">
           
           {/* Clean Apple/Google Fonts Style Specimen Card */}
           <div className="bg-[#0b0f17] border border-white/[0.08] rounded-2xl p-4 flex flex-col gap-3.5 select-none">
@@ -371,7 +342,7 @@ export function FontManager({
         </div>
 
         {/* Available Font List Column */}
-        <div className={cn("md:col-span-7 flex-col gap-3.5", mobileTab === 'fonts' ? "flex" : "hidden md:flex")}>
+        <div className="md:col-span-7 flex flex-col gap-3">
           {/* Clean Search Bar */}
           <div className="relative w-full">
             <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
