@@ -160,6 +160,7 @@ import { TReplaceModal } from './components/TReplaceModal';
 import { FontManager } from './components/FontManager';
 import { OnlineSubtitlesPage } from './components/OnlineSubtitlesPage';
 import { DownloadsPage, UrlDownloadItem } from './components/DownloadsPage';
+import { ANIME_ANIMATION_PRESETS, AnimeAnimationPreset } from './lib/animeAnimations';
 import { WordDictionaryManager } from './components/WordDictionaryManager';
 import { GrammarRulesModal } from './components/GrammarRulesModal';
 import { AnimeToneSelectorModal } from './components/AnimeToneSelectorModal';
@@ -9558,7 +9559,7 @@ export default function App() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-[#0b0f17] border border-white/[0.1] rounded-t-3xl sm:rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 shadow-2xl"
+            className="w-full max-w-md bg-[#0b0f17] border border-white/[0.1] rounded-t-3xl sm:rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 shadow-2xl max-h-[82dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
@@ -9567,7 +9568,7 @@ export default function App() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-white">Animation</h3>
-                  <p className="text-[11px] text-zinc-400">Anime subtitle animation presets</p>
+                  <p className="text-[11px] text-zinc-400">1-tap dynamic ASS text animations</p>
                 </div>
               </div>
               <button
@@ -9579,12 +9580,94 @@ export default function App() {
               </button>
             </div>
 
-            <div className="bg-[#090d15] border border-white/[0.07] rounded-2xl py-8 px-4 text-center">
-              <p className="text-xs font-semibold text-zinc-300 mb-1">Ready for your Anime Presets</p>
-              <p className="text-[11px] text-zinc-500">
-                Tell the assistant which anime &amp; animations you want to add here.
-              </p>
-            </div>
+            {(() => {
+              const targetIdx =
+                editingIndex !== null && subtitles[editingIndex]
+                  ? editingIndex
+                  : (() => {
+                      const activeIdx = subtitles.findIndex(s => smoothTime >= s.start && smoothTime <= s.end);
+                      return activeIdx !== -1 ? activeIdx : 0;
+                    })();
+              const targetSub = subtitles[targetIdx];
+
+              const applyPresetToLine = (preset: AnimeAnimationPreset) => {
+                if (!targetSub) {
+                  appToast('No subtitle line available to animate.', 'error');
+                  return;
+                }
+                const nextText = preset.applyToText(targetSub.text);
+                updateSubtitle(targetIdx, { text: nextText }, true);
+                appToast(`Applied "${preset.name}" to Line #${targetIdx + 1}!`, 'success');
+                setIsAnimationModalOpen(false);
+              };
+
+              const stripAnimFromLine = () => {
+                if (!targetSub) return;
+                const clean = targetSub.text.replace(/\{[^}]*\}/g, '');
+                updateSubtitle(targetIdx, { text: clean }, true);
+                appToast(`Cleared animation tags on Line #${targetIdx + 1}`, 'success');
+              };
+
+              return (
+                <>
+                  {/* Target Line Banner */}
+                  <div className="bg-[#070a10] border border-white/[0.07] rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                        {targetSub ? `Target: Line #${targetIdx + 1}` : 'No Line Selected'}
+                      </span>
+                      <p className="text-xs text-zinc-200 truncate">
+                        {targetSub ? stripASSTags(targetSub.text) : 'Import or add a subtitle line first'}
+                      </p>
+                    </div>
+                    {targetSub && (
+                      <button
+                        type="button"
+                        onClick={stripAnimFromLine}
+                        className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-zinc-300 shrink-0 cursor-pointer"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Presets List */}
+                  <div className="flex flex-col gap-2">
+                    {ANIME_ANIMATION_PRESETS.map((preset) => (
+                      <div
+                        key={preset.id}
+                        className="bg-[#090d15] border border-white/[0.08] hover:border-cyan-500/35 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs sm:text-sm font-bold text-white">
+                              {preset.name}
+                            </span>
+                            {preset.animeTag && (
+                              <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-cyan-500/12 text-cyan-300 border border-cyan-500/20">
+                                {preset.animeTag}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
+                            {preset.description}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={!targetSub}
+                          onClick={() => applyPresetToLine(preset)}
+                          className="h-8 px-3.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 text-[#070a10] text-xs font-bold shrink-0 cursor-pointer active:scale-95 transition-all"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
