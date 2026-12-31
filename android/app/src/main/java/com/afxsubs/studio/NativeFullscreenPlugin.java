@@ -398,4 +398,19 @@ public class NativeFullscreenPlugin extends Plugin {
             }
         });
     }
+
+    @PluginMethod
+    public void getPendingSharedVideo(PluginCall call) {
+        JSObject pending = MainActivity.consumePendingSharedVideo();
+        JSObject ret = new JSObject();
+        if (pending != null) {
+            ret.put("hasVideo", true);
+            ret.put("name", pending.optString("name", "shared_video.mp4"));
+            ret.put("path", pending.optString("path", ""));
+            ret.put("contentUri", pending.optString("contentUri", ""));
+        } else {
+            ret.put("hasVideo", false);
+        }
+        call.resolve(ret);
+    }
 }

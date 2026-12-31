@@ -110,6 +110,7 @@ const NativeFullscreen = registerPlugin<{
   setMediaVolume: (options: { value: number }) => Promise<void>;
   saveFile: (options: { fileName: string; content: string }) => Promise<{ saved?: boolean; cancelled?: boolean; uri?: string }>;
   scanVideos: () => Promise<{ permissionDenied?: boolean; videos?: any[] }>;
+  getPendingSharedVideo: () => Promise<{ hasVideo?: boolean; name?: string; path?: string; contentUri?: string }>;
 }>('NativeFullscreen');
 import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
 import { auth, db, googleProvider, OperationType, handleFirestoreError, withTimeout, isOwnerEmail, normalizeEmail, normalizePlan, isWriteQuotaExceeded, onQuotaStatusChange, resetWriteQuotaStatus, safeFirestoreWrite, isQuotaError, FIRESTORE_UPGRADE_URL } from './lib/firebase';
@@ -1806,6 +1807,49 @@ export default function App() {
     }
     appToast(`Video loaded: ${video.name}`, 'success');
   }, [activeProjectId, saveLinkedVideoForProject]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    const handleSharedPayload = (payload: { name?: string; path?: string; contentUri?: string } | null | undefined) => {
+      if (!payload || (!payload.path && !payload.contentUri)) return;
+      handleSelectDeviceVideo({
+        id: `shared_${Date.now()}`,
+        name: payload.name || 'shared_video.mp4',
+        path: payload.path || '',
+        contentUri: payload.contentUri || '',
+        folderId: 'shared',
+        folderName: 'Shared',
+        size: 0,
+        durationMs: 0,
+        width: 0,
+        height: 0,
+        dateModified: Date.now()
+      });
+    };
+
+    NativeFullscreen.getPendingSharedVideo()
+      .then((res) => {
+        if (res?.hasVideo) {
+          handleSharedPayload(res);
+        }
+      })
+      .catch(() => {});
+
+    const onNativeSharedVideo = (ev: Event) => {
+      const detail = (ev as CustomEvent)?.detail;
+      const parsed = typeof detail === 'string' ? (() => { try { return JSON.parse(detail); } catch { return null; } })() : detail;
+      if (parsed && (parsed.path || parsed.contentUri)) {
+        NativeFullscreen.getPendingSharedVideo().catch(() => {});
+        handleSharedPayload(parsed);
+      }
+    };
+
+    window.addEventListener('nativeSharedVideo', onNativeSharedVideo);
+    return () => {
+      window.removeEventListener('nativeSharedVideo', onNativeSharedVideo);
+    };
+  }, [handleSelectDeviceVideo]);
 
   const [globalPresets, setGlobalPresets] = useState<{ styles: ASSStyle[], lines: Subtitle[] } | null>(null);
 

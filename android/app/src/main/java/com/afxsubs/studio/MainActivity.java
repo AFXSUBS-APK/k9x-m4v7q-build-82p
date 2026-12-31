@@ -5,9 +5,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
+import android.database.Cursor;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -18,6 +22,11 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.JSObject;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends BridgeActivity {
 
@@ -26,6 +35,13 @@ public class MainActivity extends BridgeActivity {
     private boolean isImmersiveFullscreen = false;
     private boolean isPipMode = false;
     private BroadcastReceiver pipControlReceiver;
+    private static JSObject pendingSharedVideo = null;
+
+    public static synchronized JSObject consumePendingSharedVideo() {
+        JSObject out = pendingSharedVideo;
+        pendingSharedVideo = null;
+        return out;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -98,6 +114,116 @@ public class MainActivity extends BridgeActivity {
             registerReceiver(pipControlReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         } else {
             registerReceiver(pipControlReceiver, filter);
+        }
+
+        handleIncomingVideoIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncomingVideoIntent(intent);
+    }
+
+    private void handleIncomingVideoIntent(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        Uri uri = null;
+        if (Intent.ACTION_VIEW.equals(action)) {
+            uri = intent.getData();
+        } else if (Intent.ACTION_SEND.equals(action)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                uri = intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
+            } else {
+                @SuppressWarnings("deprecation")
+                Uri legacyUri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                uri = legacyUri;
+            }
+        }
+        if (uri == null) return;
+
+        final Uri targetUri = uri;
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                String name = resolveDisplayName(targetUri);
+                String path = resolveReadableFilePath(targetUri);
+                if (path == null || path.isEmpty()) {
+                    path = copyUriToCache(targetUri, name);
+                }
+
+                JSObject payload = new JSObject();
+                payload.put("name", name);
+                payload.put("path", path != null ? path : "");
+                payload.put("contentUri", targetUri.toString());
+
+                synchronized (MainActivity.class) {
+                    pendingSharedVideo = payload;
+                }
+
+                runOnUiThread(() -> {
+                    if (getBridge() != null) {
+                        getBridge().triggerWindowJSEvent("nativeSharedVideo", payload.toString());
+                    }
+                });
+            } catch (Exception ignored) {}
+        });
+    }
+
+    private String resolveDisplayName(Uri uri) {
+        String name = null;
+        if ("content".equalsIgnoreCase(uri.getScheme())) {
+            try (Cursor cursor = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                    if (idx >= 0) name = cursor.getString(idx);
+                }
+            } catch (Exception ignored) {}
+        }
+        if (name == null || name.trim().isEmpty()) {
+            String last = uri.getLastPathSegment();
+            name = (last != null && !last.trim().isEmpty()) ? new File(last).getName() : "shared_video.mp4";
+        }
+        return name;
+    }
+
+    private String resolveReadableFilePath(Uri uri) {
+        if ("file".equalsIgnoreCase(uri.getScheme())) {
+            String p = uri.getPath();
+            if (p != null && new File(p).canRead()) return p;
+        }
+        if ("content".equalsIgnoreCase(uri.getScheme())) {
+            try (Cursor cursor = getContentResolver().query(uri, new String[]{MediaStore.MediaColumns.DATA}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    int idx = cursor.getColumnIndex(MediaStore.MediaColumns.DATA);
+                    if (idx >= 0) {
+                        String p = cursor.getString(idx);
+                        if (p != null && new File(p).canRead()) return p;
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        return null;
+    }
+
+    private String copyUriToCache(Uri uri, String fileName) {
+        try {
+            File dir = new File(getCacheDir(), "shared_videos");
+            if (!dir.exists()) dir.mkdirs();
+            String safeName = fileName.replaceAll("[\\\\/:*?\"<>|]", "_");
+            File outFile = new File(dir, System.currentTimeMillis() + "_" + safeName);
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 FileOutputStream out = new FileOutputStream(outFile)) {
+                if (in == null) return null;
+                byte[] buf = new byte[64 * 1024];
+                int len;
+                while ((len = in.read(buf)) != -1) {
+                    out.write(buf, 0, len);
+                }
+            }
+            return outFile.getAbsolutePath();
+        } catch (Exception e) {
+            return null;
         }
     }
 
