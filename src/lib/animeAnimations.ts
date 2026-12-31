@@ -117,5 +117,21 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
       return `${header}${body}`;
     },
   },
+  {
+    id: 'equus-stretch-snap',
+    name: 'Equus Stretch Snap',
+    animeTag: 'Preset #6 · Staggered 90ms',
+    description: '90ms staggered horizontal stretch-in (1% -> 130% -> 100%) settling into sleek silver.',
+    accentColor: '#94A3B8',
+    applyToText: (rawText: string) => {
+      const clean = stripOverrideTagsForAnim(rawText);
+      const header = '{\\fad(200,300)\\1c&HffffFF&}';
+      const body = mapCharactersStaggered(clean, (ch, charIdx) => {
+        const t0 = charIdx * 90;
+        return `{\\alpha&HFF&\\fscx1\\fscy100\\blur0\\1c&HffffFF&\\fax0\\bord1\\t(${t0},${t0 + 160},\\alpha&H00&\\fscx130\\1c&HffffFF&)\\t(${t0 + 160},${t0 + 300},\\fscx100\\1c&Ha8a8A8&)}${ch}`;
+      });
+      return `${header}${body}`;
+    },
+  },
 ];
 
