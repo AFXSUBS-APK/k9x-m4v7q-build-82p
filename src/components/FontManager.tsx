@@ -348,7 +348,7 @@ export function FontManager({
             <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input 
               type="text"
-              placeholder="Search fonts or tags..."
+              placeholder="Search fonts..."
               value={fontSearchQuery}
               onChange={(e) => setFontSearchQuery(e.target.value)}
               className="w-full h-10 bg-[#0b0f17] border border-white/[0.08] focus:border-cyan-500/45 rounded-xl pl-10 pr-4 text-xs sm:text-sm text-white placeholder:text-zinc-500 outline-none"
@@ -426,62 +426,6 @@ export function FontManager({
                     >
                       {fontPreviewText}
                     </span>
-                  </div>
-
-                  {/* Dedicated Tags System */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="group/tag inline-flex items-center gap-1 text-[10px] font-medium text-violet-300 bg-violet-500/10 border border-violet-500/20 px-2 py-0.5 rounded-lg"
-                      >
-                        <span>{tag}</span>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleRemoveTag(font, tag);
-                          }}
-                          className="text-violet-300 opacity-50 group-hover/tag:opacity-100 hover:text-white ml-0.5 inline-flex items-center outline-none shrink-0 cursor-pointer"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-
-                    {/* Tag Editor Popup Trigger */}
-                    {activeTagFont === font ? (
-                      <div className="flex items-center gap-1 bg-[#070a10] rounded-lg px-1.5 py-1 border border-white/[0.12]" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="text"
-                          placeholder="tag name..."
-                          value={newTagInput}
-                          onChange={(e) => setNewTagInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleAddTag(font);
-                            if (e.key === 'Escape') setActiveTagFont(null);
-                          }}
-                          className="bg-transparent text-[10px] text-white border-none outline-none font-medium w-20 px-1"
-                          autoFocus
-                        />
-                        <button
-                          onClick={() => handleAddTag(font)}
-                          className="text-[10px] font-semibold text-cyan-400 px-1.5 hover:text-cyan-300 cursor-pointer"
-                        >
-                          Add
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveTagFont(font);
-                          setNewTagInput('');
-                        }}
-                        className="px-2 py-0.5 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-[10px] font-medium text-slate-400 hover:text-slate-200 transition-colors outline-none cursor-pointer"
-                      >
-                        + Tag
-                      </button>
-                    )}
                   </div>
                 </div>
               );
