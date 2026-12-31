@@ -112,6 +112,10 @@ const NativeFullscreen = registerPlugin<{
   saveFile: (options: { fileName: string; content: string }) => Promise<{ saved?: boolean; cancelled?: boolean; uri?: string }>;
   scanVideos: () => Promise<{ permissionDenied?: boolean; videos?: any[] }>;
   getPendingSharedVideo: () => Promise<{ hasVideo?: boolean; name?: string; path?: string; contentUri?: string }>;
+  startUrlVideoCache: (options: { url: string; fileName: string; cacheId: string }) => Promise<{ cacheId?: string; status?: string; percent?: number; downloadedBytes?: number; totalBytes?: number; path?: string }>;
+  saveCachedVideoToDownloads: (options: { path: string; fileName: string }) => Promise<{ saved?: boolean; uri?: string; path?: string }>;
+  deleteCachedUrlVideo: (options: { path: string }) => Promise<void>;
+  addListener: (eventName: 'urlVideoProgress', listenerFunc: (data: { cacheId?: string; status?: string; percent?: number; downloadedBytes?: number; totalBytes?: number; path?: string; error?: string }) => void) => Promise<{ remove: () => void }>;
 }>('NativeFullscreen');
 import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
 import { auth, db, googleProvider, OperationType, handleFirestoreError, withTimeout, isOwnerEmail, normalizeEmail, normalizePlan, isWriteQuotaExceeded, onQuotaStatusChange, resetWriteQuotaStatus, safeFirestoreWrite, isQuotaError, FIRESTORE_UPGRADE_URL } from './lib/firebase';
@@ -1681,6 +1685,132 @@ export default function App() {
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [isResolvingVideoUrl, setIsResolvingVideoUrl] = useState(false);
   const [bufferedPercent, setBufferedPercent] = useState(0);
+  const [urlCacheMeta, setUrlCacheMeta] = useState<{
+    cacheId: string;
+    url: string;
+    fileName: string;
+    percent: number;
+    status: 'downloading' | 'completed' | 'error';
+    localPath?: string;
+    expiresAt: number;
+  } | null>(() => {
+    try {
+      const raw = localStorage.getItem('afx_url_video_cache_v1');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.expiresAt || Date.now() > parsed.expiresAt) {
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  });
+  const [isSavingUrlVideo, setIsSavingUrlVideo] = useState(false);
+
+  const persistUrlCacheMeta = useCallback((next: typeof urlCacheMeta) => {
+    setUrlCacheMeta(next);
+    try {
+      if (next) {
+        localStorage.setItem('afx_url_video_cache_v1', JSON.stringify(next));
+      } else {
+        localStorage.removeItem('afx_url_video_cache_v1');
+      }
+    } catch {}
+  }, []);
+
+  // 6-hour URL video cache restore / cleanup & native progress listener
+  useEffect(() => {
+    const raw = localStorage.getItem('afx_url_video_cache_v1');
+    if (raw) {
+      try {
+        const saved = JSON.parse(raw);
+        if (saved?.expiresAt && Date.now() > saved.expiresAt) {
+          if (Capacitor.isNativePlatform() && saved.localPath) {
+            NativeFullscreen.deleteCachedUrlVideo({ path: saved.localPath }).catch(() => {});
+          }
+          localStorage.removeItem('afx_url_video_cache_v1');
+        } else if (saved?.url && !videoUrl) {
+          const playable = saved.status === 'completed' && saved.localPath && Capacitor.isNativePlatform()
+            ? Capacitor.convertFileSrc(saved.localPath)
+            : saved.url;
+          setVideoUrl(playable);
+          setVideoFileName(saved.fileName || 'cached_video.mp4');
+          setBufferedPercent(saved.percent || 0);
+          if (Capacitor.isNativePlatform() && saved.status !== 'completed') {
+            NativeFullscreen.startUrlVideoCache({
+              url: saved.url,
+              fileName: saved.fileName || 'cached_video.mp4',
+              cacheId: saved.cacheId
+            }).catch(() => {});
+          }
+        }
+      } catch {}
+    }
+
+    if (!Capacitor.isNativePlatform()) return;
+    let handle: { remove: () => void } | null = null;
+    NativeFullscreen.addListener('urlVideoProgress', (prog) => {
+      if (!prog?.cacheId) return;
+      setUrlCacheMeta((prev) => {
+        if (!prev || prev.cacheId !== prog.cacheId) return prev;
+        const pct = typeof prog.percent === 'number' ? prog.percent : prev.percent;
+        const status = (prog.status === 'completed' || prog.status === 'error' || prog.status === 'downloading')
+          ? prog.status
+          : prev.status;
+        const next = {
+          ...prev,
+          percent: status === 'completed' ? 100 : pct,
+          status,
+          localPath: prog.path || prev.localPath,
+          expiresAt: Date.now() + 6 * 60 * 60 * 1000
+        };
+        try { localStorage.setItem('afx_url_video_cache_v1', JSON.stringify(next)); } catch {}
+        return next;
+      });
+      if (typeof prog.percent === 'number') {
+        setBufferedPercent(prog.status === 'completed' ? 100 : prog.percent);
+      }
+      if (prog.status === 'completed' && prog.path) {
+        appToast('Video 100% downloaded & ready to Save!', 'success');
+      }
+    }).then((h) => { handle = h; }).catch(() => {});
+
+    return () => {
+      handle?.remove();
+    };
+  }, []);
+
+  const handleSaveUrlVideo = async () => {
+    const activeUrl = urlCacheMeta?.url || videoUrl;
+    const activeName = urlCacheMeta?.fileName || videoFileName || 'video.mp4';
+    if (!activeUrl) return;
+
+    setIsSavingUrlVideo(true);
+    try {
+      if (Capacitor.isNativePlatform() && urlCacheMeta?.localPath && urlCacheMeta.status === 'completed') {
+        await NativeFullscreen.saveCachedVideoToDownloads({
+          path: urlCacheMeta.localPath,
+          fileName: activeName
+        });
+        appToast(`Saved to Downloads/AFXSUBS/${activeName}`, 'success');
+      } else {
+        const a = document.createElement('a');
+        a.href = activeUrl;
+        a.download = activeName;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        appToast(`Downloading "${activeName}"...`, 'success');
+      }
+    } catch (err: any) {
+      appToast(`Save failed: ${err?.message || 'Could not save video'}`, 'error');
+    } finally {
+      setIsSavingUrlVideo(false);
+    }
+  };
 
   const updateBufferedProgress = useCallback((video: HTMLVideoElement | null) => {
     if (!video) return;
@@ -1740,14 +1870,35 @@ export default function App() {
         try { return new URL(finalUrl).pathname; } catch { return finalUrl; }
       })();
       const derivedName = decodeURIComponent(urlPath.split('/').pop() || 'online_video.mp4') || 'online_video.mp4';
+      const cacheId = `url_${Date.now()}`;
+      const expiresAt = Date.now() + 6 * 60 * 60 * 1000;
 
       setVideoUrl(finalUrl);
       setVideoFile(null);
       setVideoFileName(derivedName);
       setFfmpegWavePeaks(null);
+      setBufferedPercent(0);
       setIsVideoUrlModalOpen(false);
       setVideoUrlInput('');
       setCurrentView('editor');
+
+      persistUrlCacheMeta({
+        cacheId,
+        url: finalUrl,
+        fileName: derivedName,
+        percent: 0,
+        status: 'downloading',
+        expiresAt
+      });
+
+      if (Capacitor.isNativePlatform()) {
+        NativeFullscreen.startUrlVideoCache({
+          url: finalUrl,
+          fileName: derivedName,
+          cacheId
+        }).catch(() => {});
+      }
+
       appToast(`Video URL loaded: ${derivedName}`, 'success');
     } finally {
       setIsResolvingVideoUrl(false);
@@ -6712,12 +6863,27 @@ export default function App() {
                                 style={{ width: `${(smoothTime / (actualDuration || 1)) * 100}%` }}
                               />
                             </div>
-                            <span className="text-[11px] font-mono font-semibold text-white/80 tabular-nums shrink-0">
-                              {formatTime(actualDuration)}
-                              {/^https?:\/\//i.test(videoUrl || '') && bufferedPercent > 0 && (
-                                <span className="ml-1.5 text-[10px] text-cyan-300">
-                                  ({Math.round(bufferedPercent)}%)
+                            <span className="text-[11px] font-mono font-semibold text-white/80 tabular-nums shrink-0 flex items-center gap-1.5">
+                              <span>{formatTime(actualDuration)}</span>
+                              {((/^https?:\/\//i.test(videoUrl || '') || !!urlCacheMeta) && (urlCacheMeta?.percent ?? bufferedPercent) > 0) && (
+                                <span className="text-[10px] text-cyan-300">
+                                  ({Math.round(urlCacheMeta?.percent ?? bufferedPercent)}%)
                                 </span>
+                              )}
+                              {((/^https?:\/\//i.test(videoUrl || '') || !!urlCacheMeta) && Math.round(urlCacheMeta?.percent ?? bufferedPercent) >= 100) && (
+                                <button
+                                  type="button"
+                                  disabled={isSavingUrlVideo}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleSaveUrlVideo();
+                                  }}
+                                  className="px-2 py-0.5 rounded-md bg-cyan-500 hover:bg-cyan-400 text-[#070a10] text-[10px] font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+                                  title="Save Video to Device"
+                                >
+                                  <Download className="w-3 h-3" />
+                                  <span>{isSavingUrlVideo ? 'Saving...' : 'Save'}</span>
+                                </button>
                               )}
                             </span>
                           </div>
@@ -6857,13 +7023,28 @@ export default function App() {
                           <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(smoothTime)}</span>
                           <div className="flex items-center gap-1.5">
                             <span className="text-[9px] font-mono font-bold opacity-60 bg-black/40 px-1.5 py-0.5 rounded">{formatTime(actualDuration)}</span>
-                            {/^https?:\/\//i.test(videoUrl || '') && bufferedPercent > 0 && (
+                            {((/^https?:\/\//i.test(videoUrl || '') || !!urlCacheMeta) && (urlCacheMeta?.percent ?? bufferedPercent) > 0) && (
                               <span
                                 className="text-[9px] font-mono font-bold text-cyan-300 bg-black/50 border border-cyan-500/25 px-1.5 py-0.5 rounded"
-                                title="Buffered from internet"
+                                title="Buffered / Downloaded (saved 6h)"
                               >
-                                {Math.round(bufferedPercent)}%
+                                {Math.round(urlCacheMeta?.percent ?? bufferedPercent)}%
                               </span>
+                            )}
+                            {((/^https?:\/\//i.test(videoUrl || '') || !!urlCacheMeta) && Math.round(urlCacheMeta?.percent ?? bufferedPercent) >= 100) && (
+                              <button
+                                type="button"
+                                disabled={isSavingUrlVideo}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSaveUrlVideo();
+                                }}
+                                className="px-2 py-0.5 rounded bg-cyan-500 hover:bg-cyan-400 text-[#070a10] text-[9.5px] font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+                                title="Save Video to Device"
+                              >
+                                <Download className="w-3 h-3" />
+                                <span>{isSavingUrlVideo ? 'Saving...' : 'Save'}</span>
+                              </button>
                             )}
                             <button
                               onClick={(e) => {

@@ -6,6 +6,7 @@ import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
 import android.app.RemoteAction;
 import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -14,6 +15,7 @@ import android.graphics.drawable.Icon;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Rational;
@@ -22,12 +24,28 @@ import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -399,6 +417,9 @@ public class NativeFullscreenPlugin extends Plugin {
         });
     }
 
+    private static final AtomicBoolean activeUrlDownloadCancelled = new AtomicBoolean(false);
+    private static volatile String activeUrlCacheId = null;
+
     @PluginMethod
     public void getPendingSharedVideo(PluginCall call) {
         JSObject pending = MainActivity.consumePendingSharedVideo();
@@ -412,5 +433,318 @@ public class NativeFullscreenPlugin extends Plugin {
             ret.put("hasVideo", false);
         }
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void startUrlVideoCache(PluginCall call) {
+        String urlStr = call.getString("url", "").trim();
+        String fileName = call.getString("fileName", "video.mp4").trim();
+        String cacheId = call.getString("cacheId", String.valueOf(System.currentTimeMillis()));
+        if (urlStr.isEmpty()) {
+            call.reject("Missing url");
+            return;
+        }
+
+        // Cancel any previous download task
+        activeUrlDownloadCancelled.set(true);
+        activeUrlCacheId = cacheId;
+
+        Executors.newSingleThreadExecutor().execute(() -> {
+            activeUrlDownloadCancelled.set(false);
+            try {
+                File cacheDir = new File(getContext().getCacheDir(), "url_video_cache");
+                if (!cacheDir.exists()) cacheDir.mkdirs();
+                String safeName = fileName.replaceAll("[\\\\/:*?\"<>|]", "_");
+                if (safeName.isEmpty()) safeName = "cached_video.mp4";
+                File outFile = new File(cacheDir, cacheId + "_" + safeName);
+                File metaFile = new File(cacheDir, cacheId + "_" + safeName + ".chunks");
+
+                // Probe file size and Range support
+                long totalBytes = -1;
+                boolean supportsRanges = false;
+                HttpURLConnection headConn = (HttpURLConnection) new URL(urlStr).openConnection();
+                headConn.setRequestMethod("GET");
+                headConn.setRequestProperty("Range", "bytes=0-0");
+                headConn.setConnectTimeout(10000);
+                headConn.setReadTimeout(10000);
+                headConn.setInstanceFollowRedirects(true);
+                int headCode = headConn.getResponseCode();
+                if (headCode == 206) {
+                    supportsRanges = true;
+                    String contentRange = headConn.getHeaderField("Content-Range");
+                    if (contentRange != null && contentRange.contains("/")) {
+                        String totalStr = contentRange.substring(contentRange.lastIndexOf('/') + 1).trim();
+                        try { totalBytes = Long.parseLong(totalStr); } catch (Exception ignored) {}
+                    }
+                } else if (headCode >= 200 && headCode < 300) {
+                    totalBytes = headConn.getContentLengthLong();
+                }
+                headConn.disconnect();
+
+                // Check if already 100% downloaded
+                if (totalBytes > 0 && outFile.exists() && outFile.length() == totalBytes && !metaFile.exists()) {
+                    JSObject done = new JSObject();
+                    done.put("cacheId", cacheId);
+                    done.put("status", "completed");
+                    done.put("percent", 100);
+                    done.put("downloadedBytes", totalBytes);
+                    done.put("totalBytes", totalBytes);
+                    done.put("path", outFile.getAbsolutePath());
+                    notifyListeners("urlVideoProgress", done);
+                    call.resolve(done);
+                    return;
+                }
+
+                // Multi-threaded 4-worker parallel Range download
+                if (supportsRanges && totalBytes > 0) {
+                    final long chunkSize = 2L * 1024L * 1024L; // 2 MB per chunk
+                    final int totalChunks = (int) ((totalBytes + chunkSize - 1) / chunkSize);
+
+                    Set<Integer> completedChunks = Collections.synchronizedSet(new HashSet<>());
+                    if (metaFile.exists() && outFile.exists()) {
+                        try (BufferedReader br = new BufferedReader(new FileReader(metaFile))) {
+                            String line;
+                            while ((line = br.readLine()) != null) {
+                                line = line.trim();
+                                if (!line.isEmpty()) completedChunks.add(Integer.parseInt(line));
+                            }
+                        } catch (Exception ignored) {}
+                    } else {
+                        try (RandomAccessFile raf = new RandomAccessFile(outFile, "rw")) {
+                            raf.setLength(totalBytes);
+                        }
+                    }
+
+                    AtomicLong downloadedAtomic = new AtomicLong(0);
+                    for (int idx : completedChunks) {
+                        long s = idx * chunkSize;
+                        long e = Math.min(totalBytes - 1, s + chunkSize - 1);
+                        downloadedAtomic.addAndGet(e - s + 1);
+                    }
+
+                    // Return initial call immediately and stream progress via notifyListeners
+                    JSObject started = new JSObject();
+                    started.put("cacheId", cacheId);
+                    started.put("status", "downloading");
+                    started.put("percent", (int) Math.min(99, (downloadedAtomic.get() * 100) / totalBytes));
+                    started.put("downloadedBytes", downloadedAtomic.get());
+                    started.put("totalBytes", totalBytes);
+                    started.put("path", outFile.getAbsolutePath());
+                    call.resolve(started);
+
+                    List<Integer> pendingChunks = new ArrayList<>();
+                    for (int i = 0; i < totalChunks; i++) {
+                        if (!completedChunks.contains(i)) pendingChunks.add(i);
+                    }
+
+                    ExecutorService pool = Executors.newFixedThreadPool(4);
+                    List<Future<?>> futures = new ArrayList<>();
+                    final long finalTotal = totalBytes;
+                    final AtomicLong lastEmitMs = new AtomicLong(0);
+                    final Object metaLock = new Object();
+
+                    for (final int chunkIdx : pendingChunks) {
+                        futures.add(pool.submit(() -> {
+                            if (activeUrlDownloadCancelled.get() || !cacheId.equals(activeUrlCacheId)) return;
+                            long start = chunkIdx * chunkSize;
+                            long end = Math.min(finalTotal - 1, start + chunkSize - 1);
+                            int retries = 2;
+                            while (retries >= 0) {
+                                if (activeUrlDownloadCancelled.get() || !cacheId.equals(activeUrlCacheId)) return;
+                                try {
+                                    HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
+                                    c.setRequestProperty("Range", "bytes=" + start + "-" + end);
+                                    c.setConnectTimeout(12000);
+                                    c.setReadTimeout(15000);
+                                    c.setInstanceFollowRedirects(true);
+                                    int code = c.getResponseCode();
+                                    if (code == 206 || code == 200) {
+                                        try (InputStream in = c.getInputStream();
+                                             RandomAccessFile raf = new RandomAccessFile(outFile, "rw")) {
+                                            raf.seek(start);
+                                            byte[] buf = new byte[64 * 1024];
+                                            int n;
+                                            long written = 0;
+                                            while ((n = in.read(buf)) != -1) {
+                                                if (activeUrlDownloadCancelled.get() || !cacheId.equals(activeUrlCacheId)) {
+                                                    c.disconnect();
+                                                    return;
+                                                }
+                                                raf.write(buf, 0, n);
+                                                written += n;
+                                                long curTotal = downloadedAtomic.addAndGet(n);
+                                                long now = System.currentTimeMillis();
+                                                if (now - lastEmitMs.get() >= 350) {
+                                                    lastEmitMs.set(now);
+                                                    JSObject prog = new JSObject();
+                                                    prog.put("cacheId", cacheId);
+                                                    prog.put("status", "downloading");
+                                                    prog.put("percent", (int) Math.min(99, (curTotal * 100) / finalTotal));
+                                                    prog.put("downloadedBytes", curTotal);
+                                                    prog.put("totalBytes", finalTotal);
+                                                    prog.put("path", outFile.getAbsolutePath());
+                                                    notifyListeners("urlVideoProgress", prog);
+                                                }
+                                            }
+                                            if (written >= (end - start + 1)) {
+                                                completedChunks.add(chunkIdx);
+                                                synchronized (metaLock) {
+                                                    try (FileWriter fw = new FileWriter(metaFile, true)) {
+                                                        fw.write(chunkIdx + "\n");
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        c.disconnect();
+                                        break;
+                                    }
+                                    c.disconnect();
+                                } catch (Exception ignored) {}
+                                retries--;
+                            }
+                        }));
+                    }
+
+                    for (Future<?> f : futures) {
+                        try { f.get(); } catch (Exception ignored) {}
+                    }
+                    pool.shutdown();
+
+                    if (!activeUrlDownloadCancelled.get() && cacheId.equals(activeUrlCacheId) && completedChunks.size() >= totalChunks) {
+                        if (metaFile.exists()) metaFile.delete();
+                        JSObject done = new JSObject();
+                        done.put("cacheId", cacheId);
+                        done.put("status", "completed");
+                        done.put("percent", 100);
+                        done.put("downloadedBytes", totalBytes);
+                        done.put("totalBytes", totalBytes);
+                        done.put("path", outFile.getAbsolutePath());
+                        notifyListeners("urlVideoProgress", done);
+                    }
+                } else {
+                    // Single-stream fallback
+                    JSObject started = new JSObject();
+                    started.put("cacheId", cacheId);
+                    started.put("status", "downloading");
+                    started.put("percent", 0);
+                    started.put("downloadedBytes", 0);
+                    started.put("totalBytes", Math.max(0, totalBytes));
+                    started.put("path", outFile.getAbsolutePath());
+                    call.resolve(started);
+
+                    HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
+                    c.setConnectTimeout(12000);
+                    c.setReadTimeout(20000);
+                    c.setInstanceFollowRedirects(true);
+                    long len = c.getContentLengthLong();
+                    try (InputStream in = c.getInputStream();
+                         FileOutputStream fos = new FileOutputStream(outFile)) {
+                        byte[] buf = new byte[64 * 1024];
+                        int n;
+                        long cur = 0;
+                        long lastEmit = 0;
+                        while ((n = in.read(buf)) != -1) {
+                            if (activeUrlDownloadCancelled.get() || !cacheId.equals(activeUrlCacheId)) {
+                                c.disconnect();
+                                return;
+                            }
+                            fos.write(buf, 0, n);
+                            cur += n;
+                            long now = System.currentTimeMillis();
+                            if (now - lastEmit >= 350 && len > 0) {
+                                lastEmit = now;
+                                JSObject prog = new JSObject();
+                                prog.put("cacheId", cacheId);
+                                prog.put("status", "downloading");
+                                prog.put("percent", (int) Math.min(99, (cur * 100) / len));
+                                prog.put("downloadedBytes", cur);
+                                prog.put("totalBytes", len);
+                                prog.put("path", outFile.getAbsolutePath());
+                                notifyListeners("urlVideoProgress", prog);
+                            }
+                        }
+                    }
+                    c.disconnect();
+                    JSObject done = new JSObject();
+                    done.put("cacheId", cacheId);
+                    done.put("status", "completed");
+                    done.put("percent", 100);
+                    done.put("downloadedBytes", outFile.length());
+                    done.put("totalBytes", outFile.length());
+                    done.put("path", outFile.getAbsolutePath());
+                    notifyListeners("urlVideoProgress", done);
+                }
+            } catch (Exception e) {
+                JSObject err = new JSObject();
+                err.put("cacheId", cacheId);
+                err.put("status", "error");
+                err.put("error", e.getMessage());
+                notifyListeners("urlVideoProgress", err);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void saveCachedVideoToDownloads(PluginCall call) {
+        String path = call.getString("path", "").trim();
+        String fileName = call.getString("fileName", "video.mp4").trim();
+        if (path.isEmpty() || !new File(path).exists()) {
+            call.reject("Cached video file not found");
+            return;
+        }
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                File src = new File(path);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, fileName.toLowerCase().endsWith(".mkv") ? "video/x-matroska" : "video/mp4");
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/AFXSUBS");
+                    Uri uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) throw new Exception("MediaStore insert failed");
+                    try (InputStream in = new FileInputStream(src);
+                         OutputStream out = getContext().getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new Exception("Could not open Downloads stream");
+                        byte[] buf = new byte[64 * 1024];
+                        int n;
+                        while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                    }
+                    JSObject ret = new JSObject();
+                    ret.put("saved", true);
+                    ret.put("uri", uri.toString());
+                    call.resolve(ret);
+                } else {
+                    File dlDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AFXSUBS");
+                    if (!dlDir.exists()) dlDir.mkdirs();
+                    File dest = new File(dlDir, fileName);
+                    try (InputStream in = new FileInputStream(src);
+                         OutputStream out = new FileOutputStream(dest)) {
+                        byte[] buf = new byte[64 * 1024];
+                        int n;
+                        while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                    }
+                    JSObject ret = new JSObject();
+                    ret.put("saved", true);
+                    ret.put("path", dest.getAbsolutePath());
+                    call.resolve(ret);
+                }
+            } catch (Exception e) {
+                call.reject("Save failed: " + e.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
+    public void deleteCachedUrlVideo(PluginCall call) {
+        String path = call.getString("path", "").trim();
+        if (!path.isEmpty()) {
+            try {
+                File f = new File(path);
+                if (f.exists()) f.delete();
+                File m = new File(path + ".chunks");
+                if (m.exists()) m.delete();
+            } catch (Exception ignored) {}
+        }
+        call.resolve();
     }
 }
