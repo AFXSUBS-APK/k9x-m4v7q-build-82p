@@ -133,5 +133,21 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
       return `${header}${body}`;
     },
   },
+  {
+    id: 'shadow-magic-flicker',
+    name: 'Shadow Magic Flicker',
+    animeTag: 'Preset #7 · Staggered 30ms',
+    description: 'Fast 30ms staggered shadow-magic flicker reveal with 800ms fade and crisp 1px outline.',
+    accentColor: '#8B5CF6',
+    applyToText: (rawText: string) => {
+      const clean = stripOverrideTagsForAnim(rawText);
+      const header = '{\\fad(800,300)\\1c&H4a463B&}';
+      const body = mapCharactersStaggered(clean, (ch, charIdx) => {
+        const t0 = charIdx * 30;
+        return `{\\alpha&HFF&\\fscx100\\fscy100\\blur0\\1c&HffffFF&\\fax0\\bord1\\t(${t0},${t0 + 40},\\alpha&H00&)\\t(${t0 + 40},${t0 + 80},\\alpha&HE6&)\\t(${t0 + 80},${t0 + 120},\\alpha&H00&)\\t(${t0 + 120},${t0 + 170},\\alpha&HCC&)\\t(${t0 + 170},${t0 + 220},\\alpha&H00&)\\t(${t0 + 220},${t0 + 400},\\1c&HFFFFFF&)}${ch}`;
+      });
+      return `${header}${body}`;
+    },
+  },
 ];
 
