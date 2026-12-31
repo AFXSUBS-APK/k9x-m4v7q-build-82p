@@ -89,11 +89,12 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
     accentColor: '#A855F7',
     applyToText: (rawText: string, customAssColor?: string) => {
       const clean = stripOverrideTagsForAnim(rawText);
+      const startC = customAssColor || '&H1f1a1A&';
       const endC = customAssColor || '&HffffFF&';
-      const header = '{\\fad(800,300)\\1c&H1f1a1A&}';
+      const header = `{\\fad(800,300)\\1c${startC}}`;
       const body = mapCharactersStaggered(clean, (ch, charIdx) => {
         const t0 = charIdx * 40;
-        return `{\\alpha&HFF&\\fscx100\\fscy1\\blur0\\1c&H1f1a1A&\\fax0\\bord1\\t(${t0},${t0 + 120},\\alpha&H00&\\fscy160\\fscx80)\\t(${t0 + 120},${t0 + 220},\\fscy60\\fscx130\\1c${endC})\\t(${t0 + 220},${t0 + 320},\\fscy115\\fscx92)\\t(${t0 + 320},${t0 + 420},\\fscy100\\fscx100\\1c${endC})}${ch}`;
+        return `{\\alpha&HFF&\\fscx100\\fscy1\\blur0\\1c${startC}\\fax0\\bord1\\t(${t0},${t0 + 120},\\alpha&H00&\\fscy160\\fscx80)\\t(${t0 + 120},${t0 + 220},\\fscy60\\fscx130\\1c${endC})\\t(${t0 + 220},${t0 + 320},\\fscy115\\fscx92)\\t(${t0 + 320},${t0 + 420},\\fscy100\\fscx100\\1c${endC})}${ch}`;
       });
       return `${header}${body}`;
     },
@@ -106,11 +107,12 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
     accentColor: '#60A5FA',
     applyToText: (rawText: string, customAssColor?: string) => {
       const clean = stripOverrideTagsForAnim(rawText);
+      const baseC = customAssColor || '&HffffFF&';
       const endC = customAssColor || '&HFFF8E8&';
       const header = `{\\fad(200,300)\\1c${customAssColor || '&HFFB76F&'}}`;
       const body = mapCharactersStaggered(clean, (ch, charIdx) => {
         const t0 = charIdx * 40;
-        return `{\\alpha&HFF&\\fscx100\\fscy100\\blur0\\1c&HffffFF&\\fax0\\bord2\\t(${t0},${t0 + 40},\\alpha&H00&)\\t(${t0 + 40},${t0 + 80},\\alpha&HE6&)\\t(${t0 + 80},${t0 + 120},\\alpha&H00&)\\t(${t0 + 120},${t0 + 170},\\alpha&HCC&)\\t(${t0 + 170},${t0 + 220},\\alpha&H00&)\\t(${t0 + 220},${t0 + 400},\\1c${endC})}${ch}`;
+        return `{\\alpha&HFF&\\fscx100\\fscy100\\blur0\\1c${baseC}\\fax0\\bord2\\t(${t0},${t0 + 40},\\alpha&H00&)\\t(${t0 + 40},${t0 + 80},\\alpha&HE6&)\\t(${t0 + 80},${t0 + 120},\\alpha&H00&)\\t(${t0 + 120},${t0 + 170},\\alpha&HCC&)\\t(${t0 + 170},${t0 + 220},\\alpha&H00&)\\t(${t0 + 220},${t0 + 400},\\1c${endC})}${ch}`;
       });
       return `${header}${body}`;
     },
@@ -123,11 +125,12 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
     accentColor: '#6366F1',
     applyToText: (rawText: string, customAssColor?: string) => {
       const clean = stripOverrideTagsForAnim(rawText);
+      const baseC = customAssColor || '&HffffFF&';
       const endC = customAssColor || '&Hf5f5F5&';
-      const header = '{\\fad(800,300)\\1c&H32242D&}';
+      const header = `{\\fad(800,300)\\1c${customAssColor || '&H32242D&'}}`;
       const body = mapCharactersStaggered(clean, (ch, charIdx) => {
         const t0 = charIdx * 40;
-        return `{\\alpha&HFF&\\fscx100\\fscy100\\blur10\\1c&HffffFF&\\fax0\\bord1\\t(${t0},${t0 + 200},\\alpha&H00&\\blur0\\bord3)\\t(${t0 + 200},${t0 + 500},\\1c${endC}\\bord1)}${ch}`;
+        return `{\\alpha&HFF&\\fscx100\\fscy100\\blur10\\1c${baseC}\\fax0\\bord1\\t(${t0},${t0 + 200},\\alpha&H00&\\blur0\\bord3)\\t(${t0 + 200},${t0 + 500},\\1c${endC}\\bord1)}${ch}`;
       });
       return `${header}${body}`;
     },
@@ -140,11 +143,12 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
     accentColor: '#94A3B8',
     applyToText: (rawText: string, customAssColor?: string) => {
       const clean = stripOverrideTagsForAnim(rawText);
+      const baseC = customAssColor || '&HffffFF&';
       const endC = customAssColor || '&Ha8a8A8&';
-      const header = '{\\fad(200,300)\\1c&HffffFF&}';
+      const header = `{\\fad(200,300)\\1c${baseC}}`;
       const body = mapCharactersStaggered(clean, (ch, charIdx) => {
         const t0 = charIdx * 90;
-        return `{\\alpha&HFF&\\fscx1\\fscy100\\blur0\\1c&HffffFF&\\fax0\\bord1\\t(${t0},${t0 + 160},\\alpha&H00&\\fscx130\\1c&HffffFF&)\\t(${t0 + 160},${t0 + 300},\\fscx100\\1c${endC})}${ch}`;
+        return `{\\alpha&HFF&\\fscx1\\fscy100\\blur0\\1c${baseC}\\fax0\\bord1\\t(${t0},${t0 + 160},\\alpha&H00&\\fscx130\\1c${baseC})\\t(${t0 + 160},${t0 + 300},\\fscx100\\1c${endC})}${ch}`;
       });
       return `${header}${body}`;
     },
@@ -157,11 +161,12 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
     accentColor: '#8B5CF6',
     applyToText: (rawText: string, customAssColor?: string) => {
       const clean = stripOverrideTagsForAnim(rawText);
+      const baseC = customAssColor || '&HffffFF&';
       const endC = customAssColor || '&HFFFFFF&';
-      const header = '{\\fad(800,300)\\1c&H4a463B&}';
+      const header = `{\\fad(800,300)\\1c${customAssColor || '&H4a463B&'}}`;
       const body = mapCharactersStaggered(clean, (ch, charIdx) => {
         const t0 = charIdx * 30;
-        return `{\\alpha&HFF&\\fscx100\\fscy100\\blur0\\1c&HffffFF&\\fax0\\bord1\\t(${t0},${t0 + 40},\\alpha&H00&)\\t(${t0 + 40},${t0 + 80},\\alpha&HE6&)\\t(${t0 + 80},${t0 + 120},\\alpha&H00&)\\t(${t0 + 120},${t0 + 170},\\alpha&HCC&)\\t(${t0 + 170},${t0 + 220},\\alpha&H00&)\\t(${t0 + 220},${t0 + 400},\\1c${endC})}${ch}`;
+        return `{\\alpha&HFF&\\fscx100\\fscy100\\blur0\\1c${baseC}\\fax0\\bord1\\t(${t0},${t0 + 40},\\alpha&H00&)\\t(${t0 + 40},${t0 + 80},\\alpha&HE6&)\\t(${t0 + 80},${t0 + 120},\\alpha&H00&)\\t(${t0 + 120},${t0 + 170},\\alpha&HCC&)\\t(${t0 + 170},${t0 + 220},\\alpha&H00&)\\t(${t0 + 220},${t0 + 400},\\1c${endC})}${ch}`;
       });
       return `${header}${body}`;
     },
@@ -174,11 +179,13 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
     accentColor: '#E11D48',
     applyToText: (rawText: string, customAssColor?: string) => {
       const clean = stripOverrideTagsForAnim(rawText);
+      const baseC = customAssColor || '&Hb8375E&';
+      const flashC = customAssColor || '&HffffFF&';
       const endC = customAssColor || '&H9c2836&';
-      const header = `{\\fad(200,300)\\1c${customAssColor || '&Hb8375E&'}}`;
+      const header = `{\\fad(200,300)\\1c${baseC}}`;
       const body = mapCharactersStaggered(clean, (ch, charIdx) => {
         const t0 = charIdx * 40;
-        return `{\\alpha&HFF&\\fscx60\\fscy500\\blur8\\1c${customAssColor || '&Hb8375E&'}\\fax0\\bord3\\t(${t0},${t0 + 60},\\alpha&H00&\\fscx100\\fscy100\\blur0)\\t(${t0 + 60},${t0 + 100},\\fscx140\\fscy60\\1c&HffffFF&)\\t(${t0 + 100},${t0 + 180},\\fscx100\\fscy100\\1c${endC})}${ch}`;
+        return `{\\alpha&HFF&\\fscx60\\fscy500\\blur8\\1c${baseC}\\fax0\\bord3\\t(${t0},${t0 + 60},\\alpha&H00&\\fscx100\\fscy100\\blur0)\\t(${t0 + 60},${t0 + 100},\\fscx140\\fscy60\\1c${flashC})\\t(${t0 + 100},${t0 + 180},\\fscx100\\fscy100\\1c${endC})}${ch}`;
       });
       return `${header}${body}`;
     },
@@ -191,11 +198,12 @@ export const ANIME_ANIMATION_PRESETS: AnimeAnimationPreset[] = [
     accentColor: '#DC2626',
     applyToText: (rawText: string, customAssColor?: string) => {
       const clean = stripOverrideTagsForAnim(rawText);
+      const baseC = customAssColor || '&HffffFF&';
       const endC = customAssColor || '&Hab2232&';
       const header = `{\\fad(200,300)\\1c${customAssColor || '&Hb8375E&'}}`;
       const body = mapCharactersStaggered(clean, (ch, charIdx) => {
         const t0 = charIdx * 40;
-        return `{\\alpha&HFF&\\fscx100\\fscy100\\blur10\\1c&HffffFF&\\fax0\\bord0\\t(${t0},${t0 + 40},\\alpha&H00&\\blur0\\bord0)\\t(${t0 + 40},${t0 + 100},\\1c${endC}\\bord0)}${ch}`;
+        return `{\\alpha&HFF&\\fscx100\\fscy100\\blur10\\1c${baseC}\\fax0\\bord0\\t(${t0},${t0 + 40},\\alpha&H00&\\blur0\\bord0)\\t(${t0 + 40},${t0 + 100},\\1c${endC}\\bord0)}${ch}`;
       });
       return `${header}${body}`;
     },
