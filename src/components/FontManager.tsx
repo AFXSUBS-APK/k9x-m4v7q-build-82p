@@ -213,21 +213,39 @@ export function FontManager({
           <div className="w-9 h-9 rounded-full bg-[#171d29] border border-white/[0.08] flex items-center justify-center shrink-0 mt-0.5">
             <Info className="w-[18px] h-[18px] text-cyan-300" />
           </div>
-          <div className="min-w-0">
-            <h4 className="text-sm font-bold text-cyan-300 mb-1.5">
-              Font Usage & Export Note
+          <div className="min-w-0 flex-1">
+            <h4 className="text-sm font-bold text-cyan-300 mb-2">
+              Font Usage & Export Guide
             </h4>
-            <p className="text-[13px] text-zinc-200 leading-relaxed">
-              Uploaded fonts render live in the subtitle preview. For final hardsub export, keep the same{' '}
-              <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-2 py-0.5 rounded-md font-semibold text-xs">
-                .TTF / .OTF
-              </span>{' '}
-              file available with a matching{' '}
-              <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-2 py-0.5 rounded-md font-semibold text-xs">
-                Internal Family Name
-              </span>
-              .
-            </p>
+            <ul className="space-y-2 text-[12.5px] text-zinc-200 leading-relaxed">
+              <li>
+                <strong className="text-white">1. Live Subtitle Preview:</strong> Any{' '}
+                <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
+                  .TTF / .OTF / .WOFF
+                </span>{' '}
+                font you add loads immediately in the editor and video player. Tap any font name below to test{' '}
+                <strong className="text-cyan-300">B</strong>, <strong className="text-cyan-300">I</strong>,{' '}
+                <strong className="text-cyan-300">U</strong>, and <strong className="text-cyan-300">S</strong> styles live.
+              </li>
+              <li>
+                <strong className="text-white">2. Exact Style Matching:</strong> Make sure the font name in your{' '}
+                <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
+                  .ASS Styles
+                </span>{' '}
+                or <code className="text-cyan-300 font-mono text-[11.5px]">\fn</code> tag matches the exact font name shown in this list.
+              </li>
+              <li>
+                <strong className="text-white">3. Hardsub Export:</strong> Keep the same{' '}
+                <span className="inline-block bg-cyan-500/12 text-cyan-200 border border-cyan-500/20 px-1.5 py-0.5 rounded-md font-semibold text-[11px]">
+                  .TTF / .OTF
+                </span>{' '}
+                file available when burning subtitles into video, otherwise the exporter falls back to{' '}
+                <strong className="text-white">Liberation Sans</strong>.
+              </li>
+              <li>
+                <strong className="text-white">4. Built-in & Saved Fonts:</strong> Studio fonts are always ready, and custom imported fonts stay saved locally in your app across projects.
+              </li>
+            </ul>
           </div>
         </div>
       )}
