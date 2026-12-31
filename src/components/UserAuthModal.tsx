@@ -134,7 +134,6 @@ export function UserAuthModal({ isOpen, onClose, onSuccess, onGoogleSignIn, canC
               {mode === 'login' ? 'Sign In' : 'Create Account'}
             </span>
           </div>
-          <span className="text-[10.5px] font-semibold text-cyan-400">Cloud Sync</span>
         </div>
 
         {/* Scrollable Content */}
