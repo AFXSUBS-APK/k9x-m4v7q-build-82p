@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Archive, Search, Languages, Upload, Plus, FileText, Download, Trash2, CheckCircle2, Clock, Edit2, Cloud, RefreshCw, UserCheck, Send } from 'lucide-react';
+import { ArrowLeft, Archive, Search, Languages, Plus, Download, Trash2, Edit2, Cloud, RefreshCw, Send, Video } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Project } from '../lib/subtitleUtils';
 
@@ -19,6 +19,7 @@ interface DashboardProps {
   onCloudSync?: () => void;
   isSyncing?: boolean;
   cloudSyncMessage?: string | null;
+  linkedVideosMap?: Record<string, { videoName: string }>;
 }
 
 export function Dashboard({ 
@@ -36,7 +37,8 @@ export function Dashboard({
   activeUsername,
   onCloudSync,
   isSyncing = false,
-  cloudSyncMessage
+  cloudSyncMessage,
+  linkedVideosMap = {}
 }: DashboardProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [projectToDelete, setProjectToDelete] = useState<string | null>(null);
@@ -264,107 +266,126 @@ export function Dashboard({
         </div>
 
         {/* List */}
-        <div className="relative z-10 flex-1 px-3 sm:px-4 py-3 sm:py-4 flex flex-col gap-3 overflow-y-auto w-full max-w-3xl mx-auto custom-scrollbar pb-[max(3.5rem,env(safe-area-inset-bottom))]">
+        <div className="relative z-10 flex-1 px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-2.5 overflow-y-auto w-full max-w-3xl mx-auto custom-scrollbar pb-[max(4.5rem,env(safe-area-inset-bottom))]">
           {filteredProjects.map((project, idx) => {
             const isDone = project.readyCount === project.subtitleCount && project.subtitleCount > 0;
+            const extMatch = project.name?.match(/\.(ass|srt|vtt)$/i);
+            const extLabel = extMatch ? extMatch[1].toUpperCase() : 'ASS';
+            const linkedVid = linkedVideosMap[project.id];
             return (
               <motion.div 
                 key={project.id} 
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, delay: Math.min(idx * 0.035, 0.35), ease: [0.16, 1, 0.3, 1] }}
-                className="afx-studio-card afx-studio-card-violet p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#0e121b] cursor-pointer group" 
+                transition={{ duration: 0.22, delay: Math.min(idx * 0.03, 0.3), ease: [0.16, 1, 0.3, 1] }}
+                className="bg-[#0c111b] hover:bg-[#101725] border border-white/[0.08] rounded-2xl p-3.5 flex flex-col gap-3 cursor-pointer group transition-colors shadow-lg shadow-black/25" 
                 onClick={() => onOpenProject(project.id)}
               >
-                <div className="flex items-center gap-3.5 overflow-hidden min-w-0">
-                  <div className="w-11 h-11 rounded-[13px] bg-[#070a10] border border-white/[0.08] flex items-center justify-center text-xs font-bold text-[#98a2b3] shrink-0 font-mono tabular-nums select-none group-hover:border-violet-400/40 group-hover:text-white transition-colors">
-                    {String(idx + 1).padStart(2, '0')}
-                  </div>
-                  <div className="flex flex-col overflow-hidden min-w-0">
-                    <h3 className="text-sm sm:text-[15px] font-semibold text-white tracking-tight break-all pr-2 group-hover:text-violet-200 transition-colors select-none">
-                      {project.name}
-                    </h3>
-                    <div className="flex items-center gap-2 text-xs text-[#8b95a7] mt-1 select-none flex-wrap">
-                      <span className="font-medium tabular-nums">{project.subtitleCount} lines</span>
-                      <span className="text-zinc-600">·</span>
-                      <span className="font-mono tabular-nums text-[11px] text-[#7e8a9f]">
-                        {new Date(project.createdAt || project.lastModified || Date.now()).toLocaleString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          hour12: true
-                        })}
-                      </span>
-                      <span className="text-zinc-600">·</span>
-                      <span className={isDone ? 'text-emerald-400 font-medium text-[11px]' : 'text-amber-300 font-medium text-[11px]'}>
-                        {isDone ? 'Ready' : 'In progress'}
-                      </span>
+                <div className="flex items-start justify-between gap-2.5 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-10 h-10 rounded-xl bg-cyan-500/12 border border-cyan-500/25 flex flex-col items-center justify-center shrink-0">
+                      <span className="text-[10px] font-extrabold text-cyan-300 leading-none">{extLabel}</span>
+                      <span className="text-[8.5px] font-mono text-zinc-500 mt-0.5 leading-none">{String(idx + 1).padStart(2, '0')}</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-[13.5px] sm:text-sm font-bold text-white tracking-tight truncate group-hover:text-cyan-200 transition-colors">
+                        {project.name}
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-[10.5px] text-zinc-400 mt-0.5 flex-wrap">
+                        <span className="font-semibold text-zinc-300 tabular-nums">{project.subtitleCount} lines</span>
+                        <span className="text-zinc-600">•</span>
+                        <span className="tabular-nums">
+                          {new Date(project.createdAt || project.lastModified || Date.now()).toLocaleDateString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric'
+                          })}
+                        </span>
+                      </div>
+                      {linkedVid?.videoName && (
+                        <div className="mt-1 flex items-center gap-1 text-[10px] text-emerald-400/90 truncate">
+                          <Video className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{linkedVid.videoName}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold shrink-0 ${
+                      isDone
+                        ? 'bg-emerald-500/12 text-emerald-300 border border-emerald-500/25'
+                        : 'bg-amber-500/12 text-amber-300 border border-amber-500/25'
+                    }`}
+                  >
+                    {isDone ? 'Ready' : 'Draft'}
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 self-end sm:self-center flex-wrap justify-end">
+                {/* Balanced App-Style Action Strip */}
+                <div className={`grid ${onSendToTelegram ? 'grid-cols-5' : 'grid-cols-4'} gap-1.5 pt-2.5 border-t border-white/[0.06]`}>
                   <button 
-                    className="w-9 h-9 sm:w-auto sm:h-auto sm:p-2 bg-[#070a10] text-amber-300 border border-white/[0.07] hover:border-amber-500/40 hover:bg-[#241b0a] rounded-xl active:scale-95 transition-all cursor-pointer flex items-center justify-center" 
+                    type="button"
+                    className="py-1.5 rounded-xl bg-white/[0.04] hover:bg-amber-500/15 text-amber-300 border border-white/[0.06] hover:border-amber-500/35 active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5" 
                     onClick={(e) => { 
                       e.stopPropagation(); 
                       setProjectToRename(project); 
                       setNewProjectName(project.name);
                       setRenameError(null);
                     }}
-                    title="Rename file"
                   >
-                    <Edit2 className="w-4 h-4" />
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span className="text-[9px] font-semibold leading-none">Rename</span>
                   </button>
                   <button 
-                    className="w-9 h-9 sm:w-auto sm:h-auto sm:p-2 bg-[#070a10] text-blue-300 border border-white/[0.07] hover:border-blue-500/40 hover:bg-[#0e1b33] rounded-xl active:scale-95 transition-all cursor-pointer flex items-center justify-center" 
+                    type="button"
+                    className="py-1.5 rounded-xl bg-white/[0.04] hover:bg-blue-500/15 text-blue-300 border border-white/[0.06] hover:border-blue-500/35 active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5" 
                     onClick={(e) => { 
                       e.stopPropagation(); 
                       onOpenRawEditor(project.id);
                     }}
-                    title="Raw ASS Editor"
                   >
-                    <Languages className="w-4 h-4" />
+                    <Languages className="w-3.5 h-3.5" />
+                    <span className="text-[9px] font-semibold leading-none">ASS Code</span>
                   </button>
                   {onSendToTelegram && (
                     <button
                       type="button"
                       disabled={sendingTelegramProjectId === project.id}
-                      className="w-9 h-9 sm:w-auto sm:h-auto sm:p-2 bg-[#070a10] text-sky-300 border border-white/[0.07] hover:border-sky-500/40 hover:bg-[#0a1d2d] rounded-xl active:scale-95 transition-all cursor-pointer flex items-center justify-center disabled:opacity-50"
+                      className="py-1.5 rounded-xl bg-white/[0.04] hover:bg-sky-500/15 text-sky-300 border border-white/[0.06] hover:border-sky-500/35 active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 disabled:opacity-50"
                       onClick={(e) => {
                         e.stopPropagation();
                         onSendToTelegram(project.id);
                       }}
-                      title="Send to Telegram"
                     >
                       {sendingTelegramProjectId === project.id ? (
-                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                       ) : (
-                        <Send className="w-4 h-4" />
+                        <Send className="w-3.5 h-3.5" />
                       )}
+                      <span className="text-[9px] font-semibold leading-none">Send</span>
                     </button>
                   )}
                   <button 
-                    className="w-9 h-9 sm:w-auto sm:h-auto sm:p-2 bg-[#070a10] text-[#c7d0dd] border border-white/[0.07] hover:border-white/[0.2] hover:bg-white/[0.08] rounded-xl active:scale-95 transition-all cursor-pointer flex items-center justify-center" 
+                    type="button"
+                    className="py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] text-zinc-200 border border-white/[0.06] active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5" 
                     onClick={(e) => { 
                       e.stopPropagation(); 
                       onDownloadProject(project.id); 
                     }}
-                    title="Download file"
                   >
-                    <Download className="w-4 h-4" />
+                    <Download className="w-3.5 h-3.5" />
+                    <span className="text-[9px] font-semibold leading-none">Save</span>
                   </button>
                   <button 
-                    className="w-9 h-9 sm:w-auto sm:h-auto sm:p-2 bg-[#070a10] text-rose-400 border border-white/[0.07] hover:border-rose-500/40 hover:bg-rose-500/10 rounded-xl active:scale-95 transition-all cursor-pointer flex items-center justify-center" 
+                    type="button"
+                    className="py-1.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-rose-400 border border-white/[0.06] hover:border-rose-500/35 active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5" 
                     onClick={(e) => { 
                       e.stopPropagation(); 
                       setProjectToDelete(project.id); 
                     }}
-                    title="Delete project"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span className="text-[9px] font-semibold leading-none">Delete</span>
                   </button>
                 </div>
               </motion.div>

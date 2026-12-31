@@ -4718,6 +4718,7 @@ export default function App() {
         <>
         <Dashboard 
           projects={projects} 
+          linkedVideosMap={linkedVideosMap}
           onBack={() => setCurrentView('home')} 
           activeUsername={customUser ? customUser.username : (firebaseUser ? firebaseUser.email?.split('@')[0] : null)}
           onCloudSync={() => {
