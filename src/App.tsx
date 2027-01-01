@@ -1703,6 +1703,8 @@ export default function App() {
   const [isAnimationModalOpen, setIsAnimationModalOpen] = useState(false);
   const [customAnimColor, setCustomAnimColor] = useState<string>('');
   const [selectedAnimPresetId, setSelectedAnimPresetId] = useState<string>(ANIME_ANIMATION_PRESETS[0]?.id || '');
+  const [isPlayingCurrentLine, setIsPlayingCurrentLine] = useState(false);
+  const playLineEndRef = useRef<number | null>(null);
   const [isNativeExoActive, setIsNativeExoActive] = useState(false);
   const [exoAudioTracks, setExoAudioTracks] = useState<Array<{ groupIndex: number; trackIndex: number; language: string; shortCode: string; label: string; codec: string; channels: number; selected: boolean }>>([]);
   const [isAudioTrackMenuOpen, setIsAudioTrackMenuOpen] = useState(false);
@@ -1818,9 +1820,46 @@ export default function App() {
     NativeFullscreen.exoSetMuted({ muted: isMuted }).catch(() => {});
   }, [isNativeExoActive, isMuted]);
 
+  const stopPlayCurrentLine = useCallback(() => {
+    playLineEndRef.current = null;
+    setIsPlayingCurrentLine(false);
+    if (isNativeExoActive && Capacitor.isNativePlatform()) {
+      NativeFullscreen.exoPause().catch(() => {});
+    } else if (videoRef.current && !videoRef.current.paused) {
+      videoRef.current.pause();
+    }
+    setIsPlaying(false);
+  }, [isNativeExoActive]);
+
+  const startPlayCurrentLine = useCallback((sub: Subtitle) => {
+    if (!sub) return;
+    const startSec = Math.max(0, sub.start);
+    const endSec = Math.max(startSec + 0.25, sub.end);
+    playLineEndRef.current = endSec;
+    setIsPlayingCurrentLine(true);
+    if (isNativeExoActive && Capacitor.isNativePlatform()) {
+      NativeFullscreen.exoSeek({ time: startSec }).catch(() => {});
+      NativeFullscreen.exoPlay().catch(() => {});
+    } else if (videoRef.current) {
+      videoRef.current.currentTime = startSec;
+      videoRef.current.play().catch(() => {});
+    }
+    setCurrentTime(startSec);
+    setSmoothTime(startSec);
+    setIsPlaying(true);
+  }, [isNativeExoActive]);
+
+  useEffect(() => {
+    if (!isPlayingCurrentLine || playLineEndRef.current === null) return;
+    if (smoothTime >= playLineEndRef.current) {
+      stopPlayCurrentLine();
+    }
+  }, [isPlayingCurrentLine, smoothTime, stopPlayCurrentLine]);
+
   // Drive live JASSUB main-screen preview when Animation bottom sheet is open
   useEffect(() => {
     if (!isAnimationModalOpen) {
+      if (isPlayingCurrentLine) stopPlayCurrentLine();
       return;
     }
     const preset = ANIME_ANIMATION_PRESETS.find((p) => p.id === selectedAnimPresetId) || ANIME_ANIMATION_PRESETS[0];
@@ -1852,6 +1891,15 @@ export default function App() {
 
     const customAss = customAnimColor ? hexToAssBgr(customAnimColor) : undefined;
     const animatedText = preset.applyToText(baseSub.text, customAss);
+
+    if (isPlayingCurrentLine) {
+      setFxLivePreview({
+        sub: { ...baseSub, text: animatedText },
+        time: smoothTime
+      });
+      return;
+    }
+
     const previewSub: Subtitle = {
       ...baseSub,
       start: 0,
@@ -1873,7 +1921,7 @@ export default function App() {
       cancelAnimationFrame(rafId);
       setFxLivePreview(null);
     };
-  }, [isAnimationModalOpen, selectedAnimPresetId, customAnimColor, editingIndex, subtitles]);
+  }, [isAnimationModalOpen, isPlayingCurrentLine, smoothTime, selectedAnimPresetId, customAnimColor, editingIndex, subtitles, stopPlayCurrentLine]);
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [isResolvingVideoUrl, setIsResolvingVideoUrl] = useState(false);
   const [bufferedPercent, setBufferedPercent] = useState(0);
@@ -9937,6 +9985,37 @@ export default function App() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {targetSub && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isPlayingCurrentLine) {
+                              stopPlayCurrentLine();
+                            } else {
+                              startPlayCurrentLine(targetSub);
+                            }
+                          }}
+                          className={cn(
+                            "h-8 px-2.5 rounded-full border text-[10.5px] font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-all",
+                            isPlayingCurrentLine
+                              ? "bg-rose-500/20 border-rose-400/50 text-rose-200"
+                              : "bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/40 text-emerald-300"
+                          )}
+                          title="Play Current Line (Aegisub style)"
+                        >
+                          {isPlayingCurrentLine ? (
+                            <>
+                              <Pause className="w-3 h-3 fill-current" />
+                              <span>Stop</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-3 h-3 fill-current" />
+                              <span>Play Line</span>
+                            </>
+                          )}
+                        </button>
+                      )}
                       {targetSub && (
                         <button
                           type="button"
