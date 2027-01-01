@@ -1015,4 +1015,31 @@ public class NativeFullscreenPlugin extends Plugin {
         if (activity instanceof MainActivity) ((MainActivity) activity).exoStopInternal();
         call.resolve();
     }
+
+    @PluginMethod
+    public void exoGetAudioTracks(PluginCall call) {
+        Activity activity = getActivity();
+        if (!(activity instanceof MainActivity)) {
+            JSObject ret = new JSObject();
+            ret.put("tracks", new com.getcapacitor.JSArray());
+            call.resolve(ret);
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            JSObject ret = new JSObject();
+            ret.put("tracks", ((MainActivity) activity).getExoAudioTracksJson());
+            call.resolve(ret);
+        });
+    }
+
+    @PluginMethod
+    public void exoSelectAudioTrack(PluginCall call) {
+        int groupIndex = call.getInt("groupIndex", 0);
+        int trackIndex = call.getInt("trackIndex", 0);
+        Activity activity = getActivity();
+        if (activity instanceof MainActivity) {
+            ((MainActivity) activity).exoSelectAudioTrack(groupIndex, trackIndex);
+        }
+        call.resolve();
+    }
 }

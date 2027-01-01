@@ -26,14 +26,19 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.media3.common.C;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
+import androidx.media3.common.TrackSelectionOverride;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.VideoSize;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.AspectRatioFrameLayout;
 import androidx.media3.ui.PlayerView;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -381,6 +386,86 @@ public class MainActivity extends BridgeActivity {
             @Override
             public void onPlaybackStateChanged(int playbackState) {
                 emitExoState();
+            }
+
+            @Override
+            public void onTracksChanged(Tracks tracks) {
+                emitExoAudioTracks();
+            }
+        });
+    }
+
+    private String formatAudioLangName(String code) {
+        if (code == null || code.trim().isEmpty() || "und".equalsIgnoreCase(code)) return "Track";
+        String c = code.trim().toLowerCase();
+        if (c.startsWith("ja") || c.equals("jpn")) return "Japanese";
+        if (c.startsWith("hi") || c.equals("hin")) return "Hindi";
+        if (c.startsWith("en") || c.equals("eng")) return "English";
+        if (c.startsWith("ko") || c.equals("kor")) return "Korean";
+        if (c.startsWith("ta") || c.equals("tam")) return "Tamil";
+        if (c.startsWith("te") || c.equals("tel")) return "Telugu";
+        return code.toUpperCase();
+    }
+
+    public JSArray getExoAudioTracksJson() {
+        JSArray arr = new JSArray();
+        if (exoPlayer == null) return arr;
+        Tracks tracks = exoPlayer.getCurrentTracks();
+        int audioGroupOrdinal = 0;
+        for (Tracks.Group group : tracks.getGroups()) {
+            if (group.getType() != C.TRACK_TYPE_AUDIO) continue;
+            for (int i = 0; i < group.length; i++) {
+                Format fmt = group.getTrackFormat(i);
+                String lang = fmt.language != null ? fmt.language : "und";
+                String label = fmt.label != null && !fmt.label.trim().isEmpty()
+                    ? fmt.label.trim()
+                    : formatAudioLangName(lang);
+                String mime = fmt.sampleMimeType != null ? fmt.sampleMimeType : "";
+                String codec = mime.contains("/") ? mime.substring(mime.indexOf('/') + 1).toUpperCase() : "";
+                if ("MP4A-LATM".equals(codec)) codec = "AAC";
+
+                JSObject item = new JSObject();
+                item.put("groupIndex", audioGroupOrdinal);
+                item.put("trackIndex", i);
+                item.put("language", lang);
+                item.put("shortCode", formatAudioLangName(lang).substring(0, Math.min(2, formatAudioLangName(lang).length())).toUpperCase());
+                item.put("label", label);
+                item.put("codec", codec);
+                item.put("channels", fmt.channelCount > 0 ? fmt.channelCount : 2);
+                item.put("selected", group.isTrackSelected(i));
+                arr.put(item);
+            }
+            audioGroupOrdinal++;
+        }
+        return arr;
+    }
+
+    private void emitExoAudioTracks() {
+        if (!isExoActive || exoPlayer == null || getBridge() == null) return;
+        JSObject payload = new JSObject();
+        payload.put("tracks", getExoAudioTracksJson());
+        getBridge().triggerWindowJSEvent("nativeExoAudioTracks", payload.toString());
+    }
+
+    public void exoSelectAudioTrack(int targetGroupOrdinal, int targetTrackIndex) {
+        runOnUiThread(() -> {
+            if (exoPlayer == null) return;
+            Tracks tracks = exoPlayer.getCurrentTracks();
+            int audioGroupOrdinal = 0;
+            for (Tracks.Group group : tracks.getGroups()) {
+                if (group.getType() != C.TRACK_TYPE_AUDIO) continue;
+                if (audioGroupOrdinal == targetGroupOrdinal && targetTrackIndex >= 0 && targetTrackIndex < group.length) {
+                    exoPlayer.setTrackSelectionParameters(
+                        exoPlayer.getTrackSelectionParameters()
+                            .buildUpon()
+                            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+                            .addOverride(new TrackSelectionOverride(group.getMediaTrackGroup(), targetTrackIndex))
+                            .build()
+                    );
+                    emitExoAudioTracks();
+                    return;
+                }
+                audioGroupOrdinal++;
             }
         });
     }

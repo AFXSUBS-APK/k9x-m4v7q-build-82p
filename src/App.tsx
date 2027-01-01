@@ -125,6 +125,8 @@ const NativeFullscreen = registerPlugin<{
   exoSetBounds: (options: { x: number; y: number; w: number; h: number }) => Promise<void>;
   exoSetFit: (options: { fit: string }) => Promise<void>;
   exoStop: () => Promise<void>;
+  exoGetAudioTracks: () => Promise<{ tracks?: Array<{ groupIndex: number; trackIndex: number; language: string; shortCode: string; label: string; codec: string; channels: number; selected: boolean }> }>;
+  exoSelectAudioTrack: (options: { groupIndex: number; trackIndex: number }) => Promise<void>;
   addListener: (eventName: 'urlVideoProgress', listenerFunc: (data: { cacheId?: string; status?: string; percent?: number; downloadedBytes?: number; totalBytes?: number; path?: string; error?: string }) => void) => Promise<{ remove: () => void }>;
 }>('NativeFullscreen');
 import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
@@ -1702,6 +1704,8 @@ export default function App() {
   const [customAnimColor, setCustomAnimColor] = useState<string>('');
   const [selectedAnimPresetId, setSelectedAnimPresetId] = useState<string>(ANIME_ANIMATION_PRESETS[0]?.id || '');
   const [isNativeExoActive, setIsNativeExoActive] = useState(false);
+  const [exoAudioTracks, setExoAudioTracks] = useState<Array<{ groupIndex: number; trackIndex: number; language: string; shortCode: string; label: string; codec: string; channels: number; selected: boolean }>>([]);
+  const [isAudioTrackMenuOpen, setIsAudioTrackMenuOpen] = useState(false);
 
   const activateNativeExoForUrl = useCallback((targetUrl: string, startSec = 0) => {
     if (!Capacitor.isNativePlatform() || !targetUrl) return;
@@ -1730,6 +1734,8 @@ export default function App() {
       document.body.style.backgroundColor = '';
       if (!isNativeExoActive) {
         NativeFullscreen.exoStop().catch(() => {});
+        setExoAudioTracks([]);
+        setIsAudioTrackMenuOpen(false);
       }
       return;
     }
@@ -1776,12 +1782,26 @@ export default function App() {
       }
     };
 
+    const onExoAudioTracks = (ev: Event) => {
+      const detail = (ev as CustomEvent)?.detail;
+      const d = typeof detail === 'string' ? (() => { try { return JSON.parse(detail); } catch { return null; } })() : detail;
+      if (d && Array.isArray(d.tracks)) {
+        setExoAudioTracks(d.tracks);
+      }
+    };
+
+    NativeFullscreen.exoGetAudioTracks().then((res) => {
+      if (res && Array.isArray(res.tracks)) setExoAudioTracks(res.tracks);
+    }).catch(() => {});
+
     window.addEventListener('nativeExoState', onExoState);
+    window.addEventListener('nativeExoAudioTracks', onExoAudioTracks);
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', syncBounds);
       window.removeEventListener('scroll', syncBounds, true);
       window.removeEventListener('nativeExoState', onExoState);
+      window.removeEventListener('nativeExoAudioTracks', onExoAudioTracks);
       document.documentElement.style.backgroundColor = '';
       document.body.style.backgroundColor = '';
     };
@@ -7551,6 +7571,65 @@ export default function App() {
                                 <Download className="w-3 h-3" />
                                 <span>{isSavingUrlVideo ? 'Saving...' : 'Save'}</span>
                               </button>
+                            )}
+                            {isNativeExoActive && exoAudioTracks.length > 0 && (
+                              <div className="relative">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setIsAudioTrackMenuOpen((v) => !v);
+                                  }}
+                                  className="px-2 py-0.5 rounded bg-black/60 hover:bg-white/15 border border-cyan-500/35 text-cyan-300 text-[9.5px] font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+                                  title="Switch Audio Track (JP / Hindi / EN)"
+                                >
+                                  <Languages className="w-3 h-3" />
+                                  <span>
+                                    {(exoAudioTracks.find((t) => t.selected) || exoAudioTracks[0])?.shortCode || 'AUD'}
+                                  </span>
+                                </button>
+                                {isAudioTrackMenuOpen && (
+                                  <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="absolute right-0 bottom-full mb-1.5 w-48 rounded-xl bg-[#0b101b]/95 backdrop-blur-xl border border-white/15 shadow-2xl p-1.5 z-[90] flex flex-col gap-1"
+                                  >
+                                    <div className="px-2 py-1 text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 border-b border-white/10">
+                                      Audio Track ({exoAudioTracks.length})
+                                    </div>
+                                    {exoAudioTracks.map((trk, idx) => (
+                                      <button
+                                        key={`${trk.groupIndex}-${trk.trackIndex}-${idx}`}
+                                        type="button"
+                                        onClick={() => {
+                                          NativeFullscreen.exoSelectAudioTrack({
+                                            groupIndex: trk.groupIndex,
+                                            trackIndex: trk.trackIndex
+                                          }).catch(() => {});
+                                          setExoAudioTracks((prev) =>
+                                            prev.map((x) => ({
+                                              ...x,
+                                              selected: x.groupIndex === trk.groupIndex && x.trackIndex === trk.trackIndex
+                                            }))
+                                          );
+                                          setIsAudioTrackMenuOpen(false);
+                                          appToast(`Audio: ${trk.label}`, 'success');
+                                        }}
+                                        className={cn(
+                                          "w-full text-left px-2 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 cursor-pointer transition-colors",
+                                          trk.selected
+                                            ? "bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 font-bold"
+                                            : "text-zinc-200 hover:bg-white/[0.07] border border-transparent"
+                                        )}
+                                      >
+                                        <span className="truncate">{trk.label}</span>
+                                        <span className="text-[9px] font-mono text-zinc-400 shrink-0">
+                                          {trk.codec || `${trk.channels}ch`}
+                                        </span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
                             )}
                             <button
                               onClick={(e) => {
