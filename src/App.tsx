@@ -127,7 +127,7 @@ const NativeFullscreen = registerPlugin<{
   exoStop: () => Promise<void>;
   exoGetAudioTracks: () => Promise<{ tracks?: Array<{ groupIndex: number; trackIndex: number; language: string; shortCode: string; label: string; codec: string; channels: number; selected: boolean }> }>;
   exoSelectAudioTrack: (options: { groupIndex: number; trackIndex: number }) => Promise<void>;
-  getAppVersionInfo: () => Promise<{ versionCode: number; versionName: string }>;
+  getAppVersionInfo: () => Promise<{ versionCode: number; versionName: string; packageName?: string; signatureSha256?: string }>;
   addListener: (eventName: 'urlVideoProgress', listenerFunc: (data: { cacheId?: string; status?: string; percent?: number; downloadedBytes?: number; totalBytes?: number; path?: string; error?: string }) => void) => Promise<{ remove: () => void }>;
 }>('NativeFullscreen');
 import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
@@ -1708,8 +1708,8 @@ export default function App() {
   const [isPlayingCurrentLine, setIsPlayingCurrentLine] = useState(false);
   const playLineEndRef = useRef<number | null>(null);
   const [isNativeExoActive, setIsNativeExoActive] = useState(false);
-  const [appVersionInfo, setAppVersionInfo] = useState<{ versionCode: number; versionName: string }>({ versionCode: 0, versionName: '' });
-  const [remoteAppLockConfig, setRemoteAppLockConfig] = useState<{ minVersionCode: number; forceDisableAll: boolean; lockMessage: string; updateUrl: string }>(() => {
+  const [appVersionInfo, setAppVersionInfo] = useState<{ versionCode: number; versionName: string; packageName: string; signatureSha256: string }>({ versionCode: 0, versionName: '', packageName: '', signatureSha256: '' });
+  const [remoteAppLockConfig, setRemoteAppLockConfig] = useState<{ minVersionCode: number; forceDisableAll: boolean; lockMessage: string; updateUrl: string; allowedSignatureSha256: string }>(() => {
     try {
       const raw = localStorage.getItem('afx_app_lock_cache_v1');
       if (raw) return JSON.parse(raw);
@@ -1718,7 +1718,8 @@ export default function App() {
       minVersionCode: 0,
       forceDisableAll: false,
       lockMessage: 'Yeh purana APK band kar diya gaya hai. Naya APK lene ke liye Owner se contact karein.',
-      updateUrl: ''
+      updateUrl: '',
+      allowedSignatureSha256: ''
     };
   });
 
@@ -1727,7 +1728,12 @@ export default function App() {
       NativeFullscreen.getAppVersionInfo()
         .then((info) => {
           if (info && typeof info.versionCode === 'number') {
-            setAppVersionInfo({ versionCode: info.versionCode, versionName: info.versionName || '' });
+            setAppVersionInfo({
+              versionCode: info.versionCode,
+              versionName: info.versionName || '',
+              packageName: info.packageName || '',
+              signatureSha256: info.signatureSha256 || ''
+            });
           }
         })
         .catch(() => {});
@@ -1744,7 +1750,8 @@ export default function App() {
           lockMessage: typeof d.lockMessage === 'string' && d.lockMessage
             ? d.lockMessage
             : 'Yeh purana APK band kar diya gaya hai. Naya APK lene ke liye Owner se contact karein.',
-          updateUrl: typeof d.updateUrl === 'string' ? d.updateUrl : ''
+          updateUrl: typeof d.updateUrl === 'string' ? d.updateUrl : '',
+          allowedSignatureSha256: typeof d.allowedSignatureSha256 === 'string' ? d.allowedSignatureSha256.trim().toLowerCase() : ''
         };
         setRemoteAppLockConfig(nextCfg);
         try { localStorage.setItem('afx_app_lock_cache_v1', JSON.stringify(nextCfg)); } catch {}
@@ -10042,27 +10049,42 @@ export default function App() {
         onClose={() => setIsAdminConsoleOpen(false)}
         firebaseUser={firebaseUser}
         currentAppVersionCode={appVersionInfo.versionCode}
+        currentAppSignature={appVersionInfo.signatureSha256}
         onSyncCurrentUserPlan={(plan, updatedAt) => {
           setUserProfile((prev) => (prev ? { ...prev, plan, planUpdatedAt: updatedAt } : prev));
         }}
       />
 
-      {/* Full-Screen Remote Old APK Lock Overlay */}
-      {Capacitor.isNativePlatform() &&
-        !isOwnerEmail(firebaseUser?.email) &&
-        (remoteAppLockConfig.forceDisableAll ||
-          (remoteAppLockConfig.minVersionCode > 0 &&
-            appVersionInfo.versionCode > 0 &&
-            appVersionInfo.versionCode < remoteAppLockConfig.minVersionCode)) && (
+      {/* Full-Screen Remote Old APK Lock & Anti-Clone / Anti-Tamper Overlay */}
+      {Capacitor.isNativePlatform() && (() => {
+        const isClonedPkg = !!appVersionInfo.packageName && appVersionInfo.packageName !== 'com.afxsubs.studio';
+        const isTamperedSig =
+          !!remoteAppLockConfig.allowedSignatureSha256 &&
+          !!appVersionInfo.signatureSha256 &&
+          appVersionInfo.signatureSha256.toLowerCase() !== remoteAppLockConfig.allowedSignatureSha256.toLowerCase();
+        const isVersionLocked =
+          !isOwnerEmail(firebaseUser?.email) &&
+          (remoteAppLockConfig.forceDisableAll ||
+            (remoteAppLockConfig.minVersionCode > 0 &&
+              appVersionInfo.versionCode > 0 &&
+              appVersionInfo.versionCode < remoteAppLockConfig.minVersionCode));
+
+        if (!isClonedPkg && !isTamperedSig && !isVersionLocked) return null;
+
+        return (
         <div className="fixed inset-0 z-[9999] bg-[#060910] flex items-center justify-center p-5 text-white select-none">
           <div className="w-full max-w-sm rounded-3xl bg-[#0c111d] border border-rose-500/35 shadow-[0_24px_80px_rgba(0,0,0,0.9)] p-6 flex flex-col items-center text-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center text-rose-400">
               <Lock className="w-7 h-7" />
             </div>
             <div>
-              <h2 className="text-lg font-extrabold tracking-tight text-white">App Update Required</h2>
+              <h2 className="text-lg font-extrabold tracking-tight text-white">
+                {isClonedPkg || isTamperedSig ? 'Unauthorized / Modified APK' : 'App Update Required'}
+              </h2>
               <p className="text-xs text-zinc-300 mt-1.5 leading-relaxed">
-                {remoteAppLockConfig.lockMessage}
+                {isClonedPkg || isTamperedSig
+                  ? 'Yeh duplicate ya modified APK hai. Official AFXSUBS Studio APK use karein.'
+                  : remoteAppLockConfig.lockMessage}
               </p>
             </div>
             <div className="w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 py-2 flex items-center justify-between text-[11px] font-mono">
@@ -10081,12 +10103,13 @@ export default function App() {
                 className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#070a10] text-xs font-extrabold flex items-center justify-center gap-1.5"
               >
                 <Download className="w-4 h-4" />
-                <span>Download New APK</span>
+                <span>Download Official APK</span>
               </a>
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       <SCPModal 
         isOpen={showScpModal}

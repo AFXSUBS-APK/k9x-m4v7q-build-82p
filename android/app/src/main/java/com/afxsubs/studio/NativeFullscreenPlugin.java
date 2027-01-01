@@ -1047,17 +1047,45 @@ public class NativeFullscreenPlugin extends Plugin {
     public void getAppVersionInfo(PluginCall call) {
         JSObject ret = new JSObject();
         try {
-            android.content.pm.PackageInfo pInfo = getContext()
-                .getPackageManager()
-                .getPackageInfo(getContext().getPackageName(), 0);
+            String pkg = getContext().getPackageName();
+            android.content.pm.PackageManager pm = getContext().getPackageManager();
+            int flags = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
+                ? android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+                : android.content.pm.PackageManager.GET_SIGNATURES;
+            android.content.pm.PackageInfo pInfo = pm.getPackageInfo(pkg, flags);
             long vCode = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
                 ? pInfo.getLongVersionCode()
                 : pInfo.versionCode;
             ret.put("versionCode", (int) vCode);
             ret.put("versionName", pInfo.versionName != null ? pInfo.versionName : "1.0.0");
+            ret.put("packageName", pkg);
+
+            String sigHex = "";
+            try {
+                android.content.pm.Signature[] sigs = null;
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P && pInfo.signingInfo != null) {
+                    sigs = pInfo.signingInfo.hasMultipleSigners()
+                        ? pInfo.signingInfo.getApkContentsSigners()
+                        : pInfo.signingInfo.getSigningCertificateHistory();
+                } else {
+                    sigs = pInfo.signatures;
+                }
+                if (sigs != null && sigs.length > 0 && sigs[0] != null) {
+                    java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                    byte[] digest = md.digest(sigs[0].toByteArray());
+                    StringBuilder sb = new StringBuilder();
+                    for (byte b : digest) {
+                        sb.append(String.format("%02x", b));
+                    }
+                    sigHex = sb.toString();
+                }
+            } catch (Exception ignored) {}
+            ret.put("signatureSha256", sigHex);
         } catch (Exception e) {
             ret.put("versionCode", 0);
             ret.put("versionName", "0.0.0");
+            ret.put("packageName", "");
+            ret.put("signatureSha256", "");
         }
         call.resolve(ret);
     }

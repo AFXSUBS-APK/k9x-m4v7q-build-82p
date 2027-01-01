@@ -74,6 +74,7 @@ interface AdminConsoleProps {
   firebaseUser: any;
   onSyncCurrentUserPlan?: (plan: PlanTier, updatedAt: string) => void;
   currentAppVersionCode?: number;
+  currentAppSignature?: string;
 }
 
 const TIER_STYLES: Record<PlanTier, { active: string; text: string; short: string }> = {
@@ -137,7 +138,8 @@ export function AdminConsole({
   onClose,
   firebaseUser,
   onSyncCurrentUserPlan,
-  currentAppVersionCode = 0
+  currentAppVersionCode = 0,
+  currentAppSignature = ''
 }: AdminConsoleProps) {
   const ownerAllowed = isOwnerEmail(firebaseUser?.email) && firebaseUser?.emailVerified === true;
 
@@ -165,6 +167,7 @@ export function AdminConsole({
   const [forceDisableAll, setForceDisableAll] = useState<boolean>(false);
   const [lockMessageInput, setLockMessageInput] = useState<string>('Yeh purana APK band kar diya gaya hai. Naya APK lene ke liye Owner se contact karein.');
   const [updateUrlInput, setUpdateUrlInput] = useState<string>('');
+  const [allowedSignatureInput, setAllowedSignatureInput] = useState<string>('');
   const [isSavingAppLock, setIsSavingAppLock] = useState<boolean>(false);
 
   useEffect(() => {
@@ -177,29 +180,33 @@ export function AdminConsole({
           if (typeof d.forceDisableAll === 'boolean') setForceDisableAll(d.forceDisableAll);
           if (typeof d.lockMessage === 'string' && d.lockMessage) setLockMessageInput(d.lockMessage);
           if (typeof d.updateUrl === 'string') setUpdateUrlInput(d.updateUrl);
+          if (typeof d.allowedSignatureSha256 === 'string') setAllowedSignatureInput(d.allowedSignatureSha256);
         }
       })
       .catch(() => {});
   }, [isOpen, ownerAllowed]);
 
-  const handleSaveAppLock = async (overrideMin?: number, overrideForce?: boolean) => {
+  const handleSaveAppLock = async (overrideMin?: number, overrideForce?: boolean, overrideSig?: string) => {
     if (!ownerAllowed) return;
     setIsSavingAppLock(true);
     try {
       const minVer = overrideMin !== undefined ? overrideMin : Math.max(0, parseInt(minVersionCodeInput, 10) || 0);
       const force = overrideForce !== undefined ? overrideForce : forceDisableAll;
+      const sig = overrideSig !== undefined ? overrideSig : allowedSignatureInput.trim().toLowerCase();
       if (overrideMin !== undefined) setMinVersionCodeInput(String(overrideMin));
       if (overrideForce !== undefined) setForceDisableAll(overrideForce);
+      if (overrideSig !== undefined) setAllowedSignatureInput(overrideSig);
 
       await setDoc(doc(db, 'app_config', 'version'), {
         minVersionCode: minVer,
         forceDisableAll: force,
         lockMessage: lockMessageInput.trim() || 'Yeh purana APK band kar diya gaya hai. Naya APK lene ke liye Owner se contact karein.',
         updateUrl: updateUrlInput.trim(),
+        allowedSignatureSha256: sig,
         updatedAt: new Date().toISOString(),
         updatedBy: firebaseUser?.email || 'owner'
       }, { merge: true });
-      showFeedback('success', `APK Lock saved! Min Build: #${minVer}${force ? ' (ALL LOCKED)' : ''}`);
+      showFeedback('success', `APK Lock saved! Min Build: #${minVer}${force ? ' (ALL LOCKED)' : ''}${sig ? ' · Signature Locked' : ''}`);
     } catch (err: any) {
       showFeedback('error', err?.message || 'APK Lock save karne mein error aaya.');
     } finally {
@@ -761,6 +768,30 @@ export function AdminConsole({
                     value={lockMessageInput}
                     onChange={(e) => setLockMessageInput(e.target.value)}
                     className="w-full rounded-lg border border-white/[0.1] bg-[#090c14] px-2.5 py-1.5 text-xs text-white outline-none focus:border-cyan-400/60"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[10.5px] font-semibold text-zinc-400">
+                      Anti-Clone Signature SHA-256 (empty = allow any build)
+                    </label>
+                    {currentAppSignature && (
+                      <button
+                        type="button"
+                        onClick={() => handleSaveAppLock(undefined, undefined, currentAppSignature.toLowerCase())}
+                        className="text-[10px] font-bold text-cyan-300 hover:text-cyan-200 cursor-pointer"
+                      >
+                        Lock to My APK Signature
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={allowedSignatureInput}
+                    onChange={(e) => setAllowedSignatureInput(e.target.value)}
+                    placeholder={currentAppSignature ? `Current: ${currentAppSignature.slice(0, 20)}...` : 'Paste release keystore SHA-256 hex'}
+                    className="w-full rounded-lg border border-white/[0.1] bg-[#090c14] px-2.5 py-1.5 text-[11px] font-mono text-cyan-200 outline-none focus:border-cyan-400/60"
                   />
                 </div>
 
