@@ -35,6 +35,7 @@ import {
   X, 
   Check,
   Video,
+  FileVideo,
   Type,
   Bold,
   Italic,
@@ -169,6 +170,7 @@ import { TReplaceModal } from './components/TReplaceModal';
 import { FontManager } from './components/FontManager';
 import { OnlineSubtitlesPage } from './components/OnlineSubtitlesPage';
 import { DownloadsPage, UrlDownloadItem } from './components/DownloadsPage';
+import { MkvExtractorPage } from './components/MkvExtractorPage';
 import { ANIME_ANIMATION_PRESETS, AnimeAnimationPreset, hexToAssBgr } from './lib/animeAnimations';
 import { WordDictionaryManager } from './components/WordDictionaryManager';
 import { GrammarRulesModal } from './components/GrammarRulesModal';
@@ -1667,7 +1669,7 @@ export default function App() {
     message: string;
     canOpenSettings?: boolean;
   } | null>(null);
-  const [currentView, setCurrentView] = useState<'home' | 'editor' | 'fonts' | 'dashboard' | 'style-texts' | 'help-guide' | 'premium-plan' | 'online-subs' | 'downloads'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'editor' | 'fonts' | 'dashboard' | 'style-texts' | 'help-guide' | 'premium-plan' | 'online-subs' | 'downloads' | 'mkv-extractor'>('home');
   const [helpSearch, setHelpSearch] = useState('');
   const [helpCategory, setHelpCategory] = useState<'all' | 'projects' | 'editor' | 'styling' | 'utilities'>('all');
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -4987,6 +4989,7 @@ export default function App() {
                       { view: 'premium-plan', label: 'Premium Plan', icon: Crown, color: 'text-amber-300 bg-[#241b0a] border-amber-500/40' },
                       { view: 'dashboard', label: 'Projects', icon: Folder, color: 'text-amber-300 bg-[#221a0d] border-amber-500/35' },
                       { view: 'online-subs', label: 'Online Subtitles', icon: Globe, color: 'text-cyan-300 bg-[#0a202b] border-cyan-500/40' },
+                      { view: 'mkv-extractor', label: 'MKV Extractor', icon: FileVideo, color: 'text-fuchsia-300 bg-[#24102b] border-fuchsia-500/40' },
                       { view: 'downloads', label: 'Downloads', icon: Download, color: 'text-emerald-300 bg-[#0a221e] border-[#1a5d4a]/80' },
                       { view: 'editor', label: 'Visual Editor', icon: Edit2, color: 'text-blue-300 bg-[#0e1b33] border-[#24467d]/80' },
                       { view: 'style-texts', label: 'Style & Texts', icon: Type, color: 'text-emerald-300 bg-[#0a221e] border-[#1a5d4a]/80' },
@@ -5392,7 +5395,7 @@ export default function App() {
       </AnimatePresence>
 
       {/* Header */}
-      {(currentView === 'home' || currentView === 'fonts' || currentView === 'style-texts' || currentView === 'help-guide' || currentView === 'premium-plan' || currentView === 'online-subs' || currentView === 'downloads') && (
+      {(currentView === 'home' || currentView === 'fonts' || currentView === 'style-texts' || currentView === 'help-guide' || currentView === 'premium-plan' || currentView === 'online-subs' || currentView === 'downloads' || currentView === 'mkv-extractor') && (
       <motion.header
         initial={currentView === 'home' ? { y: -12, opacity: 0 } : false}
         animate={{ y: 0, opacity: 1 }}
@@ -5795,7 +5798,7 @@ export default function App() {
         </>
       )}
 
-      {(currentView === 'home' || currentView === 'fonts' || currentView === 'editor' || currentView === 'style-texts' || currentView === 'words' || currentView === 'help-guide' || currentView === 'premium-plan' || currentView === 'online-subs' || currentView === 'downloads') && (
+      {(currentView === 'home' || currentView === 'fonts' || currentView === 'editor' || currentView === 'style-texts' || currentView === 'words' || currentView === 'help-guide' || currentView === 'premium-plan' || currentView === 'online-subs' || currentView === 'downloads' || currentView === 'mkv-extractor') && (
         <main className={cn(
           "mx-auto flex flex-col w-full",
           currentView === 'editor'
@@ -8445,6 +8448,15 @@ export default function App() {
           <OnlineSubtitlesPage
             onImportSubtitleContent={importSubtitleTextAsProject}
             onBackHome={() => setCurrentView('home')}
+          />
+        )}
+
+        {currentView === 'mkv-extractor' && (
+          <MkvExtractorPage
+            currentVideoFile={videoFile}
+            onImportSubtitleContent={importSubtitleTextAsProject}
+            onInstallFontFile={processFontFile}
+            onNotify={appToast}
           />
         )}
 
