@@ -53,7 +53,11 @@ export function buildDirectAssPath(pts: GeoPoint[], closed: boolean, bezier: boo
 
 export function buildDirectGeometryTag(state: DirectGeometryState, resX: number, resY: number): string {
   const { tool, pos, moveStart, moveEnd, clipA, clipB, inverseClip, org, rotZ, rotX, rotY, scaleX, scaleY, vectorPoints, vectorClosed, vectorBezier } = state;
-  if (tool === 'pos') return `{\\pos(${pos.x},${pos.y})${rotZ !== 0 ? `\\frz${rotZ}` : ''}}`;
+  if (tool === 'pos') {
+    const rotPart = rotZ !== 0 ? `\\frz${rotZ}` : '';
+    const scalePart = scaleX !== 100 || scaleY !== 100 ? `\\fscx${scaleX}\\fscy${scaleY}` : '';
+    return `{\\pos(${pos.x},${pos.y})${rotPart}${scalePart}}`;
+  }
   if (tool === 'move') return `{\\move(${moveStart.x},${moveStart.y},${moveEnd.x},${moveEnd.y})}`;
   if (tool === 'clip') {
     const x1 = Math.min(clipA.x, clipB.x);
@@ -113,6 +117,13 @@ export const MainScreenGeometryStage: React.FC<StageProps> = ({ state, previewTe
   const buildNextState = (handle: string, pt: GeoPoint): DirectGeometryState => {
     const cur = latestStateRef.current;
     if (handle === 'pos') return { ...cur, pos: pt };
+    if (handle === 'posRotate') {
+      const dx = pt.x - cur.pos.x;
+      const dy = cur.pos.y - pt.y;
+      // Angle from top (up = 0 deg, counter-clockwise positive for ASS \frz)
+      const deg = Math.round((Math.atan2(-dx, dy) * 180) / Math.PI);
+      return { ...cur, rotZ: Math.max(-180, Math.min(180, deg)) };
+    }
     if (handle === 'moveStart') return { ...cur, moveStart: pt };
     if (handle === 'moveEnd') return { ...cur, moveEnd: pt };
     if (handle === 'clipA') return { ...cur, clipA: pt };
@@ -155,7 +166,17 @@ export const MainScreenGeometryStage: React.FC<StageProps> = ({ state, previewTe
         }
         try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
         let handle: string = state.tool;
-        if (state.tool === 'move') {
+        if (state.tool === 'pos') {
+          const rad = (-state.rotZ * Math.PI) / 180;
+          const knobDist = Math.round(resY * 0.085);
+          const knobPt = {
+            x: state.pos.x + Math.sin(rad) * knobDist,
+            y: state.pos.y - Math.cos(rad) * knobDist,
+          };
+          if (dist(pt, knobPt) < Math.max(36, resX * 0.045)) {
+            handle = 'posRotate';
+          }
+        } else if (state.tool === 'move') {
           handle = dist(pt, state.moveStart) < dist(pt, state.moveEnd) ? 'moveStart' : 'moveEnd';
         } else if (state.tool === 'clip') {
           handle = dist(pt, state.clipA) < dist(pt, state.clipB) ? 'clipA' : 'clipB';
@@ -234,10 +255,26 @@ export const MainScreenGeometryStage: React.FC<StageProps> = ({ state, previewTe
       {/* Interactive Handles */}
       {state.tool === 'pos' && (
         <div
-          style={{ left: pctX(state.pos.x), top: pctY(state.pos.y) }}
-          className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 border-white bg-cyan-400/80 shadow-[0_0_16px_rgba(34,211,238,0.9)] pointer-events-none flex items-center justify-center"
+          style={{
+            left: pctX(state.pos.x),
+            top: pctY(state.pos.y),
+            transform: `translate(-50%, -50%) rotate(${-state.rotZ}deg) scale(${state.scaleX / 100}, ${state.scaleY / 100})`,
+          }}
+          className="absolute pointer-events-none flex flex-col items-center"
         >
-          <div className="w-1.5 h-1.5 rounded-full bg-zinc-950" />
+          {/* Direct Rotation Knob */}
+          <div className="w-5 h-5 rounded-full bg-amber-400 border-2 border-zinc-950 shadow-[0_0_10px_rgba(251,191,36,0.9)] flex items-center justify-center mb-0.5">
+            <RotateCw className="w-2.5 h-2.5 text-zinc-950" />
+          </div>
+          <div className="w-0.5 h-3 bg-amber-400/80" />
+          {/* Bounding Box */}
+          <div className="relative px-3 py-1 rounded-lg border-2 border-cyan-400 bg-cyan-950/25 shadow-[0_0_20px_rgba(34,211,238,0.45)] backdrop-blur-[1px]">
+            <div className="text-xs sm:text-sm font-bold text-white/90 whitespace-nowrap max-w-[220px] truncate drop-shadow">
+              {previewText || 'Subtitle'}
+            </div>
+            {/* Center Anchor Dot */}
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-cyan-300 border border-zinc-950" />
+          </div>
         </div>
       )}
 
@@ -353,28 +390,44 @@ export const MainScreenGeometryBar: React.FC<BarProps> = ({ state, lineNumber, o
           <div className="flex flex-col gap-1.5 w-full">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-zinc-400">
-                Drag on video · X: <span className="text-cyan-300">{state.pos.x}</span> Y: <span className="text-cyan-300">{state.pos.y}</span>
+                Drag box · X: <span className="text-cyan-300">{state.pos.x}</span> Y: <span className="text-cyan-300">{state.pos.y}</span>
               </span>
-              <span className="font-mono text-amber-300">Rotate (\frz): {state.rotZ}°</span>
-            </div>
-            <div className="flex items-center gap-2 w-full">
-              <input
-                type="range"
-                min={-180}
-                max={180}
-                value={state.rotZ}
-                onChange={(e) => onChange({ ...state, rotZ: Number(e.target.value) })}
-                className="flex-1 h-1.5 accent-amber-400 cursor-pointer"
-              />
-              {state.rotZ !== 0 && (
+              {(state.rotZ !== 0 || state.scaleX !== 100 || state.scaleY !== 100) && (
                 <button
                   type="button"
-                  onClick={() => onChange({ ...state, rotZ: 0 })}
+                  onClick={() => onChange({ ...state, rotZ: 0, scaleX: 100, scaleY: 100 })}
                   className="px-2 py-0.5 rounded bg-white/[0.08] text-zinc-300 text-[10px] font-semibold cursor-pointer"
                 >
-                  0°
+                  Reset
                 </button>
               )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
+              <div className="flex items-center gap-2">
+                <span className="text-[10.5px] font-mono text-amber-300 shrink-0 w-20">Rot: {state.rotZ}°</span>
+                <input
+                  type="range"
+                  min={-180}
+                  max={180}
+                  value={state.rotZ}
+                  onChange={(e) => onChange({ ...state, rotZ: Number(e.target.value) })}
+                  className="flex-1 h-1.5 accent-amber-400 cursor-pointer"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10.5px] font-mono text-cyan-300 shrink-0 w-20">Size: {state.scaleX}%</span>
+                <input
+                  type="range"
+                  min={50}
+                  max={200}
+                  value={state.scaleX}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    onChange({ ...state, scaleX: v, scaleY: v });
+                  }}
+                  className="flex-1 h-1.5 accent-cyan-400 cursor-pointer"
+                />
+              </div>
             </div>
           </div>
         )}
