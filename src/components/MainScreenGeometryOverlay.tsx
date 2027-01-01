@@ -53,7 +53,7 @@ export function buildDirectAssPath(pts: GeoPoint[], closed: boolean, bezier: boo
 
 export function buildDirectGeometryTag(state: DirectGeometryState, resX: number, resY: number): string {
   const { tool, pos, moveStart, moveEnd, clipA, clipB, inverseClip, org, rotZ, rotX, rotY, scaleX, scaleY, vectorPoints, vectorClosed, vectorBezier } = state;
-  if (tool === 'pos') return `{\\pos(${pos.x},${pos.y})}`;
+  if (tool === 'pos') return `{\\pos(${pos.x},${pos.y})${rotZ !== 0 ? `\\frz${rotZ}` : ''}}`;
   if (tool === 'move') return `{\\move(${moveStart.x},${moveStart.y},${moveEnd.x},${moveEnd.y})}`;
   if (tool === 'clip') {
     const x1 = Math.min(clipA.x, clipB.x);
@@ -350,9 +350,33 @@ export const MainScreenGeometryBar: React.FC<BarProps> = ({ state, lineNumber, o
       {/* Compact Tool Controls */}
       <div className="flex items-center justify-between gap-2 flex-wrap text-[11px]">
         {state.tool === 'pos' && (
-          <span className="font-mono text-zinc-400">
-            Drag crosshair on video · X: <span className="text-cyan-300">{state.pos.x}</span> Y: <span className="text-cyan-300">{state.pos.y}</span>
-          </span>
+          <div className="flex flex-col gap-1.5 w-full">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-zinc-400">
+                Drag on video · X: <span className="text-cyan-300">{state.pos.x}</span> Y: <span className="text-cyan-300">{state.pos.y}</span>
+              </span>
+              <span className="font-mono text-amber-300">Rotate (\frz): {state.rotZ}°</span>
+            </div>
+            <div className="flex items-center gap-2 w-full">
+              <input
+                type="range"
+                min={-180}
+                max={180}
+                value={state.rotZ}
+                onChange={(e) => onChange({ ...state, rotZ: Number(e.target.value) })}
+                className="flex-1 h-1.5 accent-amber-400 cursor-pointer"
+              />
+              {state.rotZ !== 0 && (
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...state, rotZ: 0 })}
+                  className="px-2 py-0.5 rounded bg-white/[0.08] text-zinc-300 text-[10px] font-semibold cursor-pointer"
+                >
+                  0°
+                </button>
+              )}
+            </div>
+          </div>
         )}
         {state.tool === 'org' && (
           <div className="flex items-center gap-2 w-full">

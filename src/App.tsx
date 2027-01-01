@@ -9478,7 +9478,7 @@ export default function App() {
 
       {/* Editor Overlay */}
       <AnimatePresence>
-        {editingIndex !== null && showTextEditor && subtitles[editingIndex] && (
+        {editingIndex !== null && showTextEditor && !isGeometryModalOpen && subtitles[editingIndex] && (
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -9609,6 +9609,21 @@ export default function App() {
                     >
                       <Zap className="w-3.5 h-3.5" />
                       Animation
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const sub = subtitles[editingIndex];
+                        if (sub && (smoothTime < sub.start || smoothTime > sub.end)) {
+                          stableSeek(sub.start + Math.min(0.1, Math.max(0, (sub.end - sub.start) * 0.2)));
+                        }
+                        openDirectGeometry();
+                      }}
+                      className="px-2.5 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 rounded text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                      title="Drag Position (\pos) & Rotate (\frz) directly on Video"
+                    >
+                      <Move className="w-3.5 h-3.5" />
+                      Position / Rotate
                     </button>
 
                 </div>
