@@ -7,6 +7,10 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   build-apk:
     name: Build Debug APK
@@ -50,4 +54,36 @@ jobs:
           name: AFXSUBS-STUDIO-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      - name: Keep Only Latest 15 Workflow Runs
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          node -e "
+          (async () => {
+            const headers = {
+              Authorization: 'Bearer ' + process.env.GH_TOKEN,
+              Accept: 'application/vnd.github+json',
+              'User-Agent': 'afxsubs-cleanup'
+            };
+            const allRuns = [];
+            for (let page = 1; page <= 10; page++) {
+              const res = await fetch('https://api.github.com/repos/' + process.env.REPO + '/actions/runs?per_page=100&page=' + page, { headers });
+              if (!res.ok) break;
+              const data = await res.json();
+              const runs = data.workflow_runs || [];
+              allRuns.push(...runs);
+              if (runs.length < 100) break;
+            }
+            allRuns.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            const toDelete = allRuns.slice(15).filter(r => r.status === 'completed');
+            console.log('Total runs:', allRuns.length, 'Deleting old runs:', toDelete.length);
+            for (const r of toDelete) {
+              const delRes = await fetch('https://api.github.com/repos/' + process.env.REPO + '/actions/runs/' + r.id, { method: 'DELETE', headers });
+              if (!delRes.ok) console.log('Failed to delete run', r.id, delRes.status);
+            }
+          })();
+          "
 
