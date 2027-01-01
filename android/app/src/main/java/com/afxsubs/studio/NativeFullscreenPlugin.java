@@ -1042,4 +1042,23 @@ public class NativeFullscreenPlugin extends Plugin {
         }
         call.resolve();
     }
+
+    @PluginMethod
+    public void getAppVersionInfo(PluginCall call) {
+        JSObject ret = new JSObject();
+        try {
+            android.content.pm.PackageInfo pInfo = getContext()
+                .getPackageManager()
+                .getPackageInfo(getContext().getPackageName(), 0);
+            long vCode = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
+                ? pInfo.getLongVersionCode()
+                : pInfo.versionCode;
+            ret.put("versionCode", (int) vCode);
+            ret.put("versionName", pInfo.versionName != null ? pInfo.versionName : "1.0.0");
+        } catch (Exception e) {
+            ret.put("versionCode", 0);
+            ret.put("versionName", "0.0.0");
+        }
+        call.resolve(ret);
+    }
 }

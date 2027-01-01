@@ -14,13 +14,15 @@ import {
   Download,
   AlertCircle,
   CheckCircle2,
-  UserCheck
+  UserCheck,
+  Lock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   getDocsFromServer,
   onSnapshot,
@@ -71,6 +73,7 @@ interface AdminConsoleProps {
   onClose: () => void;
   firebaseUser: any;
   onSyncCurrentUserPlan?: (plan: PlanTier, updatedAt: string) => void;
+  currentAppVersionCode?: number;
 }
 
 const TIER_STYLES: Record<PlanTier, { active: string; text: string; short: string }> = {
@@ -133,7 +136,8 @@ export function AdminConsole({
   isOpen,
   onClose,
   firebaseUser,
-  onSyncCurrentUserPlan
+  onSyncCurrentUserPlan,
+  currentAppVersionCode = 0
 }: AdminConsoleProps) {
   const ownerAllowed = isOwnerEmail(firebaseUser?.email) && firebaseUser?.emailVerified === true;
 
@@ -155,6 +159,53 @@ export function AdminConsole({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  // Remote APK Version Lock & Force Update state
+  const [minVersionCodeInput, setMinVersionCodeInput] = useState<string>('0');
+  const [forceDisableAll, setForceDisableAll] = useState<boolean>(false);
+  const [lockMessageInput, setLockMessageInput] = useState<string>('Yeh purana APK band kar diya gaya hai. Naya APK lene ke liye Owner se contact karein.');
+  const [updateUrlInput, setUpdateUrlInput] = useState<string>('');
+  const [isSavingAppLock, setIsSavingAppLock] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isOpen || !ownerAllowed) return;
+    getDoc(doc(db, 'app_config', 'version'))
+      .then((snap) => {
+        if (snap.exists()) {
+          const d = snap.data() as any;
+          if (typeof d.minVersionCode === 'number') setMinVersionCodeInput(String(d.minVersionCode));
+          if (typeof d.forceDisableAll === 'boolean') setForceDisableAll(d.forceDisableAll);
+          if (typeof d.lockMessage === 'string' && d.lockMessage) setLockMessageInput(d.lockMessage);
+          if (typeof d.updateUrl === 'string') setUpdateUrlInput(d.updateUrl);
+        }
+      })
+      .catch(() => {});
+  }, [isOpen, ownerAllowed]);
+
+  const handleSaveAppLock = async (overrideMin?: number, overrideForce?: boolean) => {
+    if (!ownerAllowed) return;
+    setIsSavingAppLock(true);
+    try {
+      const minVer = overrideMin !== undefined ? overrideMin : Math.max(0, parseInt(minVersionCodeInput, 10) || 0);
+      const force = overrideForce !== undefined ? overrideForce : forceDisableAll;
+      if (overrideMin !== undefined) setMinVersionCodeInput(String(overrideMin));
+      if (overrideForce !== undefined) setForceDisableAll(overrideForce);
+
+      await setDoc(doc(db, 'app_config', 'version'), {
+        minVersionCode: minVer,
+        forceDisableAll: force,
+        lockMessage: lockMessageInput.trim() || 'Yeh purana APK band kar diya gaya hai. Naya APK lene ke liye Owner se contact karein.',
+        updateUrl: updateUrlInput.trim(),
+        updatedAt: new Date().toISOString(),
+        updatedBy: firebaseUser?.email || 'owner'
+      }, { merge: true });
+      showFeedback('success', `APK Lock saved! Min Build: #${minVer}${force ? ' (ALL LOCKED)' : ''}`);
+    } catch (err: any) {
+      showFeedback('error', err?.message || 'APK Lock save karne mein error aaya.');
+    } finally {
+      setIsSavingAppLock(false);
+    }
+  };
 
   const showFeedback = useCallback((type: 'success' | 'error', message: string) => {
     setFeedback({ type, message });
@@ -642,6 +693,100 @@ export function AdminConsole({
 
             {/* Scrollable Body */}
             <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 flex flex-col gap-5">
+              {/* Remote APK Lock & Force Update Control */}
+              <div className="bg-[#10131d] border border-rose-500/25 rounded-xl p-4 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-300">
+                      <Lock className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-white">Old APK Lock &amp; Force Update</div>
+                      <div className="text-[10.5px] text-zinc-400">
+                        Purane APKs ko remotely band karein (Owner account hamesha unlocked rahega)
+                      </div>
+                    </div>
+                  </div>
+                  {currentAppVersionCode > 0 && (
+                    <span className="text-[10.5px] font-mono font-bold text-cyan-300 bg-cyan-500/12 border border-cyan-500/25 px-2 py-0.5 rounded-full">
+                      Your APK Build: #{currentAppVersionCode}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10.5px] font-semibold text-zinc-400">
+                      Min Required Build # (isse niche wale band)
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={0}
+                        value={minVersionCodeInput}
+                        onChange={(e) => setMinVersionCodeInput(e.target.value)}
+                        className="w-24 rounded-lg border border-white/[0.1] bg-[#090c14] px-2.5 py-1.5 text-xs font-mono text-white outline-none focus:border-cyan-400/60"
+                      />
+                      {currentAppVersionCode > 0 && (
+                        <button
+                          type="button"
+                          disabled={isSavingAppLock}
+                          onClick={() => handleSaveAppLock(currentAppVersionCode, false)}
+                          className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-200 text-[11px] font-bold cursor-pointer active:scale-95"
+                        >
+                          Lock &lt; #{currentAppVersionCode}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10.5px] font-semibold text-zinc-400">
+                      New APK Link (optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={updateUrlInput}
+                      onChange={(e) => setUpdateUrlInput(e.target.value)}
+                      placeholder="https://... (download link ya Telegram)"
+                      className="w-full rounded-lg border border-white/[0.1] bg-[#090c14] px-2.5 py-1.5 text-xs text-white outline-none focus:border-cyan-400/60"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10.5px] font-semibold text-zinc-400">Lock Screen Message</label>
+                  <input
+                    type="text"
+                    value={lockMessageInput}
+                    onChange={(e) => setLockMessageInput(e.target.value)}
+                    className="w-full rounded-lg border border-white/[0.1] bg-[#090c14] px-2.5 py-1.5 text-xs text-white outline-none focus:border-cyan-400/60"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setForceDisableAll((v) => !v)}
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                      forceDisableAll
+                        ? 'bg-rose-500 text-white border-rose-400'
+                        : 'bg-white/[0.04] text-zinc-300 border-white/[0.1] hover:text-white'
+                    }`}
+                  >
+                    {forceDisableAll ? '🔒 Emergency Lock: ON (Sab Band)' : '🔓 Emergency Lock: OFF'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSavingAppLock}
+                    onClick={() => handleSaveAppLock()}
+                    className="px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-[#070a10] text-xs font-extrabold cursor-pointer active:scale-95 disabled:opacity-50"
+                  >
+                    {isSavingAppLock ? 'Saving...' : 'Save Lock Settings'}
+                  </button>
+                </div>
+              </div>
+
               {/* KPI Metrics Strip */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="bg-[#10131d] border border-white/[0.07] rounded-xl px-4 py-3 flex items-center justify-between">

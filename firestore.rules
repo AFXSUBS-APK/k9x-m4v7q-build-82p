@@ -181,6 +181,13 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidEmailKey(emailKey);
     }
 
+    // Remote APK Version Lock & Force Update Config
+    match /app_config/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create, update, delete: if isAdmin() && isValidId(docId);
+    }
+
     // Custom Username Accounts (Bina Gmail ke multi-device access)
     match /sub_accounts/{username} {
       allow get: if isValidId(username);
