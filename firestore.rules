@@ -191,7 +191,7 @@ service cloud.firestore {
     // Custom Username Accounts (Bina Gmail ke multi-device access)
     match /sub_accounts/{username} {
       allow get: if isValidId(username);
-      allow list: if false;
+      allow list: if isAdmin();
       allow create: if isValidId(username) && incoming().username == username;
       allow update: if isValidId(username) && incoming().username == username;
 

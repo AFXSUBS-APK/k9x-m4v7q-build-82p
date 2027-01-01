@@ -145,10 +145,11 @@ export function AdminConsole({
 
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
   const [emailGrants, setEmailGrants] = useState<EmailPlanRecord[]>([]);
+  const [subAccounts, setSubAccounts] = useState<Array<{ id: string; username: string; displayName: string; contact: string; plan: PlanTier; createdAt: string; lastLoginAt: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'users' | 'grants'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'grants' | 'registered'>('users');
   const [searchQuery, setSearchQuery] = useState('');
   const [tierFilter, setTierFilter] = useState<'ALL' | 'PAID' | 'RECENT' | PlanTier>('ALL');
 
@@ -289,9 +290,33 @@ export function AdminConsole({
       }
     );
 
+    const unsubSubAccounts = onSnapshot(
+      collection(db, 'sub_accounts'),
+      (snap) => {
+        const list: Array<{ id: string; username: string; displayName: string; contact: string; plan: PlanTier; createdAt: string; lastLoginAt: string }> = [];
+        snap.forEach((d) => {
+          const data = d.data() || {};
+          if (data.linkedUsername) return; // skip contact pointer docs
+          list.push({
+            id: d.id,
+            username: data.username || d.id,
+            displayName: data.displayName || data.username || d.id,
+            contact: data.contact || '',
+            plan: normalizePlan(data.plan),
+            createdAt: data.createdAt || '',
+            lastLoginAt: data.lastLoginAt || data.createdAt || ''
+          });
+        });
+        list.sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0));
+        setSubAccounts(list);
+      },
+      () => {}
+    );
+
     return () => {
       unsubUsers();
       unsubGrants();
+      unsubSubAccounts();
     };
   }, [isOpen, ownerAllowed, parseUserSnap, showFeedback]);
 
@@ -947,6 +972,17 @@ export function AdminConsole({
                   >
                     Gmail Grants ({emailGrants.length})
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('registered')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                      activeTab === 'registered'
+                        ? 'bg-white/[0.1] text-white'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    Registered ({subAccounts.length})
+                  </button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 flex-1 md:justify-end">
@@ -1208,6 +1244,52 @@ export function AdminConsole({
                       })}
                     </div>
                   )}
+                </div>
+              )}
+
+              {activeTab === 'registered' && (
+                <div className="bg-[#10131d] border border-white/[0.08] rounded-xl overflow-hidden">
+                  {(() => {
+                    const q = searchQuery.trim().toLowerCase();
+                    const filtered = subAccounts.filter(
+                      (acc) =>
+                        !q ||
+                        acc.username.toLowerCase().includes(q) ||
+                        acc.displayName.toLowerCase().includes(q) ||
+                        acc.contact.toLowerCase().includes(q)
+                    );
+                    if (filtered.length === 0) {
+                      return (
+                        <div className="py-12 px-4 text-center text-xs text-zinc-400">
+                          Abhi koi Username/Contact registered account nahi mila.
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="divide-y divide-white/[0.06]">
+                        {filtered.map((acc) => (
+                          <div key={acc.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-bold text-white">{acc.displayName}</span>
+                                <span className="text-[10.5px] font-mono text-cyan-300">@{acc.username}</span>
+                                <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${TIER_STYLES[acc.plan].active}`}>
+                                  {acc.plan}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-zinc-400 font-mono mt-0.5">
+                                {acc.contact ? `${acc.contact} · ` : ''}
+                                Registered: {acc.createdAt ? formatExactDateTime(acc.createdAt) : 'Unknown'}
+                              </div>
+                            </div>
+                            <div className="text-[10.5px] text-zinc-500 font-mono">
+                              Last Active: {acc.lastLoginAt ? formatExactDateTime(acc.lastLoginAt) : '—'}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
             </div>
