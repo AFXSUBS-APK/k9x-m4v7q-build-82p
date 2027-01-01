@@ -131,7 +131,7 @@ export function MkvExtractorPage({
     setExtractedSubs({});
     setInstalledFontIds({});
     setExtractProgress(0);
-    onNotify?.('MKV Extractor list clear ho gayi.', 'info');
+    onNotify?.('MKV Extractor session cleared.', 'info');
   };
 
   const handleAnalyzeFile = async (file: File) => {
@@ -146,15 +146,15 @@ export function MkvExtractorPage({
       const res = await scanMkvFile(file);
       setScanResult(res);
       if (res.subtitleTracks.length === 0 && res.attachments.length === 0) {
-        onNotify?.('Is MKV mein koi embedded subtitle ya font nahi mila.', 'info');
+        onNotify?.('No embedded subtitles or fonts found in this MKV file.', 'info');
       } else {
         onNotify?.(
-          `Found ${res.subtitleTracks.length} subtitle track(s) & ${res.attachments.filter((a) => a.isFont).length} font(s)!`,
+          `Found ${res.subtitleTracks.length} subtitle track(s) & ${res.attachments.filter((a) => a.isFont).length} font(s).`,
           'success'
         );
       }
     } catch (err: any) {
-      const msg = err?.message || 'MKV file scan karne mein error aaya.';
+      const msg = err?.message || 'Failed to scan MKV file.';
       setScanError(msg);
       onNotify?.(msg, 'error');
     } finally {
@@ -165,12 +165,12 @@ export function MkvExtractorPage({
   const handleExtractAllSubtitles = async () => {
     if (!scanResult) return;
     if (!selectedFile) {
-      onNotify?.('Subtitles extract karne ke liye please .MKV file dubara select karein (fonts aur scan results saved hain).', 'info');
+      onNotify?.('Please re-select the .MKV file to extract subtitles (fonts and scan info are saved).', 'info');
       return;
     }
     const extractable = scanResult.subtitleTracks.filter((t) => t.isTextExtractable);
     if (extractable.length === 0) {
-      onNotify?.('Koi text-based subtitle track (ASS/SSA/SRT/VTT) nahi mila.', 'error');
+      onNotify?.('No text-based subtitle tracks (ASS/SSA/SRT/VTT) found.', 'error');
       return;
     }
     setIsExtractingSubs(true);
@@ -185,9 +185,9 @@ export function MkvExtractorPage({
       const map: Record<number, ExtractedSubtitleTrack> = {};
       for (const item of list) map[item.trackNumber] = item;
       setExtractedSubs(map);
-      onNotify?.(`${list.length} subtitle track(s) extract ho gaye!`, 'success');
+      onNotify?.(`Extracted ${list.length} subtitle track(s)!`, 'success');
     } catch (err: any) {
-      onNotify?.(err?.message || 'Subtitle extract karne mein error aaya.', 'error');
+      onNotify?.(err?.message || 'Failed to extract subtitle tracks.', 'error');
     } finally {
       setIsExtractingSubs(false);
     }
@@ -211,7 +211,7 @@ export function MkvExtractorPage({
       await onInstallFontFile(file);
       setInstalledFontIds((prev) => ({ ...prev, [att.id]: true }));
     } catch (err: any) {
-      onNotify?.(`Font "${att.fileName}" install nahi ho paya.`, 'error');
+      onNotify?.(`Failed to install font "${att.fileName}".`, 'error');
     }
   };
 
@@ -230,7 +230,7 @@ export function MkvExtractorPage({
       } catch {}
     }
     setIsInstallingAllFonts(false);
-    onNotify?.(`${count}/${fontAtts.length} embedded fonts Font Manager mein install ho gaye!`, 'success');
+    onNotify?.(`Installed ${count}/${fontAtts.length} embedded fonts to Font Manager!`, 'success');
   };
 
   const fontAttachments = scanResult?.attachments.filter((a) => a.isFont) || [];
@@ -252,75 +252,77 @@ export function MkvExtractorPage({
         }}
       />
 
-      {/* Sleek Dark-Glass App Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 px-0.5 pt-1">
+      {/* Clean Flat App Header (Matches Fonts Page) */}
+      <div className="flex items-center justify-between gap-2 px-0.5 pt-1">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-fuchsia-500/12 border border-fuchsia-500/25 flex items-center justify-center shrink-0">
-            <FileVideo className="w-4 h-4 text-fuchsia-300" strokeWidth={2.1} />
+          <div className="w-9 h-9 rounded-xl bg-cyan-500/12 border border-cyan-500/25 flex items-center justify-center shrink-0">
+            <FileVideo className="w-4 h-4 text-cyan-300" strokeWidth={2.1} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-extrabold tracking-tight text-white truncate">
                 MKV Extractor
               </h2>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-fuchsia-300 bg-fuchsia-500/10 border border-fuchsia-500/20 px-2 py-0.5 rounded-full shrink-0">
-                Subtitles + Fonts
-              </span>
+              {scanResult && (
+                <span className="text-[10.5px] font-mono font-bold text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full shrink-0">
+                  {scanResult.subtitleTracks.length + fontAttachments.length}
+                </span>
+              )}
             </div>
-            <p className="text-[11px] text-zinc-400 truncate leading-tight">
-              .mkv file se embedded .ASS / .SRT aur .TTF / .OTF fonts 1-tap mein nikalein
+            <p className="text-[10.5px] text-zinc-400 truncate leading-tight">
+              Extract embedded subtitles &amp; fonts
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {isCurrentVideoMkv && currentVideoFile && (
             <button
               type="button"
               onClick={() => handleAnalyzeFile(currentVideoFile)}
               disabled={isScanning}
-              className="px-3 py-2 rounded-xl bg-[#0e1b33] hover:bg-[#132547] border border-cyan-500/30 text-cyan-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+              className="h-9 px-3 rounded-full bg-[#141824] hover:bg-[#1a2030] border border-white/[0.12] hover:border-cyan-400/40 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
             >
               <Film className="w-3.5 h-3.5" />
-              <span>Use Editor MKV</span>
+              <span className="hidden sm:inline">Editor MKV</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isScanning}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-cyan-600 hover:from-fuchsia-500 hover:to-cyan-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-fuchsia-950/30 cursor-pointer active:scale-95 transition-all"
+            className="h-9 px-3.5 rounded-full bg-[#141824] hover:bg-[#1a2030] border border-white/[0.12] hover:border-cyan-400/40 text-white text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
           >
-            <Upload className="w-3.5 h-3.5" />
-            <span>{selectedFile ? 'Pick Another MKV' : 'Select .MKV File'}</span>
+            <Upload className="w-3.5 h-3.5 text-cyan-300" />
+            <span>{scanResult ? 'Change MKV' : 'Select MKV'}</span>
           </button>
         </div>
       </div>
 
-      {/* Empty State */}
-      {!selectedFile && !isScanning && (
+      {/* Empty State (Clean Fonts-page Card) */}
+      {!scanResult && !isScanning && (
         <div
           onClick={() => fileInputRef.current?.click()}
-          className="bg-[#090d15] border border-dashed border-white/[0.14] hover:border-fuchsia-400/50 rounded-2xl py-14 px-4 flex flex-col items-center justify-center text-center cursor-pointer transition-colors"
+          className="bg-[#090d15] border border-dashed border-white/[0.12] hover:border-cyan-400/45 rounded-2xl py-14 px-4 flex flex-col items-center justify-center text-center cursor-pointer transition-colors"
         >
-          <div className="w-12 h-12 rounded-2xl bg-fuchsia-500/10 border border-fuchsia-500/25 flex items-center justify-center mb-3 text-fuchsia-300">
-            <FileVideo className="w-6 h-6" />
+          <div className="w-11 h-11 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center mb-3 text-cyan-300">
+            <FileVideo className="w-5 h-5" />
           </div>
-          <p className="text-sm font-bold text-white mb-1">Apni .MKV Anime File Choose Karein</p>
+          <p className="text-sm font-bold text-white mb-1">Select an .MKV File</p>
           <p className="text-xs text-zinc-400 max-w-sm leading-relaxed">
-            App bina internet ke phone par hi MKV ke andar chhupe{' '}
-            <span className="text-cyan-300 font-semibold">.ASS / .SRT subtitles</span> aur{' '}
-            <span className="text-pink-300 font-semibold">.TTF / .OTF fonts</span> scan aur extract karega.
+            Scan and extract embedded{' '}
+            <span className="text-cyan-300 font-semibold">.ASS / .SRT subtitles</span> and{' '}
+            <span className="text-pink-300 font-semibold">.TTF / .OTF fonts</span> offline on your device.
           </p>
         </div>
       )}
 
       {/* Scanning State */}
       {isScanning && (
-        <div className="bg-[#090d15] border border-white/[0.08] rounded-2xl p-6 flex items-center gap-3">
+        <div className="bg-[#090d15] border border-white/[0.08] rounded-2xl p-5 flex items-center gap-3">
           <Loader2 className="w-5 h-5 text-cyan-400 animate-spin shrink-0" />
           <div>
-            <div className="text-sm font-bold text-white">MKV Header Scan ho raha hai...</div>
+            <div className="text-sm font-bold text-white">Scanning MKV header...</div>
             <div className="text-xs text-zinc-400">{selectedFile?.name}</div>
           </div>
         </div>
@@ -373,7 +375,7 @@ export function MkvExtractorPage({
                     Embedded Fonts ({fontAttachments.length})
                   </h3>
                   <p className="text-[10.5px] text-zinc-400">
-                    1-tap mein Font Manager &amp; JASSUB preview mein install karein
+                    Install directly into Font Manager &amp; JASSUB preview
                   </p>
                 </div>
               </div>
@@ -397,7 +399,7 @@ export function MkvExtractorPage({
 
             {fontAttachments.length === 0 ? (
               <div className="text-xs text-zinc-500 py-3 px-1">
-                Is MKV file mein koi embedded font attachment nahi mila.
+                No embedded fonts found in this MKV file.
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -462,7 +464,7 @@ export function MkvExtractorPage({
                     Embedded Subtitles ({scanResult.subtitleTracks.length})
                   </h3>
                   <p className="text-[10.5px] text-zinc-400">
-                    Extract karke seedha Visual Editor mein kholein ya .ASS/.SRT save karein
+                    Extract to open in Visual Editor or save as .ASS / .SRT
                   </p>
                 </div>
               </div>
@@ -500,7 +502,7 @@ export function MkvExtractorPage({
 
             {scanResult.subtitleTracks.length === 0 ? (
               <div className="text-xs text-zinc-500 py-3 px-1">
-                Is MKV file mein koi embedded subtitle track nahi mila.
+                No embedded subtitle tracks found in this MKV file.
               </div>
             ) : (
               <div className="flex flex-col gap-2">
@@ -533,7 +535,7 @@ export function MkvExtractorPage({
                         </div>
                         {!track.isTextExtractable && (
                           <div className="text-[10.5px] text-amber-300/90 mt-0.5">
-                            Bitmap track ({track.codecId}) — image-based PGS/VobSub text mein extract nahi hota.
+                            Bitmap track ({track.codecId}) — image-based PGS/VobSub cannot be extracted as text.
                           </div>
                         )}
                       </div>
