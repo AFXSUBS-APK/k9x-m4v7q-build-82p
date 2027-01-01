@@ -277,51 +277,54 @@ export const WordDictionaryManager: React.FC<WordDictionaryManagerProps> = ({ on
   });
 
   return (
-    <div className="relative z-10 flex flex-col gap-4 sm:gap-5 text-[#e6ebf2] w-full max-w-5xl mx-auto pb-[max(3.5rem,env(safe-area-inset-bottom))] px-3 sm:px-4">
-      {/* Top Banner Header */}
-      <div className="afx-studio-card afx-studio-card-cyan p-4 sm:p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="flex items-start sm:items-center gap-4">
-            <div className="w-12 h-12 rounded-[14px] bg-[#0a202b] border border-cyan-500/40 shadow-[0_0_22px_rgba(34,211,238,0.16)] flex items-center justify-center text-cyan-300 shrink-0">
-              <BookOpen className="w-5 h-5" strokeWidth={2.1} />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-[-0.015em]">
-                <span className="home-title-shimmer-blue">Words Rules Manager</span>
-              </h1>
-              <p className="text-xs sm:text-sm text-[#8b95a7] max-w-xl mt-0.5 leading-relaxed">
-                Male ↔ Female gender conversion ke custom word rules add aur manage karein.
-              </p>
-            </div>
+    <div className="relative z-10 flex flex-col gap-3.5 sm:gap-5 text-white w-full mx-auto pb-[max(3.5rem,env(safe-area-inset-bottom))]">
+      {/* Clean Fonts-Page Header with MKV Fuchsia-Cyan Colors */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 px-0.5 pt-1">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-fuchsia-500/12 border border-fuchsia-500/25 flex items-center justify-center shrink-0">
+            <BookOpen className="w-4 h-4 text-fuchsia-300" strokeWidth={2.1} />
           </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-extrabold tracking-tight text-white truncate">
+                Words Rules
+              </h2>
+              <span className="text-[10.5px] font-mono font-bold text-fuchsia-300 bg-fuchsia-500/10 border border-fuchsia-500/20 px-2 py-0.5 rounded-full shrink-0">
+                {pairs.length}
+              </span>
+            </div>
+            <p className="text-[10.5px] text-zinc-400 truncate leading-tight">
+              Male ↔ Female gender conversion dictionary
+            </p>
+          </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {onOpenGrammarModal && (
-              <button
-                onClick={onOpenGrammarModal}
-                className="px-4 py-2 rounded-full bg-[#17112e] hover:bg-[#221944] text-violet-200 border border-[#4c328a]/80 font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                Quick Rules
-              </button>
-            )}
-            {onBackToEditor && (
-              <button
-                onClick={onBackToEditor}
-                className="px-4 py-2 rounded-full bg-[#11151e] hover:bg-[#171d29] text-zinc-200 border border-white/[0.12] font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
-              >
-                ← Editor
-              </button>
-            )}
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {onOpenGrammarModal && (
             <button
-              onClick={handleResetDefaults}
-              className="px-3.5 py-2 rounded-full bg-[#070a10] hover:bg-white/[0.06] text-[#98a2b3] hover:text-white border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
-              title="Reset to default words"
+              onClick={onOpenGrammarModal}
+              className="h-9 px-3 rounded-full bg-[#141824] hover:bg-[#1a2030] border border-white/[0.12] hover:border-fuchsia-400/40 text-fuchsia-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap active:scale-95"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset
+              <Sparkles className="w-3.5 h-3.5 text-fuchsia-300" />
+              <span>Quick Rules</span>
             </button>
-          </div>
+          )}
+          {onBackToEditor && (
+            <button
+              onClick={onBackToEditor}
+              className="h-9 px-3 rounded-full bg-[#141824] hover:bg-[#1a2030] border border-white/[0.12] text-zinc-200 text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap active:scale-95"
+            >
+              ← Editor
+            </button>
+          )}
+          <button
+            onClick={handleResetDefaults}
+            className="h-9 px-3 rounded-full bg-[#141824] hover:bg-[#1a2030] border border-white/[0.1] text-zinc-400 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap active:scale-95"
+            title="Reset to default words"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset</span>
+          </button>
         </div>
       </div>
 
@@ -350,15 +353,15 @@ export const WordDictionaryManager: React.FC<WordDictionaryManagerProps> = ({ on
       </AnimatePresence>
 
       {/* Add New Word Form Card */}
-      <div className="afx-studio-card afx-studio-card-violet p-4 sm:p-6">
-        <h2 className="text-sm font-semibold text-white mb-4 flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-amber-300" />
+      <div className="bg-[#090d15] border border-white/[0.08] rounded-2xl p-3.5 sm:p-4">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-fuchsia-300 mb-3 flex items-center gap-1.5">
+          <Plus className="w-3.5 h-3.5" />
           Add New Gender Word Pair
-        </h2>
+        </h3>
 
-        <form onSubmit={handleAddPair} className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
-          <div className="sm:col-span-4 flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-cyan-300/90">
+        <form onSubmit={handleAddPair} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+          <div className="sm:col-span-4 flex flex-col gap-1">
+            <label className="text-[11px] font-medium text-cyan-300/90">
               Male Word / Form
             </label>
             <input
@@ -366,12 +369,12 @@ export const WordDictionaryManager: React.FC<WordDictionaryManagerProps> = ({ on
               placeholder="e.g. dekhta / dekhte"
               value={newMale}
               onChange={(e) => setNewMale(e.target.value)}
-              className="w-full afx-studio-input px-3.5 py-2.5 text-xs sm:text-sm"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#0e1420] px-3 py-2 text-xs text-white outline-none focus:border-cyan-400/60"
             />
           </div>
 
-          <div className="sm:col-span-4 flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-pink-300/90">
+          <div className="sm:col-span-4 flex flex-col gap-1">
+            <label className="text-[11px] font-medium text-pink-300/90">
               Female Word / Form
             </label>
             <input
@@ -379,16 +382,16 @@ export const WordDictionaryManager: React.FC<WordDictionaryManagerProps> = ({ on
               placeholder="e.g. uthogi, chahti, karungi"
               value={newFemale}
               onChange={(e) => setNewFemale(e.target.value)}
-              className="w-full afx-studio-input px-3.5 py-2.5 text-xs sm:text-sm"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#0e1420] px-3 py-2 text-xs text-white outline-none focus:border-fuchsia-400/60"
             />
           </div>
 
-          <div className="sm:col-span-2 flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[#8b95a7]">Category</label>
+          <div className="sm:col-span-2 flex flex-col gap-1">
+            <label className="text-[11px] font-medium text-zinc-400">Category</label>
             <select
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value as any)}
-              className="w-full afx-studio-input px-3 py-2.5 text-xs sm:text-sm cursor-pointer"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#0e1420] px-2.5 py-2 text-xs text-white outline-none cursor-pointer"
             >
               <option value="verb">Verb</option>
               <option value="pronoun">Pronoun</option>
@@ -401,9 +404,9 @@ export const WordDictionaryManager: React.FC<WordDictionaryManagerProps> = ({ on
           <div className="sm:col-span-2">
             <button
               type="submit"
-              className="w-full py-2.5 px-4 bg-[#17112e] hover:bg-[#221944] active:scale-95 text-violet-200 border border-[#4c328a]/80 font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+              className="w-full h-[34px] px-3.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-cyan-600 hover:from-fuchsia-500 hover:to-cyan-500 active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
               Add Word
             </button>
           </div>
@@ -411,19 +414,19 @@ export const WordDictionaryManager: React.FC<WordDictionaryManagerProps> = ({ on
       </div>
 
       {/* Controls Bar (Search + Filter Tabs) */}
-      <div className="afx-studio-panel p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="bg-[#090d15] border border-white/[0.08] rounded-2xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[#647084] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search word in dictionary..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full afx-studio-input pl-10 pr-3 py-2 text-xs sm:text-sm"
+            className="w-full rounded-xl border border-white/[0.08] bg-[#0e1420] pl-9 pr-3 py-1.5 text-xs text-white outline-none focus:border-cyan-400/50"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 scrollbar-none">
           {[
             { id: 'all', label: `All (${pairs.length})` },
             { id: 'custom', label: `Custom (${pairs.filter(p => p.isCustom).length})` },
@@ -436,10 +439,10 @@ export const WordDictionaryManager: React.FC<WordDictionaryManagerProps> = ({ on
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
               className={cn(
-                "px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0 transition-all cursor-pointer border whitespace-nowrap",
+                "px-3 py-1 rounded-full text-[11px] font-semibold shrink-0 transition-all cursor-pointer border whitespace-nowrap",
                 selectedCategory === cat.id
-                  ? "bg-[#161c2b] text-white border-indigo-400/50"
-                  : "bg-[#070a10] text-[#8b95a7] border-white/[0.06] hover:text-white hover:border-white/[0.14]"
+                  ? "bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/50"
+                  : "bg-[#0e1420] text-zinc-400 border-white/[0.06] hover:text-white hover:border-white/[0.14]"
               )}
             >
               {cat.label}
@@ -448,78 +451,74 @@ export const WordDictionaryManager: React.FC<WordDictionaryManagerProps> = ({ on
         </div>
       </div>
 
-      {/* Words Grid Display */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        <AnimatePresence>
-          {filteredPairs.map((pair, index) => (
-            <motion.div
-              key={`${pair.id}_${index}`}
-              layout
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
-              className={cn(
-                "afx-studio-card p-4 flex flex-col justify-between gap-3",
-                pair.isCustom ? "afx-studio-card-amber border-amber-500/30" : "afx-studio-card-blue"
-              )}
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium">
-                  <span className={cn(
-                    "capitalize",
-                    pair.category === 'verb' ? "text-cyan-300" :
-                    pair.category === 'pronoun' ? "text-violet-300" :
-                    pair.category === 'adjective' ? "text-pink-300" :
-                    pair.category === 'phrase' ? "text-emerald-300" :
-                    "text-amber-300"
-                  )}>
-                    {pair.category}
-                  </span>
-                  {pair.isCustom && (
-                    <span className="text-amber-300">· User Rule</span>
-                  )}
-                </div>
-
-                <button
-                  onClick={() => handleDeletePair(pair.id)}
-                  className="p-1.5 text-[#7e8a9f] hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer"
-                  title="Delete Word Pair"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+      {/* Words Grid Display (No layout thrash for instant filtering) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        {filteredPairs.map((pair, index) => (
+          <div
+            key={`${pair.id}_${index}`}
+            className={cn(
+              "bg-[#090d15] rounded-2xl p-3.5 border flex flex-col justify-between gap-2.5 transition-colors",
+              pair.isCustom
+                ? "border-amber-500/35 hover:border-amber-400/55"
+                : "border-white/[0.08] hover:border-fuchsia-400/35"
+            )}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-2">
+              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold">
+                <span className={cn(
+                  "capitalize",
+                  pair.category === 'verb' ? "text-cyan-300" :
+                  pair.category === 'pronoun' ? "text-violet-300" :
+                  pair.category === 'adjective' ? "text-pink-300" :
+                  pair.category === 'phrase' ? "text-emerald-300" :
+                  "text-amber-300"
+                )}>
+                  {pair.category}
+                </span>
+                {pair.isCustom && (
+                  <span className="text-amber-300">· User Rule</span>
+                )}
               </div>
 
-              {/* Male <-> Female Word Box */}
-              <div className="flex items-center justify-between gap-2 py-0.5">
-                <div className="flex flex-col gap-1 flex-1 min-w-0">
-                  <span className="text-[10px] font-medium text-cyan-300/80">
-                    {pair.male.includes('/') || pair.male.includes(',') ? 'Male (S/P)' : 'Male'}
-                  </span>
-                  <span className="text-xs sm:text-sm font-semibold text-white truncate font-mono bg-[#070a10] px-2.5 py-1.5 rounded-xl border border-white/[0.06]" title={pair.male}>
-                    {pair.male}
-                  </span>
-                </div>
+              <button
+                onClick={() => handleDeletePair(pair.id)}
+                className="p-1 text-zinc-500 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer"
+                title="Delete Word Pair"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
 
-                <ArrowRightLeft className="w-3.5 h-3.5 text-[#6f7a8e] shrink-0 mt-4" />
-
-                <div className="flex flex-col gap-1 flex-1 min-w-0 text-right">
-                  <span className="text-[10px] font-medium text-pink-300/80">Female</span>
-                  <span className="text-xs sm:text-sm font-semibold text-white truncate font-mono bg-[#070a10] px-2.5 py-1.5 rounded-xl border border-white/[0.06]">
-                    {pair.female}
-                  </span>
-                </div>
+            {/* Male <-> Female Word Box */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-1 flex-1 min-w-0">
+                <span className="text-[10px] font-medium text-cyan-300/80">
+                  {pair.male.includes('/') || pair.male.includes(',') ? 'Male (S/P)' : 'Male'}
+                </span>
+                <span className="text-xs font-semibold text-white truncate font-mono bg-[#0e1420] px-2.5 py-1.5 rounded-xl border border-white/[0.06]" title={pair.male}>
+                  {pair.male}
+                </span>
               </div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
+
+              <ArrowRightLeft className="w-3.5 h-3.5 text-zinc-500 shrink-0 mt-4" />
+
+              <div className="flex flex-col gap-1 flex-1 min-w-0 text-right">
+                <span className="text-[10px] font-medium text-pink-300/80">Female</span>
+                <span className="text-xs font-semibold text-white truncate font-mono bg-[#0e1420] px-2.5 py-1.5 rounded-xl border border-white/[0.06]" title={pair.female}>
+                  {pair.female}
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
 
         {filteredPairs.length === 0 && (
-          <div className="col-span-full py-14 flex flex-col items-center justify-center text-center gap-2.5 afx-studio-panel">
-            <div className="w-11 h-11 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center">
-              <Tag className="w-5 h-5 text-[#6f7a8e]" />
+          <div className="col-span-full py-14 flex flex-col items-center justify-center text-center gap-2.5 bg-[#090d15] border border-dashed border-white/[0.12] rounded-2xl">
+            <div className="w-11 h-11 rounded-2xl bg-fuchsia-500/10 border border-fuchsia-500/25 flex items-center justify-center">
+              <Tag className="w-5 h-5 text-fuchsia-300" />
             </div>
-            <p className="text-sm text-white font-semibold">Koi word match nahi hua</p>
-            <p className="text-xs text-[#8b95a7]">Upar form use karke naya custom word pair add karein.</p>
+            <p className="text-sm text-white font-semibold">No matching words found</p>
+            <p className="text-xs text-zinc-400">Use the form above to add a custom word pair.</p>
           </div>
         )}
       </div>
