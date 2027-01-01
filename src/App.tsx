@@ -1915,7 +1915,7 @@ export default function App() {
     } catch {}
   }, []);
 
-  // 6-hour URL video cache restore / cleanup & native progress listener
+  // 24-hour URL video cache restore / cleanup & native progress listener
   useEffect(() => {
     const raw = localStorage.getItem('afx_url_video_cache_v1');
     if (raw) {
@@ -1999,7 +1999,7 @@ export default function App() {
           percent: status === 'completed' ? 100 : pct,
           status,
           localPath: prog.path || prev.localPath,
-          expiresAt: now + 6 * 60 * 60 * 1000
+          expiresAt: now + 24 * 60 * 60 * 1000
         };
         try { localStorage.setItem('afx_url_video_cache_v1', JSON.stringify(next)); } catch {}
         return next;
@@ -2023,7 +2023,7 @@ export default function App() {
           localPath: prog.path || cur.localPath,
           proxyUrl: (prog as any).proxyUrl || cur.proxyUrl,
           updatedAt: now,
-          expiresAt: now + 6 * 60 * 60 * 1000
+          expiresAt: now + 24 * 60 * 60 * 1000
         };
         const next = prev.map((x, i) => (i === idx ? updated : x));
         try { localStorage.setItem('afx_url_downloads_list_v1', JSON.stringify(next)); } catch {}
@@ -2135,7 +2135,7 @@ export default function App() {
       })();
       const derivedName = decodeURIComponent(urlPath.split('/').pop() || 'online_video.mp4') || 'online_video.mp4';
       const cacheId = `url_${Date.now()}`;
-      const expiresAt = Date.now() + 6 * 60 * 60 * 1000;
+      const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
 
       setVideoFile(null);
       setVideoFileName(derivedName);
@@ -7529,7 +7529,7 @@ export default function App() {
                             {((/^https?:\/\//i.test(videoUrl || '') || !!urlCacheMeta) && (urlCacheMeta?.percent ?? bufferedPercent) > 0) && (
                               <span
                                 className="text-[9px] font-mono font-bold text-cyan-300 bg-black/50 border border-cyan-500/25 px-1.5 py-0.5 rounded"
-                                title="Buffered / Downloaded (saved 6h)"
+                                title="Buffered / Downloaded (saved 24h)"
                               >
                                 {Math.round(urlCacheMeta?.percent ?? bufferedPercent)}%
                               </span>
@@ -8525,7 +8525,7 @@ export default function App() {
                   localPath: res?.path || item.localPath,
                   proxyUrl: res?.proxyUrl || item.proxyUrl,
                   updatedAt: Date.now(),
-                  expiresAt: Date.now() + 6 * 60 * 60 * 1000
+                  expiresAt: Date.now() + 24 * 60 * 60 * 1000
                 });
               } catch {}
             }}

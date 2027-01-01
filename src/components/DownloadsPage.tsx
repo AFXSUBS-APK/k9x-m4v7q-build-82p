@@ -103,7 +103,7 @@ export function DownloadsPage({
               </span>
             </div>
             <p className="text-[11px] text-zinc-400 truncate leading-tight">
-              Active progress, speed, ETA &amp; 6-hour cached videos
+              Active progress, speed, ETA &amp; 24-hour cached videos
             </p>
           </div>
         </div>
