@@ -12,17 +12,27 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackParameters;
+import androidx.media3.common.Player;
+import androidx.media3.common.VideoSize;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.ui.AspectRatioFrameLayout;
+import androidx.media3.ui.PlayerView;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.JSObject;
 import java.io.File;
@@ -38,6 +48,11 @@ public class MainActivity extends BridgeActivity {
     private boolean isPipMode = false;
     private BroadcastReceiver pipControlReceiver;
     private static JSObject pendingSharedVideo = null;
+    private ExoPlayer exoPlayer = null;
+    private PlayerView exoPlayerView = null;
+    private final Handler exoHandler = new Handler(Looper.getMainLooper());
+    private Runnable exoTicker = null;
+    private boolean isExoActive = false;
 
     public static synchronized JSObject consumePendingSharedVideo() {
         JSObject out = pendingSharedVideo;
@@ -179,6 +194,24 @@ public class MainActivity extends BridgeActivity {
         if (uri == null) return;
 
         final Uri targetUri = uri;
+        String scheme = targetUri.getScheme() != null ? targetUri.getScheme().toLowerCase() : "";
+        if ("http".equals(scheme) || "https".equals(scheme)) {
+            JSObject payload = new JSObject();
+            payload.put("name", resolveDisplayName(targetUri));
+            payload.put("path", "");
+            payload.put("contentUri", targetUri.toString());
+            payload.put("isRemoteUrl", true);
+            synchronized (MainActivity.class) {
+                pendingSharedVideo = payload;
+            }
+            runOnUiThread(() -> {
+                if (getBridge() != null) {
+                    getBridge().triggerWindowJSEvent("nativeSharedVideo", payload.toString());
+                }
+            });
+            return;
+        }
+
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
                 String name = resolveDisplayName(targetUri);
@@ -264,6 +297,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onDestroy() {
+        exoStopInternal();
         if (pipControlReceiver != null) {
             try {
                 unregisterReceiver(pipControlReceiver);
@@ -309,5 +343,193 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             ViewCompat.requestApplyInsets(getBridge().getWebView());
         }
+    }
+
+    private void ensureExoPlayer() {
+        if (exoPlayer != null && exoPlayerView != null) return;
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+
+        View webView = getBridge().getWebView();
+        ViewGroup parent = (ViewGroup) webView.getParent();
+        if (parent == null) return;
+
+        exoPlayer = new ExoPlayer.Builder(this).build();
+        exoPlayerView = new PlayerView(this);
+        exoPlayerView.setUseController(false);
+        exoPlayerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        exoPlayerView.setShutterBackgroundColor(Color.BLACK);
+        exoPlayerView.setPlayer(exoPlayer);
+        exoPlayerView.setVisibility(View.GONE);
+
+        // Place PlayerView underneath WebView so JASSUB & controls stay on top
+        parent.addView(exoPlayerView, 0, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+
+        exoPlayer.addListener(new Player.Listener() {
+            @Override
+            public void onVideoSizeChanged(VideoSize videoSize) {
+                emitExoState();
+            }
+
+            @Override
+            public void onIsPlayingChanged(boolean isPlaying) {
+                emitExoState();
+            }
+
+            @Override
+            public void onPlaybackStateChanged(int playbackState) {
+                emitExoState();
+            }
+        });
+    }
+
+    private void emitExoState() {
+        if (!isExoActive || exoPlayer == null || getBridge() == null) return;
+        long posMs = Math.max(0L, exoPlayer.getCurrentPosition());
+        long durMs = exoPlayer.getDuration() > 0 ? exoPlayer.getDuration() : 0L;
+        int bufPct = exoPlayer.getBufferedPercentage();
+        boolean playing = exoPlayer.isPlaying();
+        VideoSize vs = exoPlayer.getVideoSize();
+
+        JSObject obj = new JSObject();
+        obj.put("currentTime", posMs / 1000.0);
+        obj.put("duration", durMs / 1000.0);
+        obj.put("isPlaying", playing);
+        obj.put("bufferedPercent", bufPct);
+        obj.put("videoWidth", vs != null ? vs.width : 0);
+        obj.put("videoHeight", vs != null ? vs.height : 0);
+        getBridge().triggerWindowJSEvent("nativeExoState", obj.toString());
+    }
+
+    private void startExoTicker() {
+        stopExoTicker();
+        exoTicker = new Runnable() {
+            @Override
+            public void run() {
+                if (!isExoActive || exoPlayer == null) return;
+                emitExoState();
+                exoHandler.postDelayed(this, 45);
+            }
+        };
+        exoHandler.post(exoTicker);
+    }
+
+    private void stopExoTicker() {
+        if (exoTicker != null) {
+            exoHandler.removeCallbacks(exoTicker);
+            exoTicker = null;
+        }
+    }
+
+    public void exoLoad(String url, float xDp, float yDp, float wDp, float hDp, boolean autoplay, double startTimeSec) {
+        runOnUiThread(() -> {
+            ensureExoPlayer();
+            if (exoPlayer == null || exoPlayerView == null) return;
+            isExoActive = true;
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().setBackgroundColor(Color.TRANSPARENT);
+            }
+            exoSetBoundsInternal(xDp, yDp, wDp, hDp);
+            exoPlayerView.setVisibility(View.VISIBLE);
+
+            exoPlayer.setMediaItem(MediaItem.fromUri(Uri.parse(url)));
+            exoPlayer.prepare();
+            if (startTimeSec > 0) {
+                exoPlayer.seekTo((long) (startTimeSec * 1000.0));
+            }
+            exoPlayer.setPlayWhenReady(autoplay);
+            startExoTicker();
+        });
+    }
+
+    public void exoSetBoundsInternal(float xDp, float yDp, float wDp, float hDp) {
+        if (exoPlayerView == null || getBridge() == null || getBridge().getWebView() == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        View webView = getBridge().getWebView();
+        int[] webLoc = new int[2];
+        webView.getLocationInWindow(webLoc);
+
+        ViewGroup parent = (ViewGroup) exoPlayerView.getParent();
+        int[] parentLoc = new int[2];
+        if (parent != null) parent.getLocationInWindow(parentLoc);
+
+        int leftPx = Math.round(xDp * density) + (webLoc[0] - parentLoc[0]);
+        int topPx = Math.round(yDp * density) + (webLoc[1] - parentLoc[1]);
+        int wPx = Math.max(2, Math.round(wDp * density));
+        int hPx = Math.max(2, Math.round(hDp * density));
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(wPx, hPx);
+        lp.leftMargin = leftPx;
+        lp.topMargin = topPx;
+        exoPlayerView.setLayoutParams(lp);
+    }
+
+    public void exoPlay() {
+        runOnUiThread(() -> {
+            if (exoPlayer != null) exoPlayer.play();
+        });
+    }
+
+    public void exoPause() {
+        runOnUiThread(() -> {
+            if (exoPlayer != null) exoPlayer.pause();
+        });
+    }
+
+    public void exoSeek(double timeSec) {
+        runOnUiThread(() -> {
+            if (exoPlayer != null) {
+                exoPlayer.seekTo(Math.max(0L, (long) (timeSec * 1000.0)));
+                emitExoState();
+            }
+        });
+    }
+
+    public void exoSetSpeed(float speed) {
+        runOnUiThread(() -> {
+            if (exoPlayer != null) {
+                exoPlayer.setPlaybackParameters(new PlaybackParameters(Math.max(0.25f, speed)));
+            }
+        });
+    }
+
+    public void exoSetMuted(boolean muted) {
+        runOnUiThread(() -> {
+            if (exoPlayer != null) {
+                exoPlayer.setVolume(muted ? 0f : 1f);
+            }
+        });
+    }
+
+    public void exoSetFit(String fit) {
+        runOnUiThread(() -> {
+            if (exoPlayerView == null) return;
+            if ("cover".equals(fit)) {
+                exoPlayerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
+            } else if ("stretch".equals(fit)) {
+                exoPlayerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);
+            } else {
+                exoPlayerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+            }
+        });
+    }
+
+    public void exoStopInternal() {
+        isExoActive = false;
+        stopExoTicker();
+        runOnUiThread(() -> {
+            if (exoPlayer != null) {
+                exoPlayer.stop();
+                exoPlayer.clearMediaItems();
+            }
+            if (exoPlayerView != null) {
+                exoPlayerView.setVisibility(View.GONE);
+            }
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().setBackgroundColor(Color.parseColor("#070a10"));
+            }
+        });
     }
 }

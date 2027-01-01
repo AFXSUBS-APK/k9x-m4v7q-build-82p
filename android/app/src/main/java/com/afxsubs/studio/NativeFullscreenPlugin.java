@@ -571,6 +571,7 @@ public class NativeFullscreenPlugin extends Plugin {
             ret.put("name", pending.optString("name", "shared_video.mp4"));
             ret.put("path", pending.optString("path", ""));
             ret.put("contentUri", pending.optString("contentUri", ""));
+            ret.put("isRemoteUrl", pending.optBoolean("isRemoteUrl", false));
         } else {
             ret.put("hasVideo", false);
         }
@@ -928,6 +929,90 @@ public class NativeFullscreenPlugin extends Plugin {
                 if (m.exists()) m.delete();
             } catch (Exception ignored) {}
         }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void exoLoad(PluginCall call) {
+        Activity activity = getActivity();
+        if (!(activity instanceof MainActivity)) {
+            call.reject("MainActivity unavailable");
+            return;
+        }
+        String url = call.getString("url", "");
+        float x = call.getFloat("x", 0f);
+        float y = call.getFloat("y", 0f);
+        float w = call.getFloat("w", 320f);
+        float h = call.getFloat("h", 180f);
+        boolean autoplay = call.getBoolean("autoplay", true);
+        double startTime = call.getDouble("startTime", 0.0);
+        ((MainActivity) activity).exoLoad(url, x, y, w, h, autoplay, startTime);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void exoPlay(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity instanceof MainActivity) ((MainActivity) activity).exoPlay();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void exoPause(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity instanceof MainActivity) ((MainActivity) activity).exoPause();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void exoSeek(PluginCall call) {
+        Activity activity = getActivity();
+        double time = call.getDouble("time", 0.0);
+        if (activity instanceof MainActivity) ((MainActivity) activity).exoSeek(time);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void exoSetSpeed(PluginCall call) {
+        Activity activity = getActivity();
+        float speed = call.getFloat("speed", 1f);
+        if (activity instanceof MainActivity) ((MainActivity) activity).exoSetSpeed(speed);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void exoSetMuted(PluginCall call) {
+        Activity activity = getActivity();
+        boolean muted = call.getBoolean("muted", false);
+        if (activity instanceof MainActivity) ((MainActivity) activity).exoSetMuted(muted);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void exoSetBounds(PluginCall call) {
+        Activity activity = getActivity();
+        float x = call.getFloat("x", 0f);
+        float y = call.getFloat("y", 0f);
+        float w = call.getFloat("w", 320f);
+        float h = call.getFloat("h", 180f);
+        if (activity instanceof MainActivity) {
+            activity.runOnUiThread(() -> ((MainActivity) activity).exoSetBoundsInternal(x, y, w, h));
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void exoSetFit(PluginCall call) {
+        Activity activity = getActivity();
+        String fit = call.getString("fit", "contain");
+        if (activity instanceof MainActivity) ((MainActivity) activity).exoSetFit(fit);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void exoStop(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity instanceof MainActivity) ((MainActivity) activity).exoStopInternal();
         call.resolve();
     }
 }

@@ -111,10 +111,19 @@ const NativeFullscreen = registerPlugin<{
   setMediaVolume: (options: { value: number }) => Promise<void>;
   saveFile: (options: { fileName: string; content: string }) => Promise<{ saved?: boolean; cancelled?: boolean; uri?: string }>;
   scanVideos: () => Promise<{ permissionDenied?: boolean; videos?: any[] }>;
-  getPendingSharedVideo: () => Promise<{ hasVideo?: boolean; name?: string; path?: string; contentUri?: string }>;
+  getPendingSharedVideo: () => Promise<{ hasVideo?: boolean; name?: string; path?: string; contentUri?: string; isRemoteUrl?: boolean }>;
   startUrlVideoCache: (options: { url: string; fileName: string; cacheId: string }) => Promise<{ cacheId?: string; status?: string; percent?: number; downloadedBytes?: number; totalBytes?: number; path?: string; proxyUrl?: string }>;
   saveCachedVideoToDownloads: (options: { path: string; fileName: string }) => Promise<{ saved?: boolean; cancelled?: boolean; uri?: string; path?: string }>;
   deleteCachedUrlVideo: (options: { path: string }) => Promise<void>;
+  exoLoad: (options: { url: string; x: number; y: number; w: number; h: number; autoplay?: boolean; startTime?: number }) => Promise<void>;
+  exoPlay: () => Promise<void>;
+  exoPause: () => Promise<void>;
+  exoSeek: (options: { time: number }) => Promise<void>;
+  exoSetSpeed: (options: { speed: number }) => Promise<void>;
+  exoSetMuted: (options: { muted: boolean }) => Promise<void>;
+  exoSetBounds: (options: { x: number; y: number; w: number; h: number }) => Promise<void>;
+  exoSetFit: (options: { fit: string }) => Promise<void>;
+  exoStop: () => Promise<void>;
   addListener: (eventName: 'urlVideoProgress', listenerFunc: (data: { cacheId?: string; status?: string; percent?: number; downloadedBytes?: number; totalBytes?: number; path?: string; error?: string }) => void) => Promise<{ remove: () => void }>;
 }>('NativeFullscreen');
 import { VideoAspectRatioModal, AspectRatioOption, VideoFitOption } from './components/VideoAspectRatioModal';
@@ -1690,6 +1699,102 @@ export default function App() {
   const [isAnimationModalOpen, setIsAnimationModalOpen] = useState(false);
   const [customAnimColor, setCustomAnimColor] = useState<string>('');
   const [selectedAnimPresetId, setSelectedAnimPresetId] = useState<string>(ANIME_ANIMATION_PRESETS[0]?.id || '');
+  const [isNativeExoActive, setIsNativeExoActive] = useState(false);
+
+  const activateNativeExoForUrl = useCallback((targetUrl: string, startSec = 0) => {
+    if (!Capacitor.isNativePlatform() || !targetUrl) return;
+    const rect = containerRef.current?.getBoundingClientRect();
+    const x = rect ? rect.left : 0;
+    const y = rect ? rect.top : 0;
+    const w = rect && rect.width > 10 ? rect.width : (window.innerWidth || 360);
+    const h = rect && rect.height > 10 ? rect.height : Math.round(w * (9 / 16));
+    setIsNativeExoActive(true);
+    NativeFullscreen.exoLoad({
+      url: targetUrl,
+      x,
+      y,
+      w,
+      h,
+      autoplay: true,
+      startTime: startSec
+    }).catch(() => {});
+  }, []);
+
+  // Sync Native ExoPlayer bounds, transparency, and live state with JASSUB
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    if (!isNativeExoActive || currentView !== 'editor') {
+      document.documentElement.style.backgroundColor = '';
+      document.body.style.backgroundColor = '';
+      if (!isNativeExoActive) {
+        NativeFullscreen.exoStop().catch(() => {});
+      }
+      return;
+    }
+
+    document.documentElement.style.backgroundColor = 'transparent';
+    document.body.style.backgroundColor = 'transparent';
+
+    const syncBounds = () => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect || rect.width < 10 || rect.height < 10) return;
+      NativeFullscreen.exoSetBounds({
+        x: rect.left,
+        y: rect.top,
+        w: rect.width,
+        h: rect.height
+      }).catch(() => {});
+    };
+
+    syncBounds();
+    const ro = typeof ResizeObserver !== 'undefined' && containerRef.current
+      ? new ResizeObserver(syncBounds)
+      : null;
+    if (ro && containerRef.current) ro.observe(containerRef.current);
+    window.addEventListener('resize', syncBounds);
+    window.addEventListener('scroll', syncBounds, true);
+
+    const onExoState = (ev: Event) => {
+      const detail = (ev as CustomEvent)?.detail;
+      const d = typeof detail === 'string' ? (() => { try { return JSON.parse(detail); } catch { return null; } })() : detail;
+      if (!d) return;
+      if (typeof d.currentTime === 'number') {
+        setSmoothTime(d.currentTime);
+        setCurrentTime(d.currentTime);
+      }
+      if (typeof d.duration === 'number' && d.duration > 0) {
+        setDuration(d.duration);
+      }
+      if (typeof d.isPlaying === 'boolean') {
+        setIsPlaying(d.isPlaying);
+      }
+      if (typeof d.videoWidth === 'number' && d.videoWidth > 0 && typeof d.videoHeight === 'number' && d.videoHeight > 0) {
+        setLayoutResX(d.videoWidth);
+        setLayoutResY(d.videoHeight);
+      }
+    };
+
+    window.addEventListener('nativeExoState', onExoState);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncBounds);
+      window.removeEventListener('scroll', syncBounds, true);
+      window.removeEventListener('nativeExoState', onExoState);
+      document.documentElement.style.backgroundColor = '';
+      document.body.style.backgroundColor = '';
+    };
+  }, [isNativeExoActive, currentView, isFullscreen, isPopupPlay, popupPos.x, popupPos.y, popupWidth]);
+
+  useEffect(() => {
+    if (!isNativeExoActive || !Capacitor.isNativePlatform()) return;
+    const fit = videoFitOption === 'fill' ? 'cover' : videoFitOption === 'stretch' ? 'stretch' : 'contain';
+    NativeFullscreen.exoSetFit({ fit }).catch(() => {});
+  }, [isNativeExoActive, videoFitOption]);
+
+  useEffect(() => {
+    if (!isNativeExoActive || !Capacitor.isNativePlatform()) return;
+    NativeFullscreen.exoSetMuted({ muted: isMuted }).catch(() => {});
+  }, [isNativeExoActive, isMuted]);
 
   // Drive live JASSUB main-screen preview when Animation bottom sheet is open
   useEffect(() => {
@@ -1989,15 +2094,16 @@ export default function App() {
     setBufferedPercent(Math.min(100, Math.max(0, (maxEnd / dur) * 100)));
   }, []);
 
-  const handleLoadVideoFromUrl = async (e?: React.FormEvent) => {
+  const handleLoadVideoFromUrl = async (e?: React.FormEvent, overrideRawUrl?: string) => {
     e?.preventDefault();
-    const raw = videoUrlInput.trim();
+    const raw = (overrideRawUrl ?? videoUrlInput).trim();
     if (!raw || !/^https?:\/\//i.test(raw)) {
       appToast('Please enter a valid http:// or https:// video URL.', 'error');
       return;
     }
 
     setIsResolvingVideoUrl(true);
+    setIsNativeExoActive(false);
     let finalUrl = raw;
     try {
       // If user pasted a Telegram File-to-Link /watch/ HTML page, try extracting the direct stream URL
@@ -2209,6 +2315,7 @@ export default function App() {
 
   const handleSelectDeviceVideo = useCallback((video: DeviceVideoItem) => {
     const playableUrl = video.path ? Capacitor.convertFileSrc(video.path) : video.contentUri;
+    setIsNativeExoActive(false);
     setVideoUrl(playableUrl);
     setVideoFile(null);
     setVideoFileName(video.name);
@@ -2231,8 +2338,12 @@ export default function App() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    const handleSharedPayload = (payload: { name?: string; path?: string; contentUri?: string } | null | undefined) => {
+    const handleSharedPayload = (payload: { name?: string; path?: string; contentUri?: string; isRemoteUrl?: boolean } | null | undefined) => {
       if (!payload || (!payload.path && !payload.contentUri)) return;
+      if (payload.isRemoteUrl || (payload.contentUri && /^https?:\/\//i.test(payload.contentUri) && !payload.path)) {
+        void handleLoadVideoFromUrl(undefined, payload.contentUri);
+        return;
+      }
       handleSelectDeviceVideo({
         id: `shared_${Date.now()}`,
         name: payload.name || 'shared_video.mp4',
@@ -3923,6 +4034,12 @@ export default function App() {
   useEffect(() => { playbackSpeedRef.current = playbackSpeed; }, [playbackSpeed]);
 
   const togglePlay = () => {
+    if (isNativeExoActive && Capacitor.isNativePlatform()) {
+      if (isPlaying) NativeFullscreen.exoPause().catch(() => {});
+      else NativeFullscreen.exoPlay().catch(() => {});
+      setIsPlaying(!isPlaying);
+      return;
+    }
     if (videoRef.current) {
       if (isPlaying) videoRef.current.pause();
       else videoRef.current.play().catch(e => console.warn('Play interrupted:', e.name));
@@ -4299,6 +4416,12 @@ export default function App() {
   };
 
   const seek = (time: number) => {
+    if (isNativeExoActive && Capacitor.isNativePlatform()) {
+      NativeFullscreen.exoSeek({ time }).catch(() => {});
+      setCurrentTime(time);
+      setSmoothTime(time);
+      return;
+    }
     if (videoRef.current) {
       videoRef.current.currentTime = time;
       setCurrentTime(time);
@@ -4313,6 +4436,9 @@ export default function App() {
     const clamped = Math.min(8, Math.max(0.25, Number(nextSpeed.toFixed(2))));
     setPlaybackSpeed(clamped);
     playbackSpeedRef.current = clamped;
+    if (isNativeExoActive && Capacitor.isNativePlatform()) {
+      NativeFullscreen.exoSetSpeed({ speed: clamped }).catch(() => {});
+    }
     if (videoRef.current) {
       videoRef.current.playbackRate = clamped;
     }
@@ -5917,10 +6043,11 @@ export default function App() {
             height: `${popupHeight}px`
           } : undefined}
           className={cn(
-            "relative bg-black overflow-hidden shadow-2xl group mx-auto w-full flex items-center justify-center", 
+            "relative overflow-hidden shadow-2xl group mx-auto w-full flex items-center justify-center", 
+            isNativeExoActive ? "bg-transparent" : "bg-black",
             !Capacitor.isNativePlatform() && !isPopupPlay && "transition-all duration-300",
             (isFullscreen || isInPip)
-              ? "fixed inset-0 z-[200] h-[100dvh] w-[100dvw] max-w-none m-0 p-0 bg-black touch-none select-none"
+              ? cn("fixed inset-0 z-[200] h-[100dvh] w-[100dvw] max-w-none m-0 p-0 touch-none select-none", isNativeExoActive ? "bg-transparent" : "bg-black")
               : isPopupPlay
                 ? "fixed z-[210] m-0 p-0 rounded-xl border border-white/15 shadow-[0_14px_40px_rgba(0,0,0,0.85)] touch-none"
                 : "w-full max-w-full aspect-video"
@@ -6193,15 +6320,21 @@ export default function App() {
                 {videoUrl ? (
                   <video 
                     ref={videoRef}
-                    src={videoUrl}
+                    src={isNativeExoActive ? undefined : videoUrl}
                     playsInline
                     loop={repeatMode === 'loop_one' || repeatMode === 'loop_all'}
                     className={cn(
                       "w-full h-full transition-all",
-                      finalFit
+                      finalFit,
+                      isNativeExoActive && "opacity-0 pointer-events-none"
                     )}
                     onError={(e) => {
                       const errCode = e.currentTarget.error?.code;
+                      if ((errCode === 3 || errCode === 4) && Capacitor.isNativePlatform() && videoUrl && !isNativeExoActive) {
+                        activateNativeExoForUrl(videoUrl, smoothTime);
+                        appToast('Switched to Native ExoPlayer (HEVC/MKV HW)', 'success');
+                        return;
+                      }
                       if (errCode === 4) {
                         appToast('Video codec/format (.mkv HEVC or 10-bit) is not supported by this browser player. Use .mp4 or Android APK.', 'error');
                       } else if (errCode) {
