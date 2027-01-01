@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { ASSStyle, Subtitle, parseTime, stringifyASSStyles, parseASSStyles, parseASS, stringifyASS } from '../lib/subtitleUtils';
 import { GlobalPresets, saveGlobalPresets, SYSTEM_CPS, SYSTEM_TEMPLATES, SavedCPConfig, SavedGlobalPreset } from '../lib/globalPresets';
@@ -269,29 +269,49 @@ export const GlobalPresetsManager: React.FC<GlobalPresetsManagerProps> = ({
   useEffect(() => {
     if (!isPlaying) return;
     let lastTime = performance.now();
+    let lastEmit = lastTime;
     let animFrame: number;
+    let accDt = 0;
     const loop = (time: number) => {
       const dt = (time - lastTime) / 1000;
       lastTime = time;
-      setCurrentTime(prev => {
-        let nextTime = prev + dt;
-        // Logic for 10 sec playback for currently edited line
-        if (editingLineIdx !== null && lines[editingLineIdx]) {
-          const line = lines[editingLineIdx];
-          const playUntil = Math.min(line.end, line.start + 10);
-          if (nextTime >= playUntil) {
-            nextTime = line.start; // Loop back
+      accDt += dt;
+      if (time - lastEmit >= 55) {
+        const step = accDt;
+        accDt = 0;
+        lastEmit = time;
+        setCurrentTime(prev => {
+          let nextTime = prev + step;
+          if (editingLineIdx !== null && lines[editingLineIdx]) {
+            const line = lines[editingLineIdx];
+            const playUntil = Math.min(line.end, line.start + 10);
+            if (nextTime >= playUntil) {
+              nextTime = line.start;
+            }
+          } else {
+            nextTime = nextTime % 30;
           }
-        } else {
-          nextTime = nextTime % 30; // Loop every 30 seconds
-        }
-        return nextTime;
-      });
+          return nextTime;
+        });
+      }
       animFrame = requestAnimationFrame(loop);
     };
     animFrame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(animFrame);
   }, [isPlaying, editingLineIdx, lines]);
+
+  const previewAssContent = useMemo(() => {
+    return stringifyASS(
+      '',
+      stringifyASSStyles(styles),
+      editingLineIdx !== null ? lines.filter((_, i) => i === editingLineIdx) : lines,
+      playResX,
+      playResY,
+      playResX,
+      playResY,
+      0
+    );
+  }, [styles, lines, editingLineIdx, playResX, playResY]);
 
 
 
@@ -547,60 +567,61 @@ export const GlobalPresetsManager: React.FC<GlobalPresetsManagerProps> = ({
   const isCPLocked = !isAdmin && (!activeCPId || (activeCP ? (activeCP.isSystem || activeCP.id.startsWith('sys-')) : false));
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-6 w-full mx-auto pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+    <div className="relative z-10 flex flex-col gap-3.5 sm:gap-5 w-full mx-auto pb-[max(2.5rem,env(safe-area-inset-bottom))]">
 
-      {/* Global Actions Bar */}
-      <div className="afx-studio-card afx-studio-card-cyan p-3.5 sm:px-6 sm:py-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 relative z-10 transition-all">
-        <div className="flex items-center justify-center sm:justify-start w-full sm:w-auto">
-          <div onClick={toggleAdmin} className="flex items-center gap-3 cursor-default select-none group">
-            <div className="w-10 h-10 bg-[#0a202b] rounded-xl border border-cyan-500/25 flex items-center justify-center group-hover:border-cyan-400/40 transition-colors shrink-0">
-              <Undo2 className="w-5 h-5 text-cyan-400" />
+      {/* Clean App Header (Matches Fonts & MKV Extractor) */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 px-0.5 pt-1">
+        <div onClick={toggleAdmin} className="flex items-center gap-2.5 min-w-0 cursor-default select-none">
+          <div className="w-9 h-9 rounded-xl bg-fuchsia-500/12 border border-fuchsia-500/25 flex items-center justify-center shrink-0">
+            <LayoutTemplate className="w-4 h-4 text-fuchsia-300" strokeWidth={2.1} />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-extrabold tracking-tight text-white truncate">
+                Style &amp; Texts
+              </h2>
+              <span className="text-[10px] font-mono font-bold text-fuchsia-300 bg-fuchsia-500/10 border border-fuchsia-500/20 px-2 py-0.5 rounded-full shrink-0">
+                {styles.length} Styles · {lines.length} Lines
+              </span>
             </div>
-            <div className="flex flex-col items-center sm:items-start">
-              <h2 className="text-[15px] font-semibold text-white tracking-tight leading-tight">History &amp; Advanced</h2>
-              <p className="text-[11px] text-slate-400 font-medium">Styles &amp; Texts</p>
-            </div>
+            <p className="text-[10.5px] text-zinc-400 truncate leading-tight">
+              Global ASS styles, watermarks &amp; resolution presets
+            </p>
           </div>
         </div>
-        
-        <div className="flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto justify-between sm:justify-end bg-white/[0.03] sm:bg-transparent p-1.5 sm:p-0 rounded-xl border border-white/[0.07] sm:border-none">
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-1 sm:flex-none">
-            <button
-              onClick={handleUndo}
-              disabled={!canUndo}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-30 disabled:pointer-events-none rounded-xl text-xs sm:text-sm font-medium transition-all active:scale-95 text-slate-200 border border-white/[0.08] whitespace-nowrap shrink-0 cursor-pointer"
-              title="Undo changes"
-            >
-              <Undo2 className="w-4 h-4" /> 
-              <span className="hidden sm:inline">Undo</span>
-            </button>
-            <button
-              onClick={handleRedo}
-              disabled={!canRedo}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-30 disabled:pointer-events-none rounded-xl text-xs sm:text-sm font-medium transition-all active:scale-95 text-slate-200 border border-white/[0.08] whitespace-nowrap shrink-0 cursor-pointer"
-              title="Redo changes"
-            >
-              <Redo2 className="w-4 h-4" /> 
-              <span className="hidden sm:inline">Redo</span>
-            </button>
-          </div>
-          
-          <div className="w-px h-7 bg-white/[0.08] hidden sm:block"></div>
-          
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={handleUndo}
+            disabled={!canUndo}
+            className="h-9 px-3 rounded-full bg-[#141824] hover:bg-[#1a2030] disabled:opacity-30 disabled:pointer-events-none border border-white/[0.1] text-zinc-200 text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+            title="Undo changes"
+          >
+            <Undo2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Undo</span>
+          </button>
+          <button
+            onClick={handleRedo}
+            disabled={!canRedo}
+            className="h-9 px-3 rounded-full bg-[#141824] hover:bg-[#1a2030] disabled:opacity-30 disabled:pointer-events-none border border-white/[0.1] text-zinc-200 text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+            title="Redo changes"
+          >
+            <Redo2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Redo</span>
+          </button>
           <button
             onClick={handleOpenRawEditor}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 sm:px-5 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-xl text-xs sm:text-sm font-semibold transition-all active:scale-95 shadow-lg shadow-cyan-500/15 whitespace-nowrap shrink-0 cursor-pointer"
+            className="h-9 px-3.5 rounded-full bg-gradient-to-r from-fuchsia-600 to-cyan-600 hover:from-fuchsia-500 hover:to-cyan-500 text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all shadow-lg shadow-fuchsia-950/30 cursor-pointer"
             title="Open Raw ASS Editor"
           >
-            <Edit2 className="w-4 h-4" /> 
+            <Edit2 className="w-3.5 h-3.5" />
             <span>Raw ASS</span>
           </button>
         </div>
       </div>
-      
 
       {/* C-P Configuration (Resolution) */}
-      <div className="afx-studio-panel p-4 sm:p-5 flex flex-col xl:flex-row gap-5 sm:gap-6">
+      <div className="bg-[#090d15] border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 flex flex-col xl:flex-row gap-4 sm:gap-5">
          <div className="flex-1">
              <h3 className="text-sm font-semibold text-white mb-4 flex items-center gap-2">
                 <Maximize2 className="w-4 h-4 text-cyan-400" /> C-P Config (Custom Resolution)
@@ -927,18 +948,7 @@ export const GlobalPresetsManager: React.FC<GlobalPresetsManagerProps> = ({
             <div className="absolute inset-0 bg-black/40 shadow-2xl border border-white/10" />
             <div ref={containerRef} className="absolute inset-0">
               <JassubWasmOverlay
-                assContent={stringifyASS(
-                  '',
-                  stringifyASSStyles(styles),
-                  editingLineIdx !== null
-                    ? lines.filter((_, i) => i === editingLineIdx)
-                    : lines,
-                  playResX,
-                  playResY,
-                  playResX,
-                  playResY,
-                  0
-                )}
+                assContent={previewAssContent}
                 currentTime={currentTime}
                 width={containerSize.width}
                 height={containerSize.height}
