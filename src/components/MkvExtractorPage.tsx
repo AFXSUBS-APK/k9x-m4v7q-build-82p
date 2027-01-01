@@ -255,19 +255,17 @@ export function MkvExtractorPage({
       {/* Clean Flat App Header (Matches Fonts Page) */}
       <div className="flex items-center justify-between gap-2 px-0.5 pt-1">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-cyan-500/12 border border-cyan-500/25 flex items-center justify-center shrink-0">
-            <FileVideo className="w-4 h-4 text-cyan-300" strokeWidth={2.1} />
+          <div className="w-9 h-9 rounded-xl bg-fuchsia-500/12 border border-fuchsia-500/25 flex items-center justify-center shrink-0">
+            <FileVideo className="w-4 h-4 text-fuchsia-300" strokeWidth={2.1} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-extrabold tracking-tight text-white truncate">
                 MKV Extractor
               </h2>
-              {scanResult && (
-                <span className="text-[10.5px] font-mono font-bold text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full shrink-0">
-                  {scanResult.subtitleTracks.length + fontAttachments.length}
-                </span>
-              )}
+              <span className="text-[10px] font-bold uppercase tracking-wider text-fuchsia-300 bg-fuchsia-500/10 border border-fuchsia-500/20 px-2 py-0.5 rounded-full shrink-0">
+                {scanResult ? `${scanResult.subtitleTracks.length + fontAttachments.length}` : 'Subtitles + Fonts'}
+              </span>
             </div>
             <p className="text-[10.5px] text-zinc-400 truncate leading-tight">
               Extract embedded subtitles &amp; fonts
@@ -291,22 +289,22 @@ export function MkvExtractorPage({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isScanning}
-            className="h-9 px-3.5 rounded-full bg-[#141824] hover:bg-[#1a2030] border border-white/[0.12] hover:border-cyan-400/40 text-white text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+            className="h-9 px-3.5 rounded-full bg-gradient-to-r from-fuchsia-600 to-cyan-600 hover:from-fuchsia-500 hover:to-cyan-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-fuchsia-950/30 active:scale-95 transition-all cursor-pointer"
           >
-            <Upload className="w-3.5 h-3.5 text-cyan-300" />
+            <Upload className="w-3.5 h-3.5" />
             <span>{scanResult ? 'Change MKV' : 'Select MKV'}</span>
           </button>
         </div>
       </div>
 
-      {/* Empty State (Clean Fonts-page Card) */}
+      {/* Empty State (Clean Fonts-page Card with Fuchsia/Cyan Accents) */}
       {!scanResult && !isScanning && (
         <div
           onClick={() => fileInputRef.current?.click()}
-          className="bg-[#090d15] border border-dashed border-white/[0.12] hover:border-cyan-400/45 rounded-2xl py-14 px-4 flex flex-col items-center justify-center text-center cursor-pointer transition-colors"
+          className="bg-[#090d15] border border-dashed border-white/[0.14] hover:border-fuchsia-400/50 rounded-2xl py-14 px-4 flex flex-col items-center justify-center text-center cursor-pointer transition-colors"
         >
-          <div className="w-11 h-11 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center mb-3 text-cyan-300">
-            <FileVideo className="w-5 h-5" />
+          <div className="w-12 h-12 rounded-2xl bg-fuchsia-500/10 border border-fuchsia-500/25 flex items-center justify-center mb-3 text-fuchsia-300">
+            <FileVideo className="w-6 h-6" />
           </div>
           <p className="text-sm font-bold text-white mb-1">Select an .MKV File</p>
           <p className="text-xs text-zinc-400 max-w-sm leading-relaxed">
