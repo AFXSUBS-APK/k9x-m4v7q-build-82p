@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
 import {
   FileVideo,
   Upload,
@@ -10,7 +11,8 @@ import {
   Loader2,
   ArrowRight,
   AlertCircle,
-  Film
+  Film,
+  Trash2
 } from 'lucide-react';
 import {
   scanMkvFile,
@@ -46,6 +48,19 @@ function formatDurationMs(ms: number | null): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+const MKV_CACHE_KEY = 'afx_mkv_extractor_session_v1';
+const MKV_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes (> 10 min)
+
+interface MkvCachedSession {
+  selectedFile: File | null;
+  scanResult: MkvScanResult | null;
+  extractedSubs: Record<number, ExtractedSubtitleTrack>;
+  installedFontIds: Record<string, boolean>;
+  expiresAt: number;
+}
+
+let inMemoryMkvSession: MkvCachedSession | null = null;
+
 export function MkvExtractorPage({
   currentVideoFile,
   onImportSubtitleContent,
@@ -53,17 +68,71 @@ export function MkvExtractorPage({
   onNotify
 }: MkvExtractorPageProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const validMem = inMemoryMkvSession && inMemoryMkvSession.expiresAt > Date.now() ? inMemoryMkvSession : null;
+  const [selectedFile, setSelectedFile] = useState<File | null>(() => validMem?.selectedFile || null);
   const [isScanning, setIsScanning] = useState(false);
-  const [scanResult, setScanResult] = useState<MkvScanResult | null>(null);
+  const [scanResult, setScanResult] = useState<MkvScanResult | null>(() => validMem?.scanResult || null);
   const [scanError, setScanError] = useState<string | null>(null);
 
   const [isExtractingSubs, setIsExtractingSubs] = useState(false);
   const [extractProgress, setExtractProgress] = useState(0);
-  const [extractedSubs, setExtractedSubs] = useState<Record<number, ExtractedSubtitleTrack>>({});
+  const [extractedSubs, setExtractedSubs] = useState<Record<number, ExtractedSubtitleTrack>>(() => validMem?.extractedSubs || {});
 
-  const [installedFontIds, setInstalledFontIds] = useState<Record<string, boolean>>({});
+  const [installedFontIds, setInstalledFontIds] = useState<Record<string, boolean>>(() => validMem?.installedFontIds || {});
   const [isInstallingAllFonts, setIsInstallingAllFonts] = useState(false);
+
+  // Restore from IndexedDB if in-memory cache is empty (e.g. after app reload within 15m)
+  useEffect(() => {
+    if (scanResult) return;
+    let cancelled = false;
+    idbGet<Omit<MkvCachedSession, 'selectedFile'>>(MKV_CACHE_KEY)
+      .then((saved) => {
+        if (cancelled || !saved || !saved.expiresAt || saved.expiresAt <= Date.now()) {
+          if (saved && saved.expiresAt <= Date.now()) idbDel(MKV_CACHE_KEY).catch(() => {});
+          return;
+        }
+        if (saved.scanResult) {
+          setScanResult(saved.scanResult);
+          setExtractedSubs(saved.extractedSubs || {});
+          setInstalledFontIds(saved.installedFontIds || {});
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist session in memory + IndexedDB for 15 minutes
+  useEffect(() => {
+    if (!scanResult) return;
+    const expiresAt = Date.now() + MKV_CACHE_TTL_MS;
+    inMemoryMkvSession = {
+      selectedFile,
+      scanResult,
+      extractedSubs,
+      installedFontIds,
+      expiresAt
+    };
+    idbSet(MKV_CACHE_KEY, {
+      scanResult,
+      extractedSubs,
+      installedFontIds,
+      expiresAt
+    }).catch(() => {});
+  }, [selectedFile, scanResult, extractedSubs, installedFontIds]);
+
+  const handleClearSession = () => {
+    inMemoryMkvSession = null;
+    idbDel(MKV_CACHE_KEY).catch(() => {});
+    setSelectedFile(null);
+    setScanResult(null);
+    setScanError(null);
+    setExtractedSubs({});
+    setInstalledFontIds({});
+    setExtractProgress(0);
+    onNotify?.('MKV Extractor list clear ho gayi.', 'info');
+  };
 
   const handleAnalyzeFile = async (file: File) => {
     setSelectedFile(file);
@@ -94,7 +163,11 @@ export function MkvExtractorPage({
   };
 
   const handleExtractAllSubtitles = async () => {
-    if (!selectedFile || !scanResult) return;
+    if (!scanResult) return;
+    if (!selectedFile) {
+      onNotify?.('Subtitles extract karne ke liye please .MKV file dubara select karein (fonts aur scan results saved hain).', 'info');
+      return;
+    }
     const extractable = scanResult.subtitleTracks.filter((t) => t.isTextExtractable);
     if (extractable.length === 0) {
       onNotify?.('Koi text-based subtitle track (ASS/SSA/SRT/VTT) nahi mila.', 'error');
@@ -265,7 +338,7 @@ export function MkvExtractorPage({
       {scanResult && (
         <>
           <div className="bg-[#090d15] border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="text-xs sm:text-sm font-bold text-white truncate">{scanResult.fileName}</div>
               <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-zinc-400 font-mono">
                 <span>{formatBytes(scanResult.fileSize)}</span>
@@ -277,6 +350,15 @@ export function MkvExtractorPage({
                 <span className="text-pink-300">{fontAttachments.length} Fonts</span>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={handleClearSession}
+              className="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
+              title="Clear extracted MKV data"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear</span>
+            </button>
           </div>
 
           {/* Embedded Fonts Section */}
